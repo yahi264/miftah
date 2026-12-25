@@ -19,6 +19,8 @@ const ROLE = {
 };
 
 let DECKS = null;
+// a work's vocabulary arrives when the work is opened (data/load.js): the decks are then built again
+export function resetDecks() { DECKS = null; }
 export function decks() {
   if (DECKS) return DECKS;
   DECKS = [];
@@ -30,7 +32,7 @@ export function decks() {
       if (!c.vocab || !c.vocab.length) return;
       DECKS.push({
         id: b.id + '-' + c.n, group: b.id, book: b.id, ch: c.n, ico: 'book-open',
-        title: c.title, kicker: short + ' · Chapitre ' + c.n,
+        title: c.title, kicker: short + ' · ' + (b.unitLabel || 'Chapitre') + ' ' + c.n,
         words: c.vocab.map(function (v, i) { return { id: b.id + '-' + c.n + ':' + i, w: v.w, d: v.d, a: v.a }; })
       });
     });
@@ -85,7 +87,10 @@ export function deckStats(deck) {
 
 export function globalStats() {
   const s = { total: 0, new: 0, learn: 0, due: 0, memo: 0, known: 0 };
-  allWords().forEach(function (w) { s.total++; s[wordState(w.id)]++; });
+  const seen = {};
+  allWords().forEach(function (w) { seen[w.id] = true; s.total++; s[wordState(w.id)]++; });
+  // words of a work not opened yet in this visit still count once the student has played them
+  store.wordIds().forEach(function (id) { if (!seen[id]) { const st = wordState(id); if (st !== 'new') { s.total++; s[st]++; } } });
   s.done = s.memo + s.known;
   return s;
 }

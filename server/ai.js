@@ -146,15 +146,15 @@ function buildPrompt(p) {
       'Sujet de production écrite (texte argumentatif d’une quinzaine de lignes) : ' + p.sujet,
       '<texte_eleve>\n' + p.answer + '\n</texte_eleve>',
       'Note la copie sur 10 avec la grille officielle de l’examen régional :',
-      '- Discours sur 5 : respect de la consigne (2), organisation introduction / développement / conclusion (1,5), cohérence : connecteurs, arguments, exemples (1,5).',
-      '- Langue sur 5 : vocabulaire, syntaxe, orthographe, conjugaison, ponctuation.',
+      '- Discours sur 5 : conformité à la consigne (2), cohérence de l’argumentation : arguments, exemples, connecteurs (2), structure du texte : introduction, développement, conclusion (1).',
+      '- Langue sur 5 : vocabulaire (1), syntaxe (1), ponctuation (1), orthographe (1), conjugaison (1).',
       'Note par demi-points. Sois juste et exigeant comme un correcteur de l’examen, mais encourageant.',
-      'Relève jusqu’à 10 erreurs de langue réelles du texte, avec la forme fautive exacte, la correction et la règle en une phrase.',
+      'Relève jusqu’à 10 erreurs de langue réelles du texte, avec la forme fautive exacte, la correction, la règle en une phrase simple en français et la même explication en arabe standard simple (regleAr), pour un élève marocain.',
       'Format JSON : {"score": nombre de 0 à 10, "scoreMax": 10, "discours": 0 à 5, "langue": 0 à 5, ' +
-        '"criteres": [{"nom": "Respect de la consigne", "note": n, "max": 2, "commentaire": "..."}, {"nom": "Organisation", "note": n, "max": 1.5, "commentaire": "..."}, {"nom": "Cohérence et arguments", "note": n, "max": 1.5, "commentaire": "..."}], ' +
-        '"criteresLangue": [{"nom": "Orthographe et grammaire", "note": n, "max": 3, "commentaire": "..."}, {"nom": "Majuscules et ponctuation", "note": n, "max": 1, "commentaire": "..."}, {"nom": "Vocabulaire", "note": n, "max": 1, "commentaire": "..."}], ' +
+        '"criteres": [{"nom": "Conformité à la consigne", "note": n, "max": 2, "commentaire": "..."}, {"nom": "Cohérence de l’argumentation", "note": n, "max": 2, "commentaire": "..."}, {"nom": "Structure du texte", "note": n, "max": 1, "commentaire": "..."}], ' +
+        '"criteresLangue": [{"nom": "Vocabulaire", "note": n, "max": 1, "commentaire": "..."}, {"nom": "Syntaxe", "note": n, "max": 1, "commentaire": "..."}, {"nom": "Ponctuation", "note": n, "max": 1, "commentaire": "..."}, {"nom": "Orthographe", "note": n, "max": 1, "commentaire": "..."}, {"nom": "Conjugaison", "note": n, "max": 1, "commentaire": "..."}], ' +
         '"resume": "une phrase de bilan", "points": [{"type": "ok"|"warn"|"err", "text": "..."}], ' +
-        '"erreurs": [{"faux": "...", "correct": "...", "regle": "..."}], "correction": "une version améliorée de l’introduction", "explicationAr": ...}',
+        '"erreurs": [{"faux": "...", "correct": "...", "regle": "...", "regleAr": "..."}], "correction": "une version améliorée de l’introduction", "explicationAr": ...}',
       ar
     ].join('\n\n');
   }
@@ -228,7 +228,8 @@ function clean(r) {
   });
   if (Array.isArray(r.erreurs)) {
     out.erreurs = r.erreurs.slice(0, 10).filter(function (e) { return e && typeof e.faux === 'string' && typeof e.correct === 'string'; }).map(function (e) {
-      return { faux: e.faux.slice(0, 120), correct: e.correct.slice(0, 120), regle: typeof e.regle === 'string' ? e.regle.slice(0, 200) : '' };
+      return { faux: e.faux.slice(0, 120), correct: e.correct.slice(0, 120), regle: typeof e.regle === 'string' ? e.regle.slice(0, 200) : '',
+        regleAr: typeof e.regleAr === 'string' ? e.regleAr.slice(0, 300) : '' };
     });
   }
   ['resume', 'correction', 'explicationAr', 'answer', 'remarque'].forEach(function (k) {

@@ -2,14 +2,11 @@
 // never paste the text of a copyrighted novel here (La Boîte à merveilles, Antigone).
 // Le Dernier Jour d’un condamné (1829) is public domain: its full text is in dernier-texte.js.
 
-import chaptersA from './boite-chapters-a.js';
-import chaptersB from './boite-chapters-b.js';
-import djA from './dernier-chapters-a.js';
-import djB from './dernier-chapters-b.js';
-import djC from './dernier-chapters-c.js';
+import { CHAPTER_INDEX } from './index.js';
 
-const CHAPTERS = chaptersA.concat(chaptersB);
-const DJ_CHAPTERS = djA.concat(djB, djC);
+// Each work starts with light chapter objects (number, title); data/load.js merges the full chapters into these
+// same objects when the work is opened, so a chapter object can be kept and read later.
+function stubs(id) { return CHAPTER_INDEX[id].map(function (c) { return Object.assign({}, c); }); }
 
 const boite = {
   id: 'boite', available: true, unitLabel: 'Chapitre', color: '#1d4e89',
@@ -69,7 +66,7 @@ const boite = {
       fr: ['Hammam, Msid, Achoura, souks, rites funéraires : le roman est aussi un tableau de la vie traditionnelle à Fès (roman ethnographique).'],
       ar: ['الحمام، المسيد، عاشوراء، الأسواق، طقوس الجنازة: الرواية لوحة للحياة التقليدية في فاس (رواية إثنوغرافية).'] }
   ],
-  chapters: CHAPTERS
+  chapters: stubs('boite')
 };
 
 const dernierJour = {
@@ -132,17 +129,69 @@ const dernierJour = {
       fr: ['Le friauche montre que la misère, l’absence d’éducation et le bagne <strong>fabriquent</strong> des criminels : la société punit au lieu de prévenir.'],
       ar: ['يبيّن الفرياوش أن البؤس وغياب التربية وسجن الأشغال <strong>تصنع</strong> المجرمين: المجتمع يعاقب بدل أن يقي.'] }
   ],
-  chapters: DJ_CHAPTERS
+  chapters: stubs('dernier-jour')
 };
 
 const antigone = {
-  id: 'antigone', available: false, unitLabel: 'Partie', plannedUnits: 'séquences de la pièce', color: '#5b3f8c',
+  id: 'antigone', available: true, unitLabel: 'Partie', color: '#5b3f8c',
   title: 'Antigone', titleAr: 'أنتيغون', author: 'Jean Anouilh', year: 1944,
   genre: 'Tragédie moderne (théâtre)',
-  short: 'Antigone veut enterrer son frère malgré l’interdiction du roi Créon. Une tragédie sur le refus et la liberté.',
-  shortAr: 'تريد أنتيغون دفن أخيها رغم منع الملك كريون. مأساة عن الرفض والحرية.',
-  fiche: [['Titre', 'Antigone'], ['Auteur', 'Jean Anouilh (1910–1987)'], ['Genre', 'Tragédie moderne'], ['Date', '1944']],
-  chapters: []
+  short: 'À Thèbes, Antigone, la fille d’Œdipe, veut enterrer son frère Polynice malgré l’interdiction de son oncle, le roi Créon. Face à lui, elle dit « non » jusqu’à la mort : une tragédie moderne sur la révolte, le devoir et le pouvoir.',
+  shortAr: 'في طيبة، تريد أنتيغون، ابنة أوديب، دفن أخيها بولينيس رغم منع خالها الملك كريون. وأمامه تقول «لا» حتى الموت: تراجيديا حديثة عن التمرد والواجب والسلطة.',
+  fiche: [
+    ['Titre', 'Antigone'],
+    ['Auteur', 'Jean Anouilh (1910–1987), dramaturge français'],
+    ['Genre', 'Théâtre : tragédie moderne, en un seul acte, en prose'],
+    ['Date', 'Jouée pour la première fois à Paris en février 1944 (XX<sup>e</sup> siècle)'],
+    ['Source', 'Réécriture de l’Antigone du poète grec Sophocle (V<sup>e</sup> siècle av. J.-C.)'],
+    ['Lieu', 'Thèbes, dans le palais de Créon'],
+    ['Contexte', 'Paris sous l’Occupation allemande (Seconde Guerre mondiale)']
+  ],
+  intro: [
+    { ico: 'mask', title: 'Une tragédie grecque réécrite', open: true,
+      fr: ['Anouilh reprend une histoire de la mythologie grecque, déjà mise en scène par <strong>Sophocle</strong> au V<sup>e</sup> siècle avant J.-C. Il garde l’histoire et la fin tragique, mais il <strong>modernise</strong> tout : les personnages parlent comme au XX<sup>e</sup> siècle, on parle de cafés, de cigarettes, de voitures, et les gardes jouent aux cartes. C’est une <strong>tragédie moderne</strong>.'],
+      ar: ['يستعيد أنوي قصة من الأساطير الإغريقية سبق أن عرضها <strong>سوفوكليس</strong> في القرن الخامس قبل الميلاد. يحافظ على القصة والنهاية المأساوية، لكنه <strong>يحدّث</strong> كل شيء: الشخصيات تتكلم كما في القرن العشرين، ويُذكر المقهى والسجائر والسيارات، والحراس يلعبون الورق. إنها <strong>تراجيديا حديثة</strong>.'] },
+    { ico: 'scale', title: 'Antigone contre Créon : « non » contre « oui »',
+      fr: ['La pièce oppose deux personnages qui ont chacun leurs raisons. <strong>Antigone</strong> dit « non » : elle obéit à son devoir envers son frère et refuse tout compromis. <strong>Créon</strong> dit « oui » : il accepte les responsabilités du pouvoir et veut maintenir l’ordre dans Thèbes. En 1944, sous l’Occupation, beaucoup ont vu en Antigone le symbole de la <strong>résistance</strong>.'],
+      ar: ['تضع المسرحية شخصيتين في مواجهة، لكل منهما أسبابها. <strong>أنتيغون</strong> تقول «لا»: تطيع واجبها نحو أخيها وترفض كل تسوية. <strong>كريون</strong> يقول «نعم»: يقبل مسؤوليات السلطة ويريد الحفاظ على النظام في طيبة. وفي سنة 1944، تحت الاحتلال، رأى كثيرون في أنتيغون رمز <strong>المقاومة</strong>.'] },
+    { ico: 'map', title: 'Comment la pièce est construite',
+      fr: ['La pièce n’a <strong>ni actes ni scènes</strong> : elle se joue d’un seul tenant. On la découpe en moments, selon les personnages présents. L’<strong>exposition</strong> va du Prologue à la scène avec Hémon (parties 1 à 5). Le <strong>nœud</strong> commence avec l’annonce du garde et culmine dans le grand affrontement entre Créon et Antigone (parties 6 à 11). Le <strong>dénouement</strong> comprend la lettre d’Antigone et le récit du Messager (parties 12 et 13).'],
+      ar: ['ليس للمسرحية <strong>فصول ولا مشاهد</strong>: تُعرض دفعة واحدة. ونقسمها إلى لحظات حسب الشخصيات الحاضرة. <strong>العرض</strong> من الاستهلال إلى المشهد مع هيمون (الأجزاء 1 إلى 5). وتبدأ <strong>العقدة</strong> بإعلان الحارس وتبلغ ذروتها في المواجهة الكبرى بين كريون وأنتيغون (الأجزاء 6 إلى 11). ويضم <strong>الحل</strong> رسالة أنتيغون وحكي الرسول (الجزآن 12 و13).'] }
+  ],
+  personnages: [
+    { nom: 'Antigone', ar: 'أنتيغون', role: 'Fille d’Œdipe, vingt ans, maigre et brune. Elle désobéit à Créon pour enterrer son frère et refuse tout compromis.', roleAr: 'ابنة أوديب، عشرون سنة، نحيلة وسمراء. تعصي كريون لتدفن أخاها وترفض كل تسوية.' },
+    { nom: 'Créon', ar: 'كريون', role: 'Oncle d’Antigone, roi de Thèbes. Fatigué mais lucide, il veut l’ordre et essaie de sauver sa nièce.', roleAr: 'خال أنتيغون وملك طيبة. متعب لكنه واع، يريد النظام ويحاول إنقاذ ابنة أخته.' },
+    { nom: 'Ismène', ar: 'إسمين', role: 'Sœur aînée d’Antigone, belle et raisonnable. Elle a peur et refuse d’abord d’agir.', roleAr: 'الأخت الكبرى لأنتيغون، جميلة وعاقلة. تخاف وترفض الفعل في البداية.' },
+    { nom: 'Hémon', ar: 'هيمون', role: 'Fils de Créon et fiancé d’Antigone. Il se tue près d’elle.', roleAr: 'ابن كريون وخطيب أنتيغون. ينتحر بجانبها.' },
+    { nom: 'La Nourrice', ar: 'المربية', role: 'Elle a élevé Antigone et Ismène ; tendre, grondeuse, elle ne comprend pas le drame.', roleAr: 'ربّت أنتيغون وإسمين؛ حنونة وكثيرة التوبيخ، لا تفهم المأساة.' },
+    { nom: 'Eurydice', ar: 'يوريديس', role: 'Femme de Créon, qui tricote sans cesse ; elle se tue en apprenant la mort de son fils.', roleAr: 'زوجة كريون، تحيك باستمرار؛ تقتل نفسها حين تعلم بموت ابنها.' },
+    { nom: 'Le Prologue et le Chœur', ar: 'الاستهلال والجوقة', role: 'Ils présentent les personnages, commentent l’action et parlent directement au public.', roleAr: 'يقدمان الشخصيات ويعلقان على الأحداث ويخاطبان الجمهور مباشرة.' },
+    { nom: 'Les gardes', ar: 'الحراس', role: 'Trois hommes ordinaires (dont Jonas) qui obéissent, pensent à leur paie et jouent aux cartes.', roleAr: 'ثلاثة رجال عاديين (منهم جوناس) يطيعون ويفكرون في أجرتهم ويلعبون الورق.' },
+    { nom: 'Le Messager', ar: 'الرسول', role: 'Il vient raconter la mort d’Antigone et d’Hémon.', roleAr: 'يأتي ليحكي موت أنتيغون وهيمون.' },
+    { nom: 'Le page', ar: 'الوصيف', role: 'Petit garçon au service de Créon ; il reste près de lui à la fin.', roleAr: 'طفل صغير في خدمة كريون؛ يبقى بجانبه في النهاية.' },
+    { nom: 'Étéocle et Polynice', ar: 'إتيوكل وبولينيس', role: 'Les frères d’Antigone, morts avant le début de la pièce ; Polynice reste sans sépulture.', roleAr: 'أخوا أنتيغون، ماتا قبل بداية المسرحية؛ ويبقى بولينيس بلا قبر.' }
+  ],
+  themes: [
+    { titre: 'La révolte et le refus', titreAr: 'التمرد والرفض',
+      fr: ['Antigone dit <strong>« non »</strong> à la loi de Créon, au bonheur des adultes et aux compromis. Elle préfère mourir plutôt que de renoncer à ce qu’elle croit juste.'],
+      ar: ['تقول أنتيغون <strong>«لا»</strong> لقانون كريون ولسعادة الكبار وللتسويات. وتفضل الموت على التخلي عما تراه عادلا.'] },
+    { titre: 'Le pouvoir et la raison d’État', titreAr: 'السلطة ومصلحة الدولة',
+      fr: ['Créon a dit <strong>« oui »</strong> au pouvoir. Pour lui, il faut maintenir l’ordre, même avec des décisions injustes : c’est la métaphore du <strong>navire</strong> dans la tempête.'],
+      ar: ['قال كريون <strong>«نعم»</strong> للسلطة. في نظره يجب الحفاظ على النظام حتى بقرارات ظالمة: إنها استعارة <strong>السفينة</strong> في العاصفة.'] },
+    { titre: 'Le destin et la fatalité', titreAr: 'القدر والحتمية',
+      fr: ['Dès le Prologue, on sait qu’Antigone va mourir. Le Chœur compare la tragédie à un <strong>ressort tendu</strong> qui se déroule tout seul.'],
+      ar: ['منذ الاستهلال نعرف أن أنتيغون ستموت. وتشبّه الجوقة التراجيديا <strong>بنابض مشدود</strong> يجري وحده.'] },
+    { titre: 'L’enfance et le monde des adultes', titreAr: 'الطفولة وعالم الكبار',
+      fr: ['Antigone et Hémon refusent de « comprendre » et de devenir raisonnables. Vieillir, c’est accepter les compromis : Antigone préfère rester <strong>pure</strong>.'],
+      ar: ['يرفض أنتيغون وهيمون أن «يفهما» وأن يصبحا عاقلين. أن نكبر يعني أن نقبل التسويات: وأنتيغون تفضل أن تبقى <strong>نقية</strong>.'] },
+    { titre: 'L’amour et la famille', titreAr: 'الحب والأسرة',
+      fr: ['L’amour fraternel pousse Antigone à agir ; elle renonce à son amour pour Hémon. La famille de Créon est détruite : son fils et sa femme meurent.'],
+      ar: ['الحب الأخوي يدفع أنتيغون إلى الفعل، وتتخلى عن حبها لهيمون. وتتحطم أسرة كريون: يموت ابنه وزوجته.'] },
+    { titre: 'La solitude', titreAr: 'الوحدة',
+      fr: ['Antigone est seule face à tous ; Créon finit seul au pouvoir. Les gardes, indifférents, montrent un monde où chacun pense à soi.'],
+      ar: ['أنتيغون وحيدة أمام الجميع، وكريون ينتهي وحيدا في السلطة. والحراس اللامبالون يبيّنون عالما يفكر فيه كل واحد في نفسه.'] }
+  ],
+  chapters: stubs('antigone')
 };
 
 export const BOOKS = [boite, dernierJour, antigone];

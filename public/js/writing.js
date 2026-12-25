@@ -4,7 +4,7 @@
 import * as store from './store.js';
 import { esc, view, section, toast, showAr } from './ui.js';
 import { icon } from './icons.js';
-import { REELS, BLANCS, examLabel } from './data/exams.js';
+import { EXAMS, REELS, BLANCS, examLabel } from './data/exams.js';
 import { ESSAY_TOPICS, CONNECTEURS } from './data/method.js';
 import { correct, reasonText } from './ai.js';
 import { photoBanner, photoMoreButton, quotaHtml, shareButton } from './coach.js';
@@ -17,9 +17,11 @@ const CHIPS = ['D’abord', 'Ensuite', 'De plus', 'En effet', 'Par exemple', 'Ce
 const SRC = { reel: ['Examen réel', 'wr-t-reel'], blanc: ['Examen blanc', 'wr-t-blanc'], train: ['Entraînement', 'wr-t-train'] };
 
 // ---------------------------------------------------------------- topics
-let TOPICS = null;
+// built again when a work's exams arrive (data/load.js adds them work by work)
+let TOPICS = null, topicsFor = -1;
 export function topics() {
-  if (TOPICS) return TOPICS;
+  if (TOPICS && topicsFor === EXAMS.length) return TOPICS;
+  topicsFor = EXAMS.length;
   TOPICS = [];
   REELS.forEach(function (e) { if (e.writing) TOPICS.push(fromExam(e, 'reel')); });
   BLANCS.forEach(function (e) { if (e.writing) TOPICS.push(fromExam(e, 'blanc')); });
@@ -201,6 +203,59 @@ export function writingView(id) {
   };
 }
 
+// ---------------------------------------------------------------- self-assessment
+// Until real AI marking works (no server, quota used up, offline), Miftah gives no estimated mark: the student marks
+// their own text on the official grid, helped by what the offline check noticed, and compares with the model text.
+const GRID = [
+  ['Discours', 'الخطاب', [
+    ['consigne', 'Je réponds au sujet posé, sans hors-sujet', 'Conformité à la consigne'],
+    ['avis', 'Mon point de vue est clair : « À mon avis… », « Je pense que… »', 'Conformité à la consigne'],
+    ['enchainement', 'Mes idées s’enchaînent avec des connecteurs (d’abord, ensuite, cependant…)', 'Cohérence de l’argumentation'],
+    ['exemples', 'Chaque argument est appuyé par un exemple (de l’œuvre ou de la vie)', 'Cohérence de l’argumentation'],
+    ['structure', 'Introduction, développement et conclusion, en paragraphes', 'Structure du texte']]],
+  ['Langue', 'اللغة', [
+    ['vocab', 'Vocabulaire précis et varié, pas de langage SMS', 'Vocabulaire'],
+    ['syntaxe', 'Des phrases complètes et bien construites', 'Syntaxe'],
+    ['ponct', 'Majuscules au début des phrases, points et virgules', 'Ponctuation'],
+    ['orth', 'Orthographe et accords relus mot par mot', 'Orthographe'],
+    ['conj', 'Verbes bien conjugués (temps, accord avec le sujet)', 'Conjugaison']]]
+];
+function selfHtml(t, r, text) {
+  const pts = (r.points || []).map(function (p) {
+    return '<li class="' + (p.type === 'ok' ? 'ok' : p.type === 'err' ? 'err' : 'warn') + '">' + icon(p.type === 'ok' ? 'check' : 'alert') + '<span>' + esc(p.text) + '</span></li>';
+  }).join('');
+  const errs = (r.erreurs || []).map(function (e) {
+    return '<li><span class="wr-faux">' + esc(e.faux) + '</span>' + icon('arrow') + '<span class="wr-juste">' + esc(e.correct) + '</span>' + (e.regle ? '<small>' + esc(e.regle) + '</small>' : '') + '</li>';
+  }).join('');
+  const groups = GRID.map(function (g) {
+    return '<fieldset class="wr-grid"><legend>' + g[0] + ' <small>/ 5</small>' + (showAr() ? ' <span lang="ar">' + g[1] + '</span>' : '') + '</legend>' + g[2].map(function (c) {
+      return '<label class="wr-check"><input type="checkbox" data-action="wr-self" data-g="' + g[0] + '" value="' + c[0] + '"><span><b>' + c[1] + '</b><small>' + c[2] + ' · 1 point</small></span></label>';
+    }).join('') + '</fieldset>';
+  }).join('');
+  const model = (t.model || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+  return '<div class="card wr-result wr-self" data-id="' + esc(t.id) + '" data-w="' + words(text) + '">' +
+    '<div class="wr-self-h">' + icon('offline') + '<div><strong>Corrige-toi avec la grille de l’examen</strong>' +
+      '<p class="small">La correction par l’IA n’est pas disponible (' + esc(reasonText(r.reason)) + '). Pas de note inventée : coche ce que ton texte réussit vraiment, puis compare avec le texte modèle.</p>' +
+      (showAr() ? '<p class="small" lang="ar" dir="rtl">التصحيح بالذكاء الاصطناعي غير متاح الآن. قيّم نصك بنفسك بشبكة الامتحان الرسمية ثم قارنه بالنص النموذجي.</p>' : '') + '</div></div>' +
+    (pts ? '<h3 class="wr-h3">Ce que Miftah a repéré dans ton texte</h3><ul class="wr-points">' + pts + '</ul>' : '') +
+    (errs ? '<h3 class="wr-h3">Fautes fréquentes trouvées</h3><ul class="wr-errs">' + errs + '</ul>' : '') +
+    '<h3 class="wr-h3">3. Ma grille</h3>' + groups +
+    '<div class="wr-self-sum"><span>Mon auto-évaluation</span><strong><b class="wr-self-n">0</b> / 10</strong><small class="wr-self-d">Discours 0 / 5 · Langue 0 / 5</small></div>' +
+    (model ? '<details class="wr-model"><summary>' + icon('book-open') + ' Lire le texte modèle</summary>' + model + '</details>' : '') +
+    '<div class="wr-res-foot"><span class="wr-src">' + icon('check-circle') + 'Auto-évaluation : c’est toi qui notes</span><span class="wr-res-btns">' +
+      '<button type="button" class="btn btn-sm" data-action="wr-self-save">' + icon('check') + ' Enregistrer</button>' +
+      '<a class="btn btn-ghost btn-sm" href="#wr-write" data-action="jump">' + icon('refresh') + ' Améliorer mon texte</a></span></div>' +
+  '</div>';
+}
+// the same grid on an exam page or a training topic of the chapter pages
+export function selfAssessHtml(topicId, r, text) { return selfHtml(getTopic(topicId), r, text); }
+function selfScore(box) {
+  const s = { Discours: 0, Langue: 0 };
+  const boxes = box.querySelectorAll('input[data-action="wr-self"]');
+  for (let i = 0; i < boxes.length; i++) if (boxes[i].checked) s[boxes[i].getAttribute('data-g')]++;
+  return { di: s.Discours, la: s.Langue, s: s.Discours + s.Langue };
+}
+
 function historyHtml(id) {
   const h = store.writings(id);
   if (!h.length) return '<div id="wr-hist"></div>';
@@ -208,7 +263,7 @@ function historyHtml(id) {
   return '<div class="card wr-hist" id="wr-hist"><div class="wr-h"><h2>' + icon('chart') + ' Mes essais</h2><span class="small muted">' + h.length + ' correction' + (h.length > 1 ? 's' : '') + '</span></div>' +
     '<div class="wr-bars">' + max.map(function (r) {
       const d = r.d.split('-');
-      return '<span class="wr-bar wr-bar-' + tone(r.s) + '"><i style="transform:scaleY(' + Math.max(0.06, r.s / 10).toFixed(2) + ')"></i><b>' + fmt(r.s) + '</b><small>' + d[2] + '/' + d[1] + '</small></span>';
+      return '<span class="wr-bar wr-bar-' + tone(r.s) + (r.src === 'self' ? ' self' : '') + '" title="' + (r.src === 'self' ? 'Auto-évaluation' : r.src === 'ai' ? 'Correction IA' : 'Estimation') + '"><i style="transform:scaleY(' + Math.max(0.06, r.s / 10).toFixed(2) + ')"></i><b>' + fmt(r.s) + '</b><small>' + d[2] + '/' + d[1] + '</small></span>';
     }).join('') + '</div></div>';
 }
 
@@ -300,7 +355,8 @@ function resultHtml(r, prev) {
     return '<li class="' + (p.type === 'ok' ? 'ok' : p.type === 'err' ? 'err' : 'warn') + '">' + icon(p.type === 'ok' ? 'check' : 'alert') + '<span>' + esc(p.text) + '</span></li>';
   }).join('');
   const errs = (r.erreurs || []).map(function (e) {
-    return '<li><span class="wr-faux">' + esc(e.faux) + '</span>' + icon('arrow') + '<span class="wr-juste">' + esc(e.correct) + '</span>' + (e.regle ? '<small>' + esc(e.regle) + '</small>' : '') + '</li>';
+    return '<li><span class="wr-faux">' + esc(e.faux) + '</span>' + icon('arrow') + '<span class="wr-juste">' + esc(e.correct) + '</span>' + (e.regle ? '<small>' + esc(e.regle) + '</small>' : '') +
+      (e.regleAr && showAr() ? '<small class="wr-ar" lang="ar" dir="rtl">' + esc(e.regleAr) + '</small>' : '') + '</li>';
   }).join('');
   const src = r.source === 'ai'
     ? '<span class="wr-src ai">' + icon('sparkles') + 'Corrigé par l’assistant IA</span>'
@@ -336,6 +392,13 @@ async function runCorrection(btn) {
   const r = await correct({ task: 'essay', sujet: t.sujet, answer: text, arabic: showAr() }, function () { return gradeEssay(text, t.sujet); });
   btn.disabled = false;
   btn.innerHTML = icon('sparkles') + ' Corriger à nouveau';
+  if (r.source !== 'ai') {
+    // no AI: self-assessment on the official grid instead of an estimated mark
+    const box = document.getElementById('wr-result');
+    box.innerHTML = selfHtml(t, r, text);
+    box.scrollIntoView({ behavior: store.settings().anim ? 'smooth' : 'auto', block: 'start' });
+    return;
+  }
   if (typeof r.score !== 'number') { toast('La correction n’a pas fonctionné. Réessaie.'); return; }
   store.addWriting(t.id, { s: r.score, di: r.discours, la: r.langue, w: words(text), src: r.source });
   if (r.source === 'ai') store.addMistakes(r.erreurs);
@@ -369,5 +432,23 @@ export function handleWritingAction(action, el) {
   if (action === 'wr-chip') { insertWord(el.getAttribute('data-w')); return true; }
   if (action === 'wr-timer') { toggleTimer(el); return true; }
   if (action === 'wr-correct') { runCorrection(el); return true; }
+  if (action === 'wr-self' || action === 'wr-self-save') {
+    const box = el.closest('.wr-self');
+    if (!box) return true;
+    const sc = selfScore(box);
+    box.querySelector('.wr-self-n').textContent = sc.s;
+    box.querySelector('.wr-self-d').textContent = 'Discours ' + sc.di + ' / 5 · Langue ' + sc.la + ' / 5';
+    if (action === 'wr-self-save') {
+      const id = box.getAttribute('data-id');
+      store.addWriting(id, { s: sc.s, di: sc.di, la: sc.la, w: parseInt(box.getAttribute('data-w'), 10) || 0, src: 'self' });
+      el.disabled = true;
+      el.innerHTML = icon('check') + ' Enregistré';
+      const old = document.getElementById('wr-hist');
+      if (old) old.outerHTML = historyHtml(id);
+      else { const slot = document.getElementById('wr-result'); if (slot) slot.insertAdjacentHTML('afterend', historyHtml(id)); }
+      toast('Auto-évaluation enregistrée : ' + sc.s + ' / 10');
+    }
+    return true;
+  }
   return false;
 }

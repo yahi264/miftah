@@ -5,7 +5,7 @@ export const MODULES = [
   { id: 'boite', ico: 'box', color: '#1d4e89', title: 'Module 1 · La Boîte à merveilles', sub: 'Le roman autobiographique', available: true },
   { id: 'langue', ico: 'type', color: '#d9643a', title: 'Outils de la langue', sub: 'Grammaire, lexique, figures de style', available: true },
   { id: 'ecrit', ico: 'pen', color: '#23845a', title: 'Production écrite', sub: 'Écrire un récit, argumenter', available: true },
-  { id: 'antigone', ico: 'mask', color: '#5b3f8c', title: 'Module 2 · Antigone', sub: 'Le théâtre tragique', available: false },
+  { id: 'antigone', ico: 'mask', color: '#5b3f8c', title: 'Module 2 · Antigone', sub: 'Le théâtre tragique', available: true },
   { id: 'dernier-jour', ico: 'scale', color: '#7a2e2e', title: 'Module 3 · Le Dernier Jour d’un condamné', sub: 'Le roman à thèse', available: true }
 ];
 
@@ -377,6 +377,128 @@ export const LESSONS = [
       { q: 'Quel personnage montre que la peine de mort punit aussi les innocents ?', o: ['Le friauche', 'Marie', 'Le bourreau'], a: 1, why: 'Marie, trois ans, devient orpheline.' },
       { q: 'Que montre la foule du chapitre 48 ?', o: ['Que l’exécution sert d’exemple', 'Que l’exécution est un spectacle cruel', 'Que la foule a pitié'], a: 1, why: 'Elle loue des places et applaudit : l’exécution devient une fête cruelle.' },
       { q: 'Le registre pathétique cherche à…', o: ['faire rire', 'émouvoir', 'informer'], a: 1, why: 'Il cherche à émouvoir, à faire naître la pitié.' }
+    ]
+  },
+  // ---------------------------------------------------------------- MODULE 2 · Antigone
+  {
+    id: 'an-anouilh', module: 'antigone', ico: 'feather', title: 'Jean Anouilh et l’Antigone de 1944', titleAr: 'جان أنوي وأنتيغون 1944',
+    objectifs: ['Connaître l’auteur et le contexte de la pièce.', 'Comprendre pourquoi Anouilh réécrit un mythe grec.'],
+    steps: [
+      { title: 'Jean Anouilh (1910–1987)',
+        fr: ['Jean Anouilh est un <strong>dramaturge français</strong> du XX<sup>e</sup> siècle, né à Bordeaux en 1910 et mort en 1987. Il a écrit beaucoup de pièces, qu’il classe en « pièces noires », « pièces roses », « pièces brillantes »… <strong>Antigone</strong> fait partie des « nouvelles pièces noires ».',
+          'Ses personnages refusent souvent le monde des adultes et ses compromis : c’est le cas d’Antigone.'],
+        ar: ['جان أنوي <strong>كاتب مسرحي فرنسي</strong> من القرن العشرين، وُلد في بوردو سنة 1910 وتوفي سنة 1987. كتب مسرحيات كثيرة صنّفها إلى «مسرحيات سوداء» و«وردية» و«لامعة»... و<strong>أنتيغون</strong> من «المسرحيات السوداء الجديدة». وغالبا ما ترفض شخصياته عالم الكبار وتسوياته، كما هو حال أنتيغون.'] },
+      { title: 'Un mythe grec réécrit', def: 'Un <strong>mythe</strong> est une histoire très ancienne, souvent liée aux dieux et aux héros, que l’on raconte de génération en génération.',
+        fr: ['L’histoire d’Antigone vient de la mythologie grecque : elle est la fille d’<strong>Œdipe</strong>, roi de Thèbes. Le poète grec <strong>Sophocle</strong> en a fait une tragédie au V<sup>e</sup> siècle av. J.-C.',
+          'Anouilh garde l’histoire, mais il la <strong>modernise</strong> : langage d’aujourd’hui, objets modernes (cafés, cigarettes, voitures), personnages plus humains. Chez lui, Créon n’est pas un simple tyran.'],
+        ar: ['قصة أنتيغون مأخوذة من الأساطير الإغريقية: هي ابنة <strong>أوديب</strong> ملك طيبة. وقد جعل منها الشاعر الإغريقي <strong>سوفوكليس</strong> تراجيديا في القرن الخامس قبل الميلاد. يحافظ أنوي على القصة لكنه <strong>يحدّثها</strong>: لغة معاصرة، وأشياء حديثة، وشخصيات أكثر إنسانية. وكريون عنده ليس مجرد طاغية.'] },
+      { title: 'Paris, 1944 : l’Occupation',
+        fr: ['La pièce est jouée à Paris en <strong>février 1944</strong>, pendant l’<strong>Occupation</strong> de la France par l’armée allemande. Le public y voit un débat sur l’obéissance et la révolte.',
+          'Beaucoup ont vu en Antigone l’image de la <strong>Résistance</strong>, qui dit « non » ; d’autres ont trouvé que Créon, le chef qui maintient l’ordre, était présenté avec trop de compréhension. Cette ambiguïté fait la richesse de la pièce.'],
+        ar: ['عُرضت المسرحية في باريس في <strong>فبراير 1944</strong> خلال <strong>احتلال</strong> الجيش الألماني لفرنسا. رأى فيها الجمهور نقاشا حول الطاعة والتمرد. ورأى كثيرون في أنتيغون صورة <strong>المقاومة</strong> التي تقول «لا»، بينما رأى آخرون أن كريون، القائد الذي يحفظ النظام، قُدّم بتفهم كبير. وهذا الغموض يصنع غنى المسرحية.'] }
+    ],
+    exemple: { title: 'Question d’examen', fr: ['<strong>Q :</strong> Recopiez et complétez le tableau : titre, auteur, genre, siècle.', '<strong>R :</strong> Antigone ; Jean Anouilh ; tragédie moderne (théâtre) ; XXe siècle (1944).'] },
+    retenir: ['Jean Anouilh : 1910–1987, dramaturge français du XXe siècle.', 'Antigone : jouée en 1944, sous l’Occupation ; réécriture de Sophocle.', 'Une tragédie moderne : mythe ancien, langage et objets modernes.'],
+    quiz: [
+      { q: 'En quelle année Antigone d’Anouilh a-t-elle été jouée ?', o: ['1829', '1944', '1954'], a: 1, why: 'En février 1944, à Paris.' },
+      { q: 'Quel auteur grec avait déjà écrit une Antigone ?', o: ['Homère', 'Sophocle', 'Platon'], a: 1, why: 'Sophocle, au Ve siècle avant J.-C.' },
+      { q: 'Dans quel contexte la pièce est-elle jouée ?', o: ['La Révolution française', 'L’Occupation allemande', 'La guerre de Cent Ans'], a: 1, why: 'Paris est occupé par l’armée allemande en 1944.' }
+    ]
+  },
+  {
+    id: 'an-tragedie', module: 'antigone', ico: 'mask', title: 'La tragédie : antique et moderne', titleAr: 'التراجيديا: القديمة والحديثة',
+    objectifs: ['Définir la tragédie et la fatalité.', 'Distinguer la tragédie antique de la tragédie moderne d’Anouilh.'],
+    steps: [
+      { title: 'Qu’est-ce qu’une tragédie ?', def: 'La <strong>tragédie</strong> est une pièce de théâtre où des personnages nobles, pris dans un conflit sans issue, vont vers la mort, poussés par le <strong>destin</strong> (la fatalité).',
+        fr: ['Dans une tragédie, le héros ne peut pas échapper à son sort. Le spectateur ressent de la <strong>terreur</strong> et de la <strong>pitié</strong>. Le registre est <strong>tragique</strong> : l’homme lutte contre une force plus grande que lui.'],
+        ar: ['<strong>التراجيديا</strong> مسرحية تسير فيها شخصيات نبيلة، عالقة في صراع بلا مخرج، نحو الموت، يدفعها <strong>القدر</strong>. لا يستطيع البطل الإفلات من مصيره، ويشعر المتفرج <strong>بالرعب</strong> و<strong>الشفقة</strong>. والسجل <strong>مأساوي</strong>: إنسان يصارع قوة أكبر منه.'] },
+      { title: 'Les marques de la tragédie dans Antigone',
+        fr: ['<strong>La fatalité</strong> : le Prologue annonce dès le début qu’Antigone va mourir. <strong>Le Chœur</strong> compare la tragédie à un ressort tendu qui se déroule tout seul.',
+          '<strong>Le conflit sans issue</strong> : Antigone doit enterrer son frère, Créon doit faire respecter sa loi. <strong>La mort</strong> : Antigone, Hémon et Eurydice meurent. <strong>Les récits</strong> : comme chez les Grecs, les morts ne sont pas montrées mais racontées par le Messager.'],
+        ar: ['<strong>القدر</strong>: يعلن الاستهلال منذ البداية أن أنتيغون ستموت، و<strong>الجوقة</strong> تشبّه التراجيديا بنابض مشدود. <strong>الصراع بلا مخرج</strong>: على أنتيغون أن تدفن أخاها وعلى كريون أن يفرض قانونه. <strong>الموت</strong>: تموت أنتيغون وهيمون ويوريديس. <strong>الحكي</strong>: الموت لا يُعرض بل يحكيه الرسول.'] },
+      { title: 'Une tragédie moderne',
+        fr: ['Anouilh mêle le tragique et le <strong>quotidien</strong> : les gardes jouent aux cartes et parlent de leur paie, la Nourrice prépare du café, on parle de cigarettes et de voitures. Ces <strong>anachronismes</strong> rapprochent la pièce du spectateur.',
+          'Il y a aussi des moments <strong>comiques</strong> (le garde Jonas) et des personnages plus complexes : Créon a ses raisons, Antigone a peur et doute. La pièce est écrite en <strong>prose</strong> et en un seul acte.'],
+        ar: ['يمزج أنوي المأساوي <strong>باليومي</strong>: الحراس يلعبون الورق ويتحدثون عن أجرتهم، والمربية تحضّر القهوة، ويُذكر التبغ والسيارات. هذه <strong>المفارقات الزمنية</strong> تقرّب المسرحية من المتفرج. وهناك لحظات <strong>هزلية</strong> (الحارس جوناس) وشخصيات أكثر تعقيدا: لكريون أسبابه، وأنتيغون تخاف وتشك. والمسرحية مكتوبة <strong>نثرا</strong> في فصل واحد.'] }
+    ],
+    exemple: { title: 'Question d’examen', fr: ['<strong>Q :</strong> Quelle est la tonalité de ce passage (récit du Messager) : comique, ironique ou tragique ?', '<strong>R :</strong> Tragique : le champ lexical de la mort (tombe, pendue, flaque rouge) et la fin inévitable des personnages donnent au texte une tonalité tragique.'] },
+    retenir: ['Tragédie = conflit sans issue + fatalité + mort du héros.', 'Antigone est une tragédie moderne : anachronismes, comique, prose, un seul acte.', 'Les morts sont racontées (Messager), pas montrées.'],
+    quiz: [
+      { q: 'Qu’est-ce que la fatalité ?', o: ['Le hasard', 'Le destin auquel on ne peut échapper', 'Une loi du roi'], a: 1, why: 'C’est la force du destin qui pousse le héros vers sa fin.' },
+      { q: 'Lequel de ces éléments est moderne dans Antigone ?', o: ['Le Chœur', 'Les gardes qui jouent aux cartes', 'La mort du héros'], a: 1, why: 'Les cartes, le café, les cigarettes sont des anachronismes modernes.' },
+      { q: 'Comment le spectateur apprend-il la mort d’Antigone ?', o: ['Il la voit sur scène', 'Par le récit du Messager', 'Par une lettre'], a: 1, why: 'Le Messager raconte la scène de la caverne.' }
+    ]
+  },
+  {
+    id: 'an-theatre', module: 'antigone', ico: 'chat', title: 'Lire un texte de théâtre', titleAr: 'قراءة نص مسرحي',
+    objectifs: ['Connaître le vocabulaire du théâtre.', 'Analyser une réplique, une didascalie, une tirade.'],
+    steps: [
+      { title: 'Le texte et les didascalies', def: 'Une <strong>didascalie</strong> est une indication de l’auteur (geste, ton, déplacement) écrite en italique, souvent entre parenthèses ou après le nom du personnage.',
+        fr: ['Le texte de théâtre est fait pour être <strong>joué</strong>. Il contient deux sortes de textes : les paroles des personnages et les <strong>didascalies</strong>.',
+          'Exemple d’analyse : une didascalie comme « hors de lui » ou « soudain grave » montre l’état d’un personnage (colère, sérieux) ; elle est souvent demandée à l’examen.'],
+        ar: ['النص المسرحي كُتب ليُمثَّل. وفيه نوعان من النصوص: كلام الشخصيات و<strong>الإرشادات المسرحية</strong>، أي تعليمات الكاتب (حركة، نبرة، تنقل). وإرشاد مثل «خارجا عن طوره» أو «بجدية مفاجئة» يبيّن حالة الشخصية، وكثيرا ما يُسأل عنه في الامتحان.'] },
+      { title: 'Les formes de la parole',
+        fr: ['<strong>Une réplique</strong> : ce que dit un personnage à son tour. <strong>Une tirade</strong> : une longue réplique (le navire de Créon). <strong>Un monologue</strong> : un personnage parle seul en scène. <strong>Un aparté</strong> : une phrase que les autres personnages ne sont pas censés entendre.',
+          '<strong>La stichomythie</strong> : un échange de répliques très courtes et rapides, qui montre un affrontement (Créon et Antigone). <strong>La double énonciation</strong> : le personnage parle à un autre personnage, mais aussi, à travers lui, au public.'],
+        ar: ['<strong>الرد</strong>: ما تقوله الشخصية في دورها. <strong>الخطبة الطويلة (tirade)</strong>: رد طويل (سفينة كريون). <strong>المونولوج</strong>: شخصية تتكلم وحدها. <strong>الكلام الجانبي (aparté)</strong>: جملة لا يُفترض أن تسمعها الشخصيات الأخرى. <strong>الحوار المتقطع (stichomythie)</strong>: ردود قصيرة جدا وسريعة تبيّن المواجهة. <strong>التلفظ المزدوج</strong>: الشخصية تكلم شخصية أخرى، ومن خلالها الجمهور.'] },
+      { title: 'Les niveaux de langue',
+        fr: ['Les examens demandent souvent le <strong>niveau de langue</strong> d’un énoncé. <strong>Familier</strong> : mots de la conversation relâchée (les gardes, ou Créon quand il dit « gueuler »). <strong>Courant</strong> : langue correcte de tous les jours. <strong>Soutenu</strong> : vocabulaire recherché et phrases complexes.'],
+        ar: ['كثيرا ما تسأل الامتحانات عن <strong>مستوى اللغة</strong>. <strong>عامي/مألوف</strong>: كلمات المحادثة غير المتكلفة (الحراس، أو كريون حين يقول «gueuler»). <strong>عادي</strong>: لغة صحيحة يومية. <strong>راقٍ</strong>: مفردات منتقاة وجمل معقدة.'] }
+    ],
+    exemple: { title: 'Question d’examen', fr: ['<strong>Q :</strong> La didascalie « la secoue soudain, hors de lui » montre : a) un Créon calme b) un Créon en colère c) un Créon sage.', '<strong>R :</strong> b) Un Créon en colère : il perd son calme et secoue Antigone.'] },
+    retenir: ['Didascalie = indication de l’auteur (ton, geste).', 'Réplique, tirade, monologue, aparté, stichomythie.', 'Niveaux de langue : familier, courant, soutenu.'],
+    quiz: [
+      { q: 'Une longue réplique s’appelle…', o: ['une didascalie', 'une tirade', 'un aparté'], a: 1, why: 'La tirade est une longue réplique, comme celle du navire.' },
+      { q: 'Des répliques très courtes et rapides forment…', o: ['un monologue', 'une stichomythie', 'un prologue'], a: 1, why: 'La stichomythie montre un affrontement vif.' },
+      { q: '« On gueule un ordre » appartient au niveau de langue…', o: ['soutenu', 'courant', 'familier'], a: 2, why: '« Gueuler » est un mot familier (corrigé officiel Souss-Massa 2017).' }
+    ]
+  },
+  {
+    id: 'an-personnages', module: 'antigone', ico: 'scale', title: 'Antigone et Créon : le « non » et le « oui »', titleAr: 'أنتيغون وكريون: «لا» و«نعم»',
+    objectifs: ['Comparer les deux personnages principaux.', 'Utiliser leurs arguments dans une réponse ou une production écrite.'],
+    steps: [
+      { title: 'Antigone : celle qui dit « non »',
+        fr: ['Antigone est jeune, maigre, peu coquette, et elle se compare souvent à Ismène, plus belle. Elle est <strong>entière</strong> et <strong>intransigeante</strong> : elle refuse de « comprendre », refuse le bonheur des adultes et préfère mourir plutôt que de faire des compromis.',
+          'Mais elle n’est pas une héroïne sans faiblesse : elle a <strong>peur</strong>, elle redevient une enfant avec la Nourrice, et à la fin elle <strong>doute</strong> (la lettre).'],
+        ar: ['أنتيغون شابة نحيلة قليلة التزين، تقارن نفسها كثيرا بإسمين الأجمل منها. إنها <strong>مطلقة</strong> و<strong>متصلبة</strong>: ترفض أن «تفهم»، وترفض سعادة الكبار، وتفضل الموت على التسويات. لكنها ليست بطلة بلا ضعف: إنها <strong>تخاف</strong>، وتعود طفلة مع المربية، وفي النهاية <strong>تشك</strong> (الرسالة).'] },
+      { title: 'Créon : celui qui a dit « oui »',
+        fr: ['Créon est un roi fatigué qui a accepté le pouvoir par devoir. Il veut l’<strong>ordre</strong> dans Thèbes : c’est la <strong>raison d’État</strong>. Il compare l’État à un <strong>navire</strong> dans la tempête : il faut que quelqu’un tienne la barre, même en se salissant les mains.',
+          'Il n’est pas cruel par plaisir : il essaie de <strong>sauver</strong> Antigone, par amour pour Hémon. Mais il reste prisonnier de son rôle et finit <strong>seul</strong>.'],
+        ar: ['كريون ملك متعب قبل السلطة من باب الواجب. يريد <strong>النظام</strong> في طيبة: إنها <strong>مصلحة الدولة</strong>. ويشبه الدولة <strong>بسفينة</strong> في العاصفة: يجب أن يمسك أحدهم الدفة حتى لو اتسخت يداه. ليس قاسيا للمتعة: يحاول <strong>إنقاذ</strong> أنتيغون حبا في هيمون. لكنه يبقى سجين دوره وينتهي <strong>وحيدا</strong>.'] },
+      { title: 'Deux visions qui s’affrontent',
+        fr: ['<strong>Antigone</strong> : l’idéal, la pureté, le devoir envers la famille et les morts, la liberté de refuser. <strong>Créon</strong> : la réalité, l’ordre, la loi, la responsabilité du chef.',
+          'Anouilh ne donne pas totalement raison à l’un ou à l’autre : c’est au spectateur de juger. À l’examen, on te demande souvent ton avis : justifie-le avec un argument de chaque camp.'],
+        ar: ['<strong>أنتيغون</strong>: المثال، النقاء، الواجب نحو الأسرة والموتى، حرية الرفض. <strong>كريون</strong>: الواقع، النظام، القانون، مسؤولية القائد. لا يعطي أنوي الحق كاملا لأحدهما: على المتفرج أن يحكم. وفي الامتحان يُطلب رأيك غالبا: علّله بحجة من كل طرف.'] }
+    ],
+    exemple: { title: 'Question d’examen', fr: ['<strong>Q :</strong> Si vous étiez à la place de Créon, agiriez-vous de la même façon ? Pourquoi ?', '<strong>R :</strong> Non, car je chercherais un compromis entre la loi et la famille : laisser enterrer Polynice simplement aurait évité trois morts. Mais je comprends que Créon veuille éviter le désordre.'] },
+    retenir: ['Antigone = le « non » : idéal, pureté, refus du compromis.', 'Créon = le « oui » : ordre, raison d’État, métaphore du navire.', 'Donner son avis : une position claire + un argument + un exemple tiré de la pièce.'],
+    quiz: [
+      { q: 'Quelle image Créon utilise-t-il pour parler de l’État ?', o: ['Un jardin', 'Un navire dans la tempête', 'Une maison'], a: 1, why: 'Il faut quelqu’un pour tenir la barre.' },
+      { q: 'Pourquoi Créon veut-il sauver Antigone ?', o: ['Parce qu’il a peur d’Ismène', 'Par amour pour Hémon et pour éviter le scandale', 'Parce que les dieux l’exigent'], a: 1, why: 'Antigone est la fiancée de son fils, et il veut éviter le désordre.' },
+      { q: 'Quel mot résume l’attitude d’Antigone ?', o: ['Oui', 'Non', 'Peut-être'], a: 1, why: 'Antigone dit « non » à la loi et aux compromis.' }
+    ]
+  },
+  {
+    id: 'an-structure', module: 'antigone', ico: 'map', title: 'La structure de la pièce et ses personnages secondaires', titleAr: 'بنية المسرحية وشخصياتها الثانوية',
+    objectifs: ['Situer un passage : exposition, nœud, dénouement.', 'Comprendre le rôle du Prologue, du Chœur, des gardes et du Messager.'],
+    steps: [
+      { title: 'Situer un passage', def: '<strong>Situer un passage</strong>, c’est dire où il se trouve dans l’œuvre et ce qui se passe juste avant et juste après.',
+        fr: ['<strong>L’exposition</strong> (parties 1 à 5) : le Prologue, Antigone et la Nourrice, Ismène, Hémon. <strong>Le nœud</strong> (parties 6 à 11) : l’annonce du garde, le Chœur, l’arrestation, le grand affrontement entre Créon et Antigone, Hémon devant son père. <strong>Le dénouement</strong> (parties 12 et 13) : la lettre, le récit du Messager, la mort d’Eurydice, Créon seul.'],
+        ar: ['<strong>العرض</strong> (الأجزاء 1 إلى 5): الاستهلال، أنتيغون والمربية، إسمين، هيمون. <strong>العقدة</strong> (الأجزاء 6 إلى 11): إعلان الحارس، الجوقة، القبض، المواجهة الكبرى بين كريون وأنتيغون، هيمون أمام أبيه. <strong>الحل</strong> (الجزآن 12 و13): الرسالة، حكي الرسول، موت يوريديس، كريون وحيدا.'] },
+      { title: 'Le Prologue et le Chœur',
+        fr: ['Ils viennent du théâtre grec. Le <strong>Prologue</strong> présente les personnages et annonce la fin. Le <strong>Chœur</strong> commente l’action, explique la tragédie (le ressort, la différence avec le drame), dialogue avec Créon et conclut la pièce. Tous deux parlent <strong>directement au public</strong>.'],
+        ar: ['جاءا من المسرح الإغريقي. <strong>الاستهلال</strong> يقدم الشخصيات ويعلن النهاية. و<strong>الجوقة</strong> تعلّق على الأحداث، وتشرح التراجيديا، وتحاور كريون، وتختم المسرحية. وكلاهما يخاطب <strong>الجمهور مباشرة</strong>.'] },
+      { title: 'Les gardes, le Messager, Eurydice',
+        fr: ['<strong>Les gardes</strong> représentent les gens ordinaires : ils obéissent, pensent à leur paie et jouent aux cartes, même à la fin. Ils apportent une note <strong>comique</strong> et montrent l’<strong>indifférence</strong>.',
+          '<strong>Le Messager</strong> raconte les morts (récit au passé, registre tragique). <strong>Eurydice</strong> tricote en silence pendant toute la pièce ; sa mort complète la solitude de Créon.'],
+        ar: ['<strong>الحراس</strong> يمثلون الناس العاديين: يطيعون ويفكرون في أجرتهم ويلعبون الورق حتى في النهاية. يضيفون لمسة <strong>هزلية</strong> ويبيّنون <strong>اللامبالاة</strong>. و<strong>الرسول</strong> يحكي الوفيات (سرد بالماضي وسجل مأساوي). و<strong>يوريديس</strong> تحيك صامتة طوال المسرحية، وموتها يكمل وحدة كريون.'] }
+    ],
+    exemple: { title: 'Question d’examen', fr: ['<strong>Q :</strong> Cette scène (Créon et Antigone) est située : a) au début b) au milieu c) à la fin. Justifiez.', '<strong>R :</strong> b) Au milieu : c’est le nœud. Arrêtée par les gardes, Antigone est conduite devant Créon (corrigé officiel, Souss-Massa 2017).'] },
+    retenir: ['Exposition (1-5), nœud (6-11), dénouement (12-13).', 'Prologue et Chœur parlent au public.', 'Gardes = indifférence et comique ; Messager = récit des morts.'],
+    quiz: [
+      { q: 'Où se situe le récit du Messager ?', o: ['Dans l’exposition', 'Dans le nœud', 'Dans le dénouement'], a: 2, why: 'Il raconte les morts à la fin de la pièce.' },
+      { q: 'Que font les gardes à la toute fin de la pièce ?', o: ['Ils pleurent', 'Ils jouent aux cartes', 'Ils s’enfuient'], a: 1, why: 'Leur indifférence ferme la pièce.' },
+      { q: 'Qui présente les personnages au public ?', o: ['Le Messager', 'Le Prologue', 'Eurydice'], a: 1, why: 'Le Prologue ouvre la pièce.' }
     ]
   }
 ];

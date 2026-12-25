@@ -2138,6 +2138,83 @@ html.no-anim .pl-seg span, html.no-anim .rd-s { transition: none; }
 html[data-theme="dark"] .tb-moon { display: none; }
 html[data-theme="dark"] .tb-sun { display: block; }
 
+/* =============================================================== home: personal plan + « Tout Miftah » */
+.pp-card { border-top: 4px solid var(--bk, var(--primary)); padding: 16px; }
+.pp-head { display: flex; align-items: flex-start; margin-bottom: 10px; }
+.pp-ico { flex: 0 0 40px; width: 40px; height: 40px; margin-right: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); }
+.pp-ico .i { width: 22px; height: 22px; }
+.pp-t small { display: block; font-size: .78em; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.pp-t strong { display: block; font-weight: 600; line-height: 1.4; }
+.pp-t strong b { color: var(--accent); }
+.pp-ar { display: block; margin-top: 4px; font-family: var(--font-ar); color: var(--muted); font-size: .92em; }
+.pp-list { list-style: none; margin: 0; padding: 0; }
+.pp-list li + li { margin-top: 8px; }
+.pp-item { display: flex; align-items: center; padding: 12px; border-radius: 14px; background: var(--surface-2); color: var(--ink); text-decoration: none; transition: transform .15s ease; }
+.pp-item:active { transform: scale(.98); }
+.pp-item.main { background: var(--gold); color: #2b2100; }
+.pp-item.main small { color: rgba(43, 33, 0, .75); }
+.pp-n { flex: 0 0 28px; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9em; background: var(--surface); color: var(--primary); }
+.pp-item.main .pp-n { background: #2b2100; color: var(--gold); }
+.pp-x { flex: 1 1 auto; min-width: 0; }
+.pp-x strong { display: block; font-size: .98em; }
+.pp-x small { display: block; color: var(--muted); font-size: .82em; margin-top: 2px; }
+.pp-min { flex: 0 0 auto; margin-left: 8px; font-size: .78em; font-weight: 800; white-space: nowrap; opacity: .85; }
+.pp-min .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+details.home-more { padding: 14px 16px; }
+details.home-more > summary { display: block; }
+details.home-more > summary .i { width: 20px; height: 20px; vertical-align: -4px; margin-right: 6px; color: var(--accent); }
+details.home-more > summary small { display: block; margin: 2px 0 0 26px; font-family: var(--font); font-weight: 500; font-size: .78em; color: var(--muted); }
+details.home-more[open] > summary { margin-bottom: 14px; }
+
+/* =============================================================== about, privacy, page footer (pages.js) */
+.page-head h1 { margin: 4px 0 6px; }
+.page-head .kicker { display: inline-block; font-size: .78em; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.page-head .kicker .i { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.legal h2 { font-family: var(--font-title); font-size: 1.08em; margin: 18px 0 6px; }
+.legal h2:first-child { margin-top: 0; }
+.legal p { margin: 0 0 8px; line-height: 1.6; }
+.ar-block { font-family: var(--font-ar); color: var(--muted); line-height: 1.8; }
+.page-foot { text-align: center; margin: 26px 0 6px; font-size: .8em; color: var(--muted); }
+.page-foot a { display: inline-block; margin: 4px 10px; color: var(--muted); text-decoration: none; }
+.page-foot a:hover { color: var(--primary); text-decoration: underline; }
+.page-foot .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+body.exam-live .page-foot { display: none; }
+
+/* =============================================================== self-assessment when the AI is not available */
+.wr-self-h { display: flex; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--gold-soft); margin-bottom: 6px; }
+.wr-self-h > .i { flex: 0 0 22px; width: 22px; height: 22px; margin: 2px 10px 0 0; color: var(--accent); }
+.wr-self-h p { margin: 4px 0 0; }
+fieldset.wr-grid { border: 1px solid var(--line); border-radius: 14px; margin: 0 0 12px; padding: 6px 12px 10px; }
+fieldset.wr-grid legend { font-family: var(--font-title); font-weight: 800; padding: 0 6px; }
+fieldset.wr-grid legend small { color: var(--muted); font-weight: 600; }
+.wr-check { display: flex; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
+fieldset.wr-grid .wr-check:first-of-type { border-top: 0; }
+.wr-check input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 10px 0 0; accent-color: var(--green); }
+.wr-check b { display: block; font-weight: 600; font-size: .95em; }
+.wr-check small { display: block; color: var(--muted); font-size: .78em; margin-top: 2px; }
+.wr-self-sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: var(--primary-soft); margin-bottom: 12px; }
+.wr-self-sum span { font-weight: 700; margin-right: 10px; }
+.wr-self-sum strong { font-family: var(--font-title); font-size: 1.5em; }
+.wr-self-sum small { flex-basis: 100%; color: var(--muted); }
+details.wr-model { border-radius: 14px; background: var(--surface-2); padding: 10px 14px; margin-bottom: 12px; }
+details.wr-model summary { cursor: pointer; font-weight: 700; }
+details.wr-model summary .i { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: var(--primary); }
+details.wr-model p { margin: 8px 0 0; line-height: 1.6; }
+.wr-bar.self i { opacity: .55; }
+.wr-ar, .mf-ar { display: block; font-family: var(--font-ar); direction: rtl; text-align: right; }
+.fb-self h4 .i { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; color: var(--green); }
+.fb-checks { list-style: none; padding: 0; margin: 10px 0; }
+.fb-checks li { padding: 4px 0; }
+.fb-checks input { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; accent-color: var(--green); }
+details.fb-hints { margin: 6px 0 10px; font-size: .92em; }
+details.fb-hints summary { cursor: pointer; color: var(--muted); font-weight: 700; }
+.fb-self-q { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
+.fb-self-q > span:first-child { font-weight: 700; margin: 4px 8px 4px 0; }
+.fb-self-q .i { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; color: var(--green); }
+.fb-self-btns .btn { margin: 4px 6px 4px 0; }
+.eb-self { display: flex; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--gold-soft); margin: 12px 0; font-size: .92em; line-height: 1.5; }
+.eb-self .i { flex: 0 0 20px; width: 20px; height: 20px; margin: 2px 10px 0 0; color: var(--accent); }
+
 /* =============================================================== dark mode (html[data-theme="dark"], set by theme-boot.js and app.js) */
 html[data-theme="dark"] {
   color-scheme: dark;

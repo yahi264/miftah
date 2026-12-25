@@ -145,14 +145,15 @@ export function badges(book, total) {
   // La Boîte à merveilles keeps its old ids; the badges of another work start with its id
   const pre = book === 'boite' ? '' : book + ':';
   const own = { 'lecture-1': 1, 'lecture-6': 1, 'lecture-12': 1, 'quiz-parfait': 1, 'maitrise-1': 1, 'maitrise-12': 1 };
-  const short = book === 'boite' ? '' : book === 'dernier-jour' ? ' (Dernier Jour)' : '';
+  const short = book === 'boite' ? '' : book === 'dernier-jour' ? ' (Dernier Jour)' : book === 'antigone' ? ' (Antigone)' : '';
   function b(id, ico, title, desc, cur, goal) {
     return { id: (own[id] ? pre : '') + id, ico: ico, title: title + (own[id] ? short : ''), desc: desc, cur: Math.min(cur, goal), goal: goal, earned: goal > 0 && cur >= goal };
   }
+  const play = book === 'antigone', unit = play ? 'parties' : 'chapitres';
   return [
-    b('lecture-1', 'book-open', 'Premiers pas', 'Lire un premier chapitre', read, 1),
-    b('lecture-6', 'book-open', 'À mi-chemin', 'Lire ' + Math.ceil(total / 2) + ' chapitres', read, Math.ceil(total / 2)),
-    b('lecture-12', 'library', 'Roman terminé', 'Lire les ' + total + ' chapitres', read, total),
+    b('lecture-1', 'book-open', 'Premiers pas', play ? 'Lire une première partie' : 'Lire un premier chapitre', read, 1),
+    b('lecture-6', 'book-open', 'À mi-chemin', 'Lire ' + Math.ceil(total / 2) + ' ' + unit, read, Math.ceil(total / 2)),
+    b('lecture-12', 'library', play ? 'Pièce terminée' : 'Roman terminé', 'Lire les ' + total + ' ' + unit, read, total),
     b('mots-10', 'type', 'Vocabulaire riche', 'Acquérir 10 mots (connus ou mémorisés)', globalStats().done, 10),
     b('serie-3', 'flame', 'En feu', 'Jouer aux mots 3 jours de suite', store.streak(), 3),
     b('quiz-parfait', 'star', 'Sans faute', 'Réussir un quiz sans aucune erreur', perfect ? 1 : 0, 1),
@@ -162,8 +163,8 @@ export function badges(book, total) {
     b('reels-5', 'calendar', 'Comme le jour J', 'Terminer 5 examens régionaux réels', reelsDone, 5),
     b('reels-tous', 'trophy', 'Toutes les régions', 'Terminer les ' + REELS.length + ' examens réels', reelsDone, REELS.length),
     b('note-15', 'flame', 'Excellente note', 'Obtenir au moins 15/20 à un examen', top >= 15 ? 1 : 0, 1),
-    b('maitrise-1', 'target', 'Premier chapitre maîtrisé', 'Atteindre le niveau « Maîtrisé » sur un chapitre', mastered, 1),
-    b('maitrise-12', 'key', 'Maître du roman', 'Maîtriser les ' + total + ' chapitres', mastered, total),
+    b('maitrise-1', 'target', play ? 'Première partie maîtrisée' : 'Premier chapitre maîtrisé', 'Atteindre le niveau « Maîtrisé » sur ' + (play ? 'une partie' : 'un chapitre'), mastered, 1),
+    b('maitrise-12', 'key', play ? 'Maître de la pièce' : 'Maître du roman', 'Maîtriser les ' + total + ' ' + unit, mastered, total),
     b('revision', 'medal', 'Prêt pour l’examen', 'Finir les 7 jours de la révision finale', revDays, 7)
   ];
 }

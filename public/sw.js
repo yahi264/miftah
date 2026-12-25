@@ -1,13 +1,14 @@
 // Offline support: the site keeps working without internet once visited.
 // Network first (so updates show), cache as fallback. Change VERSION when files are added.
-const VERSION = 'miftah-v21';
+// FILES is the core of the app, saved at install. The content of each work (chapters, exams: data/load.js) is saved
+// the first time the student opens that work, by the fetch handler below, so a first visit downloads only one work.
+const VERSION = 'miftah-v23';
 const FILES = [
-  './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg',
+  './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'og.jpg',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/ai.js', 'js/feedback.js', 'js/art.js', 'js/icons.js', 'js/progress.js', 'js/wordgame.js',
-  'js/data/lessons.js', 'js/data/boite-details.js', 'js/data/boite-recit-a.js', 'js/data/boite-recit-b.js', 'js/reader.js', 'js/sentences.js', 'js/writing.js', 'js/live.js', 'js/booknav.js', 'js/theme-boot.js', 'js/coach.js',
-  'js/profile.js', 'js/avatar-maker.js', 'icons/icon-192.png', 'icons/icon-512.png', 'js/data/live.js',
-  'js/data/books.js', 'js/data/boite-chapters-a.js', 'js/data/boite-chapters-b.js', 'js/data/exams.js', 'js/data/exams-reels.js', 'js/data/exams-blancs-b.js', 'js/data/method.js',
-  'js/data/dernier-chapters-a.js', 'js/data/dernier-chapters-b.js', 'js/data/dernier-chapters-c.js', 'js/data/dernier-texte.js', 'js/data/exams-dernier.js'
+  'js/reader.js', 'js/sentences.js', 'js/writing.js', 'js/live.js', 'js/booknav.js', 'js/theme-boot.js', 'js/coach.js',
+  'js/profile.js', 'js/avatar-maker.js', 'js/pages.js',
+  'js/data/books.js', 'js/data/index.js', 'js/data/load.js', 'js/data/exams.js', 'js/data/lessons.js', 'js/data/method.js', 'js/data/live.js'
 ];
 
 self.addEventListener('install', function (e) {

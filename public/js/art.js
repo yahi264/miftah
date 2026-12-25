@@ -169,9 +169,39 @@ function djVignette(n, cls) {
     '</svg>';
 }
 
+// Antigone: a Greek stage under a violet sky, one emblem per part
+const AN_SKY = ['#4b3a78', '#5b3f8c', '#3d2f63'];
+const AN_EMBLEMS = {
+  mask: '<path d="M24 40 h32 v14 a16 16 0 0 1 -32 0z" fill="#fbf6ee"/><path d="M31 48 h5 M44 48 h5" stroke="#2b1d2a" stroke-width="2.5" stroke-linecap="round"/><path d="M33 60 q7 -5 14 0" stroke="#2b1d2a" stroke-width="2" fill="none"/><path d="M20 86 h40 M26 86 V74 M54 86 V74" stroke="#ffd27a" stroke-width="3"/>',
+  dawn: '<path d="M14 76 a26 26 0 0 1 52 0z" fill="#ffd27a" opacity=".85"/><path d="M40 44 v-8 M24 52 l-6 -5 M56 52 l6 -5" stroke="#ffd27a" stroke-width="2.5" stroke-linecap="round"/><path d="M10 76 h60" stroke="#fbf6ee" stroke-width="2"/><path d="M30 88 q10 -8 20 0" stroke="#9aa6b8" stroke-width="2" fill="none"/>',
+  sisters: '<circle cx="30" cy="48" r="8" fill="#d9a27a"/><path d="M22 46 a8 8 0 0 1 16 0 v10 h-16z" fill="#2b1d2a" opacity=".9"/><circle cx="30" cy="50" r="6" fill="#d9a27a"/><path d="M18 88 q12 -26 24 0z" fill="#2b1d2a"/><circle cx="52" cy="48" r="8" fill="#fbd9bd"/><path d="M43 48 a9 9 0 0 1 18 0 q2 8 -2 10 q-1 -10 -7 -12 q-6 2 -7 12 q-4 -2 -2 -10z" fill="#d9a54a"/><path d="M40 88 q12 -26 24 0z" fill="#fbe3e0"/>',
+  dog: '<path d="M22 74 q2 -14 16 -14 h14 l6 -8 4 2 -2 8 q4 4 2 10 h-6 v10 h-4 v-10 h-18 v10 h-4 v-10 q-6 0 -8 -8z" fill="#e8dcc6"/><circle cx="58" cy="56" r="1.6" fill="#2b1d2a"/><path d="M50 30 q6 -6 10 0 q4 -6 10 0 q0 8 -10 14 q-10 -6 -10 -14z" fill="#c8553d"/>',
+  ring: '<circle cx="40" cy="62" r="14" fill="none" stroke="#ffd27a" stroke-width="4"/><path d="M34 46 l6 -8 6 8z" fill="#fbf6ee"/><path d="M22 34 q4 -5 8 0 q4 -5 8 0 q0 6 -8 11 q-8 -5 -8 -11z" fill="#c8553d" opacity=".9"/>',
+  shovel: '<path d="M46 32 L34 66" stroke="#8a6a4a" stroke-width="4" stroke-linecap="round"/><path d="M28 62 l12 4 -4 14 q-10 2 -14 -6z" fill="#c9ced8"/><path d="M14 88 q26 -14 52 0z" fill="#8a6a4a"/><circle cx="30" cy="74" r="1.5" fill="#c8553d"/>',
+  spring: '<path d="M40 32 c14 2 14 8 0 10 c-14 2 -14 8 0 10 c14 2 14 8 0 10 c-14 2 -14 8 0 10 c14 2 14 8 0 10" fill="none" stroke="#ffd27a" stroke-width="3"/><path d="M24 88 h32" stroke="#fbf6ee" stroke-width="3"/>',
+  hands: '<path d="M26 70 q-2 -14 6 -18 l4 12 M54 70 q2 -14 -6 -18 l-4 12" stroke="#d9a27a" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="72" rx="16" ry="5" fill="none" stroke="#c9ced8" stroke-width="3"/><path d="M24 84 q16 -6 32 0" stroke="#8a6a4a" stroke-width="4" fill="none"/>',
+  ship: '<path d="M18 70 h44 l-8 12 h-28z" fill="#e8dcc6"/><path d="M40 30 V70" stroke="#fbf6ee" stroke-width="2.5"/><path d="M42 34 q14 14 0 32z" fill="#fbf6ee" opacity=".9"/><path d="M10 86 q8 -6 16 0 t16 0 t16 0 t16 0" stroke="#9aa6b8" stroke-width="2.5" fill="none"/>',
+  paperflower: '<path d="M40 88 V60" stroke="#3fa36b" stroke-width="3"/><path d="M40 36 l8 10 12 -2 -6 10 6 10 -12 -2 -8 10 -8 -10 -12 2 6 -10 -6 -10 12 2z" fill="#fbe3e0"/><circle cx="40" cy="54" r="5" fill="#c8553d"/>',
+  sword: '<path d="M40 30 V74" stroke="#c9ced8" stroke-width="5" stroke-linecap="round"/><path d="M28 74 h24" stroke="#ffd27a" stroke-width="4" stroke-linecap="round"/><path d="M40 76 v10" stroke="#8a6a4a" stroke-width="5" stroke-linecap="round"/>',
+  letter: '<rect x="20" y="44" width="40" height="30" rx="2" fill="#fbf6ee"/><path d="M20 46 l20 16 20 -16" stroke="#9aa6b8" stroke-width="2" fill="none"/><path d="M46 30 L30 80" stroke="#ffd27a" stroke-width="2" opacity=".9"/><path d="M34 84 q6 -4 12 0" stroke="#c8553d" stroke-width="2" fill="none"/>',
+  cave: '<path d="M10 90 V62 q30 -34 60 0 V90z" fill="#2b1d2a" opacity=".75"/><path d="M24 90 V72 q16 -18 32 0 V90z" fill="#120c1a"/><rect x="16" y="80" width="12" height="8" rx="2" fill="#9aa6b8"/><rect x="52" y="78" width="12" height="10" rx="2" fill="#9aa6b8"/><path d="M38 76 v10 M42 76 v10" stroke="#c8553d" stroke-width="1.5"/>'
+};
+const AN_BY_PART = { 1: 'mask', 2: 'dawn', 3: 'sisters', 4: 'dog', 5: 'ring', 6: 'shovel', 7: 'spring', 8: 'hands', 9: 'ship', 10: 'paperflower', 11: 'sword', 12: 'letter', 13: 'cave' };
+function anVignette(n, cls) {
+  const sky = AN_SKY[n <= 5 ? 0 : n <= 11 ? 1 : 2];
+  return '<svg class="art vignette ' + (cls || '') + '" viewBox="0 0 80 96" aria-hidden="true">' +
+    '<path d="M2 96 V40 a38 38 0 0 1 76 0 V96 Z" fill="#fbf6ee" opacity=".18"/>' +
+    '<path d="' + ARCH + '" fill="' + sky + '"/>' +
+    '<path d="M16 90 V46 M64 90 V46" stroke="#fbf6ee" stroke-width="2" opacity=".25"/>' +
+    '<g>' + (AN_EMBLEMS[AN_BY_PART[n]] || AN_EMBLEMS.mask) + '</g>' +
+    '<path d="' + ARCH + '" fill="none" stroke="#d8c4f0" stroke-width="2.5"/>' +
+    '</svg>';
+}
+
 // the picture of chapter n of a work (book id optional: La Boîte à merveilles by default)
 export function vignette(n, cls, bookId) {
   if (bookId === 'dernier-jour') return djVignette(n, cls);
+  if (bookId === 'antigone') return anVignette(n, cls);
   const sky = SKIES[(n - 1) % SKIES.length];
   return '<svg class="art vignette ' + (cls || '') + '" viewBox="0 0 80 96" aria-hidden="true">' +
     '<path d="M2 96 V40 a38 38 0 0 1 76 0 V96 Z" fill="#fbf6ee" opacity=".18"/>' +

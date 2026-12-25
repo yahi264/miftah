@@ -234,6 +234,7 @@ export function mistakesView() {
   const list = all.map(function (m) {
     return '<li class="mf-item' + (mastered(m) ? ' ok' : '') + '"><span class="mf-pair"><s>' + esc(m.faux) + '</s>' + icon('arrow') + '<b>' + esc(m.correct) + '</b></span>' +
       (m.regle ? '<small>' + esc(m.regle) + '</small>' : '') +
+      (m.regleAr && showAr() ? '<small class="mf-ar" lang="ar" dir="rtl">' + esc(m.regleAr) + '</small>' : '') +
       '<span class="mf-meta">' + (mastered(m) ? icon('check') + ' Maîtrisée' : (m.n > 1 ? 'Faite ' + m.n + ' fois' : 'Faite 1 fois')) +
       '<button type="button" class="mf-x" data-action="mf-remove" data-key="' + esc(m.key) + '" aria-label="Retirer cette faute" title="Retirer">' + icon('close') + '</button></span></li>';
   }).join('');

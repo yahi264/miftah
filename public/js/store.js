@@ -17,7 +17,8 @@ const DEFAULTS = {
   last: null,    // last chapter opened: { book, ch }
   writings: {},  // production écrite: topic id -> [{ d: 'YYYY-MM-DD', s: note /10, di: discours /5, la: langue /5, w: words, src }]
   sid: null,     // anonymous random id of this phone, only used for the daily AI budget
-  mistakes: {},  // language mistakes found by the AI: "faux|correct" -> { faux, correct, regle, n (times), d (last), ok (right answers in drills) }
+  qstats: {},    // how the student does per question type: "figures" -> { n (answers marked), sum (0-1 each) }
+  mistakes: {},  // language mistakes found by the AI: "faux|correct" -> { faux, correct, regle, regleAr, n (times), d (last), ok (right answers in drills) }
   chats: {},     // AI teacher conversations: "boite:3" -> [{ q, a }] (last 10)
   examRun: null, // exam in real conditions: { id, end (ms timestamp) }
   install: null, // install card: 'hidden' when the student closed it
@@ -151,6 +152,7 @@ function dayStr(d) {
 function inDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }
 
 export function word(id) { return state.words[id] || null; }
+export function wordIds() { return Object.keys(state.words); }
 export function setKnown(id, value) {
   const w = state.words[id] || { box: 0, ok: 0, ko: 0 };
   w.known = !!value;
@@ -220,12 +222,22 @@ export function studentId() {
 
 // ---- language mistakes collected from AI corrections
 function mkey(e) { return (e.faux + '|' + e.correct).toLowerCase(); }
+// ---- results per question type (figures, champ lexical…), from corrections and self-assessment
+export function recordQType(type, ratio) {
+  if (!type || typeof ratio !== 'number' || !isFinite(ratio)) return;
+  const s = state.qstats[type] || { n: 0, sum: 0 };
+  s.n++; s.sum += Math.max(0, Math.min(1, ratio)); s.d = today();
+  state.qstats[type] = s;
+  save();
+}
+export function qstats() { return state.qstats || {}; }
+
 export function addMistakes(list) {
   (list || []).forEach(function (e) {
     if (!e || !e.faux || !e.correct || e.faux.toLowerCase() === e.correct.toLowerCase()) return;
     const k = mkey(e);
     const m = state.mistakes[k] || { faux: e.faux, correct: e.correct, regle: e.regle || '', n: 0, ok: 0 };
-    m.n++; m.d = today(); if (e.regle) m.regle = e.regle;
+    m.n++; m.d = today(); if (e.regle) m.regle = e.regle; if (e.regleAr) m.regleAr = e.regleAr;
     m.ok = Math.max(0, (m.ok || 0) - 1); // made again: not mastered yet
     state.mistakes[k] = m;
   });
@@ -283,7 +295,7 @@ export function account() { return state.account; }
 export function setAccount(a) { state.account = a; save(); }
 
 // ---- the whole progress as one object: backup file today, what the server will store tomorrow
-const SYNC_KEYS = ['settings', 'read', 'quiz', 'notes', 'exams', 'badges', 'revision', 'words', 'xp', 'streak', 'last', 'writings', 'mistakes', 'profile'];
+const SYNC_KEYS = ['settings', 'read', 'quiz', 'notes', 'exams', 'badges', 'revision', 'words', 'xp', 'streak', 'last', 'writings', 'mistakes', 'qstats', 'profile'];
 export function exportData() {
   const out = { app: 'miftah', schema: SCHEMA, exported: new Date().toISOString() };
   SYNC_KEYS.forEach(function (k) { out[k] = clone(state[k] === undefined ? null : state[k]); });
