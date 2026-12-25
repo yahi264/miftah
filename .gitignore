@@ -5,5 +5,5 @@ node_modules/
 Thumbs.db
 
 # server data (AI usage counts per student)
-data/
+/data/
 .claude/settings.local.json
