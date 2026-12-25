@@ -1,0 +1,2608 @@
+// Miftah — single-page app. Routes use the URL hash so it works on any static host.
+import { BOOKS, getBook } from './data/books.js';
+import DETAILS from './data/boite-details.js';
+import RECIT_A from './data/boite-recit-a.js';
+import RECIT_B from './data/boite-recit-b.js';
+import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
+import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
+import { METHOD, FIGURES, CONNECTEURS, ESSAY_TOPICS } from './data/method.js';
+import { MODULES, LESSONS, getLesson } from './data/lessons.js';
+import * as store from './store.js';
+import { esc, bi, arInline, section, view, progressBar, animateBars, toast, showAr } from './ui.js';
+import { icon } from './icons.js';
+import { HERO_STREET, BOOK_ART, HOUSE, HOUSE_INFO, vignette, avatar, BOX_ART, ZELLIGE_BAND } from './art.js';
+import { correct, askAI, reasonText, fetchQuota, quotaInfo } from './ai.js';
+import { LEVELS, mastery, pips, QTYPES, getQType, bankQuestions, bankCounts, badges, newBadges } from './progress.js';
+import { checkAnswer, checkEssay } from './feedback.js';
+import { writingHubView, writingView, handleWritingAction, getTopic, topics as writingTopics } from './writing.js';
+import { liveView, profView, liveBanner, isLiveNow } from './live.js';
+import { bookChips, soonCard } from './booknav.js';
+import { quotaHtml, refreshQuota, chatHtml, sendChat, clearChat, photoBanner, photoMoreButton, pickPhoto, usePhoto, closeModal, mistakesView, mistakeCount, startDrill, answerDrill, shareButton, shareResult, installCard, install, hideInstall, countdownHtml, examDate, prettyDate, daysLeft } from './coach.js';
+import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion } from './profile.js';
+import { decks, getDeck, deckStats, globalStats, wordState, STATE_LABEL, mountGame, speak, canSpeak, countUp } from './wordgame.js';
+
+const app = document.getElementById('app');
+const backBtn = document.getElementById('back-btn');
+const RECIT = Object.assign({}, RECIT_A, RECIT_B);
+let reader = null;
+
+// Le Dernier Jour d’un condamné (Hugo, 1829, public domain): the original text, loaded only when it is needed
+let DJ_TEXT = null, djLoading = null;
+function loadDJ() {
+  if (!djLoading) {
+    djLoading = import('./data/dernier-texte.js').then(function (m) { DJ_TEXT = m.default; return DJ_TEXT; })
+      .catch(function (e) { djLoading = null; throw e; });
+  }
+  return djLoading;
+}
+// what the reader reads for chapter n: [{fr, ar?, h?}], null when there is nothing, undefined while it loads
+function readerItems(b, n) {
+  if (b.id === 'boite') return RECIT[n] || null;
+  if (!b.fullText) return null;
+  if (!DJ_TEXT) return undefined;
+  const t = DJ_TEXT[n];
+  return t ? t.map(function (p) { return p.h ? { fr: p.h, h: true } : { fr: p.fr }; }) : null;
+}
+function hasReader(b, n) { return b.id === 'boite' ? !!RECIT[n] : !!b.fullText; }
+// short chapter names for the journey (La Boîte à merveilles has its own), and its key moments
+function shortTitle(b, n) { return b.id === 'boite' ? SHORT[n - 1] : b.chapters[n - 1].title; }
+const KEY_CH = { boite: [9, 12], 'dernier-jour': [1, 21, 43, 49] };
+function isKey(b, n) { return (KEY_CH[b.id] || []).indexOf(n) !== -1; }
+// the work shown on the home page and in the progress pages: the current one if it has content
+function curBook() { const b = getBook(navBook); return b && b.available ? b : getBook('boite'); }
+const DESKTOP = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : { matches: false };
+
+// characters → avatar style and group
+const CAST = {
+  'Sidi Mohammed': ['enfant', '#fde7b5', 'famille'], 'Lalla Zoubida': ['femme', '#fbe6dc', 'famille'], 'Sidi Abdeslam': ['homme', '#e3edf9', 'famille'],
+  'Lalla Aïcha': ['femme', '#ddf3e8', 'amis'], 'Moulay Larbi': ['homme', '#f4ecdf', 'amis'], 'Salama': ['vieux', '#f4ecdf', 'autres'],
+  'Rahma': ['femme', '#e3edf9', 'voisins'], 'Driss El Aouad': ['homme', '#fde7b5', 'voisins'], 'Zineb': ['enfant', '#fbe6dc', 'voisins'],
+  'Fatma Bziouya': ['femme', '#fdf0d8', 'voisins'], 'La Chouafa': ['voyante', '#efe6fb', 'voisins'],
+  'Le fqih': ['vieux', '#e3edf9', 'autres'], 'Si El Arafi': ['vieux', '#efe6fb', 'autres'],
+  // Le Dernier Jour d’un condamné
+  'Le condamné': ['homme', '#e9eef2', 'dj-heros'], 'Marie': ['enfant', '#fbe3e0', 'dj-famille'], 'Sa mère et sa femme': ['femme', '#fdf0d8', 'dj-famille'],
+  'Le prêtre (l’aumônier)': ['vieux', '#efe6f8', 'dj-prison'], 'L’huissier': ['homme', '#e3edf9', 'dj-prison'], 'Le friauche': ['homme', '#f4ecdf', 'dj-prison'],
+  'Le gendarme': ['homme', '#e3edf9', 'dj-prison'], 'Les geôliers et le directeur': ['homme', '#e9eef2', 'dj-prison'], 'Le bourreau': ['homme', '#fbe3e0', 'dj-prison'],
+  'Pepa': ['enfant', '#fff3c4', 'dj-famille'], 'La foule': ['femme', '#e9eef2', 'autres']
+};
+const GROUPS = [['famille', 'La famille'], ['voisins', 'Les voisins de Dar Chouafa'], ['amis', 'Les amis'],
+  ['dj-heros', 'Le narrateur'], ['dj-famille', 'Ceux qu’il aime'], ['dj-prison', 'Le monde de la prison et de la justice'], ['autres', 'Les autres personnages']];
+
+// ---------------------------------------------------------------- settings → page
+const DARK_Q = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function isDark() {
+  const th = store.settings().theme || 'auto';
+  return th === 'dark' || (th === 'auto' && !!DARK_Q && DARK_Q.matches);
+}
+function applySettings() {
+  const s = store.settings();
+  const html = document.documentElement;
+  html.setAttribute('data-size', s.size || 'm');
+  html.classList.toggle('no-anim', !s.anim);
+  const dark = isDark();
+  html.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#0b1420' : '#173c69');
+  const tb = document.getElementById('theme-btn');
+  if (tb) {
+    const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+    tb.setAttribute('aria-label', label);
+    tb.setAttribute('title', dark ? 'Mode clair' : 'Mode sombre');
+  }
+}
+if (DARK_Q) {
+  const onScheme = function () { if ((store.settings().theme || 'auto') === 'auto') applySettings(); };
+  if (DARK_Q.addEventListener) DARK_Q.addEventListener('change', onScheme); else if (DARK_Q.addListener) DARK_Q.addListener(onScheme);
+}
+document.getElementById('theme-btn').addEventListener('click', function () {
+  store.setSetting('theme', isDark() ? 'light' : 'dark');
+  applySettings();
+  if (/^#\/reglages/.test(location.hash)) render();
+});
+
+// ---------------------------------------------------------------- router
+const routes = [
+  [/^\/$/, homeView, 'home'],
+  [/^\/livre\/([\w-]+)$/, bookView, 'book'],
+  [/^\/livre\/([\w-]+)\/cours$/, coursView, 'cours'],
+  [/^\/livre\/([\w-]+)\/examens$/, examHubView, 'exam'],
+  [/^\/livre\/([\w-]+)\/ecrit$/, writingHubView, 'ecrit'],
+  [/^\/livre\/([\w-]+)\/chapitre\/(\d+)$/, chapterView, 'book'],
+  [/^\/livre\/([\w-]+)\/chapitre\/(\d+)\/lire$/, readerView, 'book'],
+  [/^\/cours$/, coursView, 'cours'],
+  [/^\/cours\/([\w-]+)$/, lessonView, 'cours'],
+  [/^\/examen$/, examHubView, 'exam'],
+  [/^\/examen\/methode$/, methodView, 'exam'],
+  [/^\/examen\/ecrit$/, writingHubView, 'ecrit'],
+  [/^\/ecrit$/, writingHubView, 'ecrit'],
+  [/^\/ecrit\/([\w-]+)$/, writingView, 'ecrit'],
+  [/^\/direct$/, liveView, 'direct'],
+  [/^\/prof$/, profView, 'direct'],
+  [/^\/examen\/banque(?:\/([\w-]+))?$/, bankView, 'exam'],
+  [/^\/examen\/([\w-]+)$/, examView, 'exam'],
+  [/^\/progres(?:\/([\w-]+))?$/, progressView, 'progres'],
+  [/^\/revision$/, revisionView, 'revision'],
+  [/^\/mots$/, wordsView, 'mots'],
+  [/^\/mots\/([\w-]+)\/jeu$/, gameView, 'mots'],
+  [/^\/mots\/([\w-]+)$/, deckView, 'mots'],
+  [/^\/fautes$/, mistakesView, 'fautes'],
+  [/^\/notes$/, notesView, 'notes'],
+  [/^\/inscription$/, signupView, 'profil'],
+  [/^\/profil$/, profileView, 'profil'],
+  [/^\/profil\/modifier$/, profileEditView, 'profil'],
+  [/^\/reglages$/, settingsView, 'settings']
+];
+
+let quizState = {};
+
+function render() {
+  if (reader) { reader.stop(); reader = null; }
+  const path = (location.hash || '#/').slice(1) || '/';
+  // no forced sign-up: the student can look around first, the home page and the profile button invite them to sign up
+  leaveProfilePages(path);
+  navBook = bookForPath(path);
+  for (let i = 0; i < routes.length; i++) {
+    const m = path.match(routes[i][0]);
+    if (m) {
+      const out = routes[i][1].apply(null, m.slice(1));
+      document.body.classList.remove('exam-live');
+      paint(out.html, routes[i][2], out.title, path !== '/', out.note || { key: 'general', label: 'Notes générales' });
+      if (out.after) out.after();
+      refreshQuota();
+      announceBadges();
+      return;
+    }
+  }
+  paint(view(['<div class="card center"><h1>Page introuvable</h1><p><a class="btn" href="#/">Retour à l’accueil</a></p></div>']), 'home', 'Introuvable', true);
+}
+
+// which work the page belongs to: it opens that work in the sidebar and is remembered
+let navBook = 'boite';
+function bookForPath(path) {
+  let m = path.match(/^\/livre\/([\w-]+)/), id = null;
+  if (m) id = m[1];
+  else if ((m = path.match(/^\/cours\/([\w-]+)$/))) { const l = getLesson(m[1]); if (l && getBook(l.module)) id = l.module; }
+  else if ((m = path.match(/^\/examen\/([\w-]+)$/))) { const e = getExam(m[1]); if (e) id = e.book; }
+  else if ((m = path.match(/^\/ecrit\/([\w-]+)$/))) { const tp = getTopic(m[1]); if (tp) id = tp.book; }
+  if (id && getBook(id)) {
+    if (store.settings().book !== id) store.setSetting('book', id);
+    return id;
+  }
+  const saved = store.settings().book;
+  return saved && getBook(saved) ? saved : 'boite';
+}
+
+const BOOK_ICO = { boite: 'box', 'dernier-jour': 'scale', antigone: 'mask' };
+const SUBS = [['book', '', 'book', 'Chapitres'], ['cours', '/cours', 'cap', 'Cours'], ['exam', '/examens', 'exam', 'Examens'], ['ecrit', '/ecrit', 'pen', 'Production écrite']];
+function sideLink(href, tab, ico, label, extra) {
+  return '<a href="' + href + '" data-tab="' + tab + '"><span class="ni">' + icon(ico) + '</span><span class="nl">' + label + '</span>' + (extra || '') + '</a>';
+}
+// how many items each page of a work holds, shown at the right of the link
+function subCounts(b) {
+  return {
+    book: b.chapters.length,
+    cours: LESSONS.filter(function (l) { return l.module === b.id; }).length,
+    exam: EXAMS.filter(function (e) { return e.book === b.id; }).length,
+    ecrit: writingTopics().filter(function (tp) { return tp.book === b.id; }).length
+  };
+}
+function sideTree() {
+  const books = BOOKS.map(function (b) {
+    const open = b.id === navBook;
+    const total = b.chapters.length, read = b.available ? store.readCount(b.id, total) : 0;
+    const pct = total ? Math.round(read / total * 100) : 0;
+    const meta = b.available ? esc(b.author.split(' ').slice(-1)[0]) + ' · ' + pct + '%' : '<span class="sb-soon">Bientôt</span>';
+    let subs = '';
+    if (open) {
+      const n = subCounts(b);
+      subs = '<div class="sb-subs">' + SUBS.map(function (s) {
+        return '<a href="#/livre/' + b.id + s[1] + '" data-tab="' + s[0] + '" data-book="' + b.id + '"' + (n[s[0]] ? '' : ' class="sb-empty"') + '>' +
+          '<span class="ni">' + icon(s[2]) + '</span><span class="nl">' + s[3] + '</span>' + (n[s[0]] ? '<span class="sb-n">' + n[s[0]] + '</span>' : '') + '</a>';
+      }).join('') + '</div>';
+    }
+    return '<div class="sb-book' + (open ? ' open' : '') + (b.available ? '' : ' soon') + '" style="--bk:' + b.color + '">' +
+      '<a class="sb-head" href="#/livre/' + b.id + '"' + (open ? ' aria-current="true"' : '') + ' title="' + esc(b.title) + '">' +
+        '<span class="sb-cover">' + icon(BOOK_ICO[b.id] || 'book') + '</span>' +
+        '<span class="sb-txt"><b>' + esc(b.title) + '</b><small>' + meta + '</small>' +
+          (open && b.available ? '<span class="sb-bar"><i style="transform:scaleX(' + (pct / 100).toFixed(3) + ')"></i></span>' : '') + '</span>' +
+        '<span class="sb-chev" aria-hidden="true">' + icon('chevron') + '</span></a>' + subs + '</div>';
+  }).join('');
+  const g = globalStats();
+  return sideLink('#/', 'home', 'home', 'Accueil') +
+    '<span class="side-label">Mes œuvres</span>' + books +
+    '<span class="side-label">Pour toutes les œuvres</span>' +
+    sideLink('#/mots', 'mots', 'layers', 'Mots', g.due ? '<b class="nav-badge">' + g.due + '</b>' : '') +
+    sideLink('#/revision', 'revision', 'calendar', 'Révision 7 jours') +
+    sideLink('#/progres', 'progres', 'target', 'Progrès et badges') +
+    sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
+    '<span class="side-label">En classe</span>' +
+    sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : '') +
+    '<span class="side-label">Mon espace</span>' +
+    sideLink('#/profil', 'profil', 'user', 'Mon profil') +
+    sideLink('#/notes', 'notes', 'note', 'Notes');
+}
+
+function announceBadges() {
+  let fresh = [];
+  BOOKS.forEach(function (b) { if (b.available) fresh = fresh.concat(newBadges(b.id, b.chapters.length)); });
+  if (!fresh.length) return;
+  toast('Nouveau badge : ' + fresh[0].title + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''));
+}
+
+function paint(html, tab, title, showBack, note) {
+  quizState = {};
+  document.body.classList.remove('in-game');
+  app.innerHTML = html;
+  document.title = (title ? title + ' · ' : '') + 'Miftah — Français 1BAC';
+  currentTab = tab;
+  updateNav();
+  backBtn.hidden = !showBack;
+  window.scrollTo(0, 0);
+  app.focus({ preventScroll: true });
+  animateBars(app);
+  animateRings(app);
+  setupReveal(app);
+  countUp(app);
+  centerJourney(false);
+  notesContext(note || { key: 'general', label: 'Notes générales' });
+}
+
+// sidebar: works with their pages, sliding highlight, badges and the progress card
+let currentTab = 'home';
+let lastOpenBook = null;
+function updateNav() {
+  const nav = document.querySelector('.tabbar');
+  if (!nav) return;
+  const g = globalStats();
+  const tree = document.getElementById('side-tree');
+  if (tree) {
+    tree.innerHTML = sideTree();
+    // the pages of a work slide in only when another work is opened
+    tree.classList.toggle('sb-anim', lastOpenBook !== null && lastOpenBook !== navBook);
+    lastOpenBook = navBook;
+  }
+  const tabs = nav.querySelectorAll('a[data-tab]');
+  for (let i = 0; i < tabs.length; i++) {
+    const a = tabs[i], bk = a.getAttribute('data-book');
+    const also = (a.getAttribute('data-also') || '').split(' ');
+    const on = a.getAttribute('data-tab') === currentTab && (!bk || bk === navBook);
+    a.classList.toggle('active', on);
+    a.classList.toggle('active-m', also.indexOf(currentTab) !== -1);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  const me = document.getElementById('me-btn');
+  if (me) {
+    const who = firstName();
+    me.innerHTML = myAvatar();
+    me.setAttribute('href', who ? '#/profil' : '#/inscription');
+    me.setAttribute('aria-label', who ? 'Mon profil (' + who + ')' : 'Créer mon profil');
+    me.classList.toggle('on', currentTab === 'profil');
+  }
+  const mobBook = document.getElementById('mob-book');
+  if (mobBook) mobBook.setAttribute('href', '#/livre/' + navBook);
+  const badges = nav.querySelectorAll('.nb-mots');
+  for (let k = 0; k < badges.length; k++) { badges[k].textContent = g.due; badges[k].hidden = !g.due; }
+  const card = document.getElementById('side-card');
+  if (card) {
+    const b = curBook(), total = b.chapters.length, read = store.readCount(b.id, total);
+    const st = store.streak(), done = store.playedToday();
+    const pct = Math.round(read / total * 100);
+    const who = firstName();
+    card.innerHTML = '<div class="sc-head"><a class="sc-me" href="' + (who ? '#/profil' : '#/inscription') + '" title="' + (who ? 'Voir mon profil' : 'Créer mon profil') + '">' + myAvatar() +
+        '<span><em>' + (who ? esc(who) : 'Mon profil') + '</em><small>' + esc(b.id === 'boite' ? 'La Boîte' : b.id === 'dernier-jour' ? 'Dernier Jour' : b.title) +
+        ' · ' + read + '/' + total + ' ch.</small></span></a><b>' + pct + '<small>%</small></b></div>' +
+      '<div class="sc-meter"><span style="transform:scaleX(' + (read / total).toFixed(3) + ')"></span></div>' +
+      '<div class="sc-chips"><span class="sc-flame' + (st ? ' on' : '') + '" title="Jours de suite">' + icon('flame') + st + '</span>' +
+        '<span title="Mots acquis">' + icon('layers') + g.done + '</span><span class="sc-xp" title="Points">' + icon('sparkles') + store.xp() + '</span></div>' +
+      '<a class="sc-btn" href="#/mots/jour/jeu">' + icon(done ? 'check' : 'play') + '<span>' + (done ? 'Objectif atteint' : 'Session du jour') + '</span></a>';
+  }
+  moveIndicator();
+}
+function moveIndicator() {
+  const ind = document.querySelector('.tab-ind');
+  const box = document.getElementById('nav-scroll');
+  const a = document.querySelector('#side-tree a.active');
+  if (!ind || !box) return;
+  if (!a || !a.offsetHeight) { ind.style.opacity = '0'; return; }
+  const br = box.getBoundingClientRect(), ar = a.getBoundingClientRect();
+  const top = ar.top - br.top + box.scrollTop;
+  // first placement: no slide from the top of the menu
+  const first = !ind.getAttribute('data-placed');
+  if (first) { ind.style.transition = 'none'; ind.setAttribute('data-placed', '1'); }
+  ind.style.opacity = '1';
+  const bookBox = a.closest('.sb-book');
+  ind.classList.toggle('ind-sub', !!bookBox);
+  if (bookBox) ind.style.setProperty('--ind', bookBox.style.getPropertyValue('--bk'));
+  ind.style.left = (ar.left - br.left) + 'px';
+  ind.style.width = ar.width + 'px';
+  ind.style.height = ar.height + 'px';
+  ind.style.transform = 'translateY(' + top + 'px)';
+  if (first) { void ind.offsetWidth; ind.style.transition = ''; }
+  // keep the current page visible when the list scrolls (short screens)
+  if (top < box.scrollTop || top + ar.height > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+}
+window.addEventListener('resize', moveIndicator);
+
+backBtn.addEventListener('click', function () {
+  if (window.history.length > 1) window.history.back(); else location.hash = '#/';
+});
+
+// ---------------------------------------------------------------- scroll reveal (cards appear as you scroll)
+let observer = null;
+function setupReveal(root) {
+  if (!('IntersectionObserver' in window) || !store.settings().anim) return;
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver(function (entries) {
+    let k = 0;
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        e.target.style.transitionDelay = (k++ * 70) + 'ms';
+        e.target.classList.add('in');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -40px 0px' });
+  const items = root.querySelectorAll('.view .card, .view .chapter-item, .view .tile, .view .vitem, .view .section, .view .perso');
+  const limit = window.innerHeight;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].getBoundingClientRect().top > limit) {
+      items[i].classList.add('reveal');
+      observer.observe(items[i]);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- micro-interactions: ripple on press, tilt on hover (desktop)
+function motionOK() {
+  return store.settings().anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+const RIPPLE = '.btn, .chip-btn, .tile, .tool, .plan-card, .wg-opt, .wg-pair, .chapter-item, .home-words';
+document.addEventListener('pointerdown', function (e) {
+  if (!motionOK() || !e.target.closest) return;
+  const host = e.target.closest(RIPPLE);
+  if (!host || host.disabled) return;
+  if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const r = host.getBoundingClientRect();
+  const size = Math.max(r.width, r.height) * 2.2;
+  const wrap = document.createElement('span');
+  wrap.className = 'rp-wrap';
+  const dot = document.createElement('span');
+  dot.className = 'rp';
+  dot.style.width = dot.style.height = size + 'px';
+  dot.style.left = (e.clientX - r.left - size / 2) + 'px';
+  dot.style.top = (e.clientY - r.top - size / 2) + 'px';
+  wrap.appendChild(dot);
+  host.appendChild(wrap);
+  setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 650);
+});
+
+// hero parallax: layers of the medina move with the pointer (desktop) or the phone tilt
+document.addEventListener('mousemove', function (e) {
+  if (!FINE || !FINE.matches || !motionOK()) return;
+  const arch = document.getElementById('hh-arch');
+  if (!arch) return;
+  const r = arch.getBoundingClientRect();
+  const nx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 1.5)));
+  const ny = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 1.5)));
+  const layers = arch.querySelectorAll('.px');
+  for (let i = 0; i < layers.length; i++) {
+    const d = parseFloat(layers[i].getAttribute('data-d')) || 0;
+    layers[i].style.transform = 'translate(' + (-nx * d).toFixed(2) + 'px,' + (-ny * d * 0.5).toFixed(2) + 'px)';
+  }
+});
+
+const TILT = '.plan-card, .tile, .home-words';
+const FINE = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+document.addEventListener('mousemove', function (e) {
+  if (!FINE || !FINE.matches || !motionOK() || !e.target.closest) return;
+  const el = e.target.closest(TILT);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  el.classList.add('tilt');
+  el.style.transform = 'perspective(800px) rotateX(' + (-y * 6).toFixed(2) + 'deg) rotateY(' + (x * 8).toFixed(2) + 'deg) translateY(-3px)';
+});
+document.addEventListener('mouseout', function (e) {
+  if (!e.target.closest) return;
+  const el = e.target.closest(TILT);
+  if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) el.style.transform = '';
+});
+
+function ring(done, total) {
+  const r = 32, c = 2 * Math.PI * r;
+  const pct = total ? done / total : 0;
+  return '<svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle class="bg" cx="38" cy="38" r="' + r + '"/>' +
+    '<circle class="fg" cx="38" cy="38" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + c.toFixed(1) + '" data-off="' + (c * (1 - pct)).toFixed(1) + '"/>' +
+    '<text x="38" y="45" text-anchor="middle">' + Math.round(pct * 100) + '%</text></svg>';
+}
+function animateRings(root) {
+  const rs = root.querySelectorAll('.ring .fg');
+  window.requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
+      for (let i = 0; i < rs.length; i++) rs[i].style.strokeDashoffset = rs[i].getAttribute('data-off');
+    });
+  });
+}
+
+// ---------------------------------------------------------------- notes panel (side panel on laptop, sheet on phone)
+const panel = document.getElementById('notes-panel');
+const npText = document.getElementById('np-text');
+const npContext = document.getElementById('np-context');
+const npSaved = document.getElementById('np-saved');
+const npTabPage = document.getElementById('np-tab-page');
+const npTabGeneral = document.getElementById('np-tab-general');
+const notesBtn = document.getElementById('notes-btn');
+const backdrop = document.getElementById('backdrop');
+let pageNote = { key: 'general', label: 'Notes générales' };
+let activeNoteKey = 'general';
+
+function notesContext(note) {
+  pageNote = note;
+  const hasPage = note.key !== 'general';
+  npTabPage.hidden = !hasPage;
+  selectNoteTab(hasPage ? 'page' : 'general');
+}
+function selectNoteTab(which) {
+  const isPage = which === 'page' && pageNote.key !== 'general';
+  activeNoteKey = isPage ? pageNote.key : 'general';
+  npTabPage.classList.toggle('on', isPage); npTabPage.setAttribute('aria-selected', String(isPage));
+  npTabGeneral.classList.toggle('on', !isPage); npTabGeneral.setAttribute('aria-selected', String(!isPage));
+  npContext.textContent = isPage ? pageNote.label : 'Tes notes générales : révisions, citations, idées…';
+  npText.value = store.note(activeNoteKey);
+}
+function openNotes(open) {
+  document.body.classList.toggle('notes-open', open);
+  setTimeout(moveIndicator, 30);
+  panel.setAttribute('aria-hidden', String(!open));
+  notesBtn.setAttribute('aria-expanded', String(open));
+  backdrop.hidden = !open || DESKTOP.matches;
+  if (DESKTOP.matches) store.setSetting('notesOpen', open);
+  if (open) setTimeout(function () { npText.focus(); }, 320);
+}
+notesBtn.addEventListener('click', function () { openNotes(!document.body.classList.contains('notes-open')); });
+document.getElementById('notes-close').addEventListener('click', function () { openNotes(false); });
+backdrop.addEventListener('click', function () { openNotes(false); });
+npTabPage.addEventListener('click', function () { selectNoteTab('page'); });
+npTabGeneral.addEventListener('click', function () { selectNoteTab('general'); });
+let npTimer = null;
+npText.addEventListener('input', function () {
+  clearTimeout(npTimer);
+  npTimer = setTimeout(function () {
+    store.setNote(activeNoteKey, npText.value);
+    npSaved.classList.add('show'); setTimeout(function () { npSaved.classList.remove('show'); }, 1200);
+  }, 350);
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('notes-open') && !DESKTOP.matches) openNotes(false); });
+
+// ---------------------------------------------------------------- home
+const SHORT = ['Dar Chouafa', 'Le sanctuaire', 'Zineb', 'Lalla Aïcha', 'Le deuil', 'La kissaria', 'L’Achoura', 'Les bracelets', 'La ruine', 'Le voyant', 'Le divorce', 'Le retour'];
+
+// the 12 chapters as stations on a journey: a track that fills as the student reads, one illustrated card per chapter
+function journey(b) {
+  const total = b.chapters.length;
+  let read = 0, current = -1;
+  for (let i = 0; i < total; i++) {
+    if (store.isRead(b.id, i + 1)) read++;
+    else if (current < 0) current = i;
+  }
+  const R = 20, C = 2 * Math.PI * R;
+  let st = '';
+  for (let i = 0; i < total; i++) {
+    const n = i + 1, done = store.isRead(b.id, n), cur = i === current, m = mastery(b.id, n);
+    const key = isKey(b, n);
+    const pct = m.level / 4;
+    const lineDone = done || (current >= 0 && i < current);
+    st += '<li class="jr-st' + (done ? ' done' : '') + (cur ? ' cur' : '') + (lineDone ? ' line' : '') + (key ? ' key' : '') + '" style="--k:' + i + '">' +
+      '<a href="#/livre/' + b.id + '/chapitre/' + n + '" aria-label="Chapitre ' + n + ' : ' + esc(shortTitle(b, n)) + (done ? ', lu' : '') + ', ' + LEVELS[m.level].name + '">' +
+        '<span class="jr-rail" aria-hidden="true"><span class="jr-line"></span>' +
+          (cur ? '<span class="jr-here">Tu es ici</span>' : '') +
+          '<span class="jr-node"><svg viewBox="0 0 48 48"><circle class="bg" cx="24" cy="24" r="' + R + '"/>' +
+            (pct ? '<circle class="fg l' + m.level + '" cx="24" cy="24" r="' + R + '" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1) + '"/>' : '') +
+          '</svg><span class="jr-dot">' + (done ? icon('check') : n) + '</span></span></span>' +
+        '<span class="jr-card"><span class="jr-art">' + vignette(n, '', b.id) + (key ? '<span class="jr-key">' + icon('star') + ' Moment clé</span>' : '') + '</span>' +
+          '<span class="jr-body"><span class="jr-num">Chapitre ' + n + '</span><strong>' + esc(shortTitle(b, n)) + '</strong>' +
+          '<span class="jr-lvl">' + pips(m.level) + '<span>' + LEVELS[m.level].name + '</span></span>' +
+          (cur ? '<span class="jr-go">' + icon('play') + ' Continuer</span>' : '') + '</span></span>' +
+      '</a></li>';
+  }
+  const pct = Math.round(read / total * 100);
+  return '<div class="journey">' +
+    '<div class="jr-head"><div class="jr-sum"><span class="jr-kicker">Ta progression</span><strong><b data-count="' + read + '">' + read + '</b> / ' + total + ' chapitres lus</strong></div>' +
+      '<span class="jr-pct"><b data-count="' + pct + '">' + pct + '</b>%</span>' +
+      '<span class="jr-nav"><button type="button" class="jr-arrow" data-action="jr-scroll" data-dir="-1" aria-label="Chapitres précédents">' + icon('arrow') + '</button>' +
+      '<button type="button" class="jr-arrow" data-action="jr-scroll" data-dir="1" aria-label="Chapitres suivants">' + icon('arrow') + '</button></span></div>' +
+    '<div class="jr-meter"><span style="transform:scaleX(' + (read / total).toFixed(3) + ')"></span></div>' +
+    '<ol class="jr-track" id="jr-track">' + st + '</ol>' +
+  '</div>';
+}
+
+function centerJourney(smooth) {
+  const tr = document.getElementById('jr-track');
+  if (!tr) return;
+  const c = tr.querySelector('.jr-st.cur') || tr.querySelector('.jr-st:last-child');
+  const x = c.offsetLeft - (tr.clientWidth - c.offsetWidth) / 2;
+  if (smooth && tr.scrollTo) tr.scrollTo({ left: x, behavior: 'smooth' }); else tr.scrollLeft = x;
+}
+
+// home hero: the book floats in light, surrounded by cards that show the student's own progress
+function heroStage(b, cur) {
+  const m = mastery(b.id, cur), pct = Math.round(m.level / 4 * 100);
+  const g = globalStats(), st = store.streak();
+  const R = 15, C = 2 * Math.PI * R;
+  return '<div class="hh-stage" id="hh-arch" aria-hidden="true">' +
+    '<span class="hs-orb o1"></span><span class="hs-orb o2"></span><span class="hs-orb o3"></span>' +
+    '<span class="hs-ring r1"></span><span class="hs-ring r2"></span>' +
+    '<span class="px hs-book-px" data-d="6"><span class="hs-book-float"><span class="book hs-book">' +
+      '<span class="book-front">' + (BOOK_ART[b.id] || BOOK_ART.boite) + '<span class="book-spine"></span><span class="book-shine"></span>' +
+      '<span class="book-author">' + esc(b.author) + '</span><span class="book-title">' + esc(b.title) + '</span></span>' +
+    '</span></span></span>' +
+    '<span class="px hs-card c-exam" data-d="14"><span class="hs-in">' +
+      '<span class="hs-ico red">' + icon('timer') + '</span><span class="hs-txt"><b>Examen régional</b><small>' + REELS.length + ' sujets réels corrigés</small></span>' +
+      '<span class="hs-bars"><i style="--h:.35"></i><i style="--h:.55"></i><i style="--h:.48"></i><i style="--h:.8"></i><i style="--h:1"></i></span>' +
+    '</span></span>' +
+    '<span class="px hs-card c-chap" data-d="20"><span class="hs-in">' +
+      '<svg class="hs-ring-svg" viewBox="0 0 36 36"><circle cx="18" cy="18" r="' + R + '" class="bg"/><circle cx="18" cy="18" r="' + R + '" class="fg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - Math.max(pct, 6) / 100)).toFixed(1) + '"/><text x="18" y="22" text-anchor="middle">' + cur + '</text></svg>' +
+      '<span class="hs-txt"><small>Chapitre ' + cur + ' · ' + LEVELS[m.level].name + '</small><b>' + esc(shortTitle(b, cur)) + '</b></span>' +
+    '</span></span>' +
+    '<span class="px hs-card c-word" data-d="10"><span class="hs-in">' +
+      '<span class="hs-ico blue">' + icon('volume') + '</span><span class="hs-txt">' + heroWord(b, cur) + '</span>' +
+    '</span></span>' +
+    '<span class="px hs-card c-streak" data-d="17"><span class="hs-in">' +
+      '<span class="hs-ico gold">' + icon('flame') + '</span><span class="hs-txt"><b>' + (st ? st + ' jour' + (st > 1 ? 's' : '') + ' de suite' : 'Lance ta série') + '</b><small>' + g.done + ' mots · ' + store.xp() + ' XP</small></span>' +
+    '</span></span>' +
+    '<span class="px hs-key" data-d="24"><span class="hs-in">' + icon('key') + '</span></span>' +
+    '<span class="hs-dust"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
+  '</div>';
+}
+
+// the word card of the hero: a word of the current chapter
+function heroWord(b, cur) {
+  if (b.id === 'boite') return '<b>Le Msid</b><small lang="ar">المسيد</small>';
+  const v = (b.chapters[cur - 1].vocab || [])[0];
+  return v ? '<b>' + esc(v.w) + '</b><small lang="ar">' + esc(v.a) + '</small>' : '<b>' + esc(b.title) + '</b>';
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? ['Bonjour', 'صباح الخير'] : h < 18 ? ['Bon après-midi', 'طاب يومك'] : ['Bonsoir', 'مساء الخير'];
+}
+
+function homeView() {
+  const bk = curBook();
+  const total = bk.chapters.length;
+  const done = store.readCount(bk.id, total);
+  let quizzes = 0;
+  bk.chapters.forEach(function (c) { if (store.quizResult(bk.id, c.n)) quizzes++; });
+  let lessonsDone = 0, nextLesson = null;
+  const myLessons = LESSONS.filter(function (l) { return l.module === bk.id; });
+  LESSONS.forEach(function (l) { if (store.isRead('cours', l.id)) lessonsDone++; });
+  myLessons.concat(LESSONS).forEach(function (l) { if (!nextLesson && !store.isRead('cours', l.id)) nextLesson = l; });
+  if (!nextLesson) nextLesson = myLessons[0] || LESSONS[0];
+
+  let next = null;
+  for (let i = 0; i < total; i++) if (!store.isRead(bk.id, i + 1)) { next = bk.chapters[i]; break; }
+  const last = store.last();
+  const resumeCh = last && last.book === bk.id && bk.chapters[last.ch - 1] ? bk.chapters[last.ch - 1] : null;
+  const goCh = resumeCh || next || bk.chapters[0];
+  const g = greeting();
+  const signed = !!store.profile();
+
+  // today's plan
+  const readCh = next || goCh;
+  const practiceCh = resumeCh || bk.chapters[0];
+  const plan = [
+    ['headphones', 'Lire & écouter', 'Chapitre ' + readCh.n, readCh.title, hasReader(bk, readCh.n) ? '#/livre/' + bk.id + '/chapitre/' + readCh.n + '/lire' : '#/livre/' + bk.id + '/chapitre/' + readCh.n, 'plan-blue'],
+    ['cap', 'Apprendre', 'Cours', nextLesson.title, '#/cours/' + nextLesson.id, 'plan-plum'],
+    ['target', 'S’entraîner', 'Quiz · chapitre ' + practiceCh.n, practiceCh.title, '#/livre/' + bk.id + '/chapitre/' + practiceCh.n, 'plan-terra']
+  ].map(function (p) {
+    return '<a class="plan-card ' + p[5] + '" href="' + p[4] + '"><span class="plan-ico">' + icon(p[0]) + '</span>' +
+      '<span class="plan-kicker">' + p[1] + '</span><strong>' + p[3] + '</strong><span class="plan-meta">' + p[2] + ' ' + icon('arrow') + '</span></a>';
+  }).join('');
+
+  const covers = BOOKS.map(function (b, i) {
+    const t = b.chapters.length;
+    const d = store.readCount(b.id, t);
+    return '<a class="cover-card book-card' + (b.available ? '' : ' soon') + '" href="#/livre/' + b.id + '" style="--c:' + b.color + ';--k:' + i + '">' +
+      '<span class="book-stage"><span class="book-float"><span class="book">' +
+        '<span class="book-front">' + (BOOK_ART[b.id] || '') +
+          '<span class="book-spine" aria-hidden="true"></span><span class="book-shine" aria-hidden="true"></span>' +
+          '<span class="book-author">' + esc(b.author) + '</span>' +
+          '<span class="book-title">' + esc(b.title) + '</span>' +
+          (b.available ? '' : '<span class="book-ribbon">' + icon('lock') + ' Bientôt</span>') +
+        '</span></span></span><span class="book-shadow" aria-hidden="true"></span></span>' +
+      '<span class="book-info"><span class="cover-meta">' + b.genre + ' · ' + b.year + '</span>' +
+      (b.available ? '<span class="book-prog">' + progressBar(d, t, b.color) + '<span class="cover-meta"><b>' + d + '</b> / ' + t + ' chapitres lus</span></span>'
+        : '<span class="cover-meta soon-txt">Contenu en préparation</span>') +
+      '</span></a>';
+  }).join('');
+
+  const tools = [
+    ['layers', 'Banque de questions', '#/examen/banque'], ['calendar', 'Révision 7 jours', '#/revision'],
+    ['medal', 'Progrès et badges', '#/progres'], ['type', 'Mes mots', '#/mots'],
+    ['pen', 'Production écrite', '#/ecrit'], ['note', 'Mes notes', '#/notes']
+  ].map(function (t) {
+    return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>';
+  }).join('');
+
+  const stars = '<span class="h-star s1"></span><span class="h-star s2"></span><span class="h-star s3"></span><span class="h-star s4"></span><span class="h-star s5"></span>';
+  const mine = BOOKS.filter(function (b) { return b.available; });
+
+  // a student with a profile lands on "Aujourd'hui": what to do now, the streak and the countdown on the first screen.
+  // A visitor sees the presentation of Miftah and can try everything before signing up.
+  const top = signed ? todayHero(bk, goCh, !!resumeCh, g) :
+    '<section class="home-hero">' + stars +
+      '<div class="hh-text">' +
+        '<span class="hh-kicker">' + icon('key') + ' ' + g[0] + ' · 1re année Bac</span>' +
+        '<h1>La clé de ton examen de <em>français</em>.</h1>' +
+        '<p class="hh-ar" lang="ar" dir="rtl">' + g[1] + ' — مفتاحك للنجاح في الامتحان الجهوي</p>' +
+        '<p class="hh-sub">Les œuvres expliquées chapitre par chapitre, les cours du programme, des sujets corrigés et un assistant pour progresser.</p>' +
+        '<div class="hh-cta">' +
+          '<a class="btn btn-gold btn-lg" href="#/livre/' + bk.id + '/chapitre/' + goCh.n + '">' + icon('play') + ' ' + (resumeCh ? 'Continuer · Chapitre ' + goCh.n : 'Essayer le chapitre 1') + '</a>' +
+          '<a class="btn btn-glass" href="#/inscription">' + icon('user') + ' Créer mon profil</a>' +
+        '</div>' +
+        '<p class="hh-free">' + icon('check') + ' Gratuit, sans compte : tout est enregistré sur ton téléphone.</p>' +
+      '</div>' +
+      heroStage(bk, goCh.n) +
+    '</section>';
+
+  const switcher = mine.length > 1 ? '<div class="home-books" role="group" aria-label="Choisir l’œuvre du parcours">' + mine.map(function (b) {
+    const on = b.id === bk.id;
+    return '<button type="button" class="bk-chip' + (on ? ' on' : '') + '" data-action="home-book" data-book="' + b.id + '" aria-pressed="' + on + '"><i style="background:' + b.color + '"></i>' + esc(b.title) + '</button>';
+  }).join('') + '</div>' : '';
+
+  return {
+    title: 'Accueil',
+    html: view([
+      top,
+      signed ? '' : '<div class="card stats-card">' + ring(done, total) +
+        '<div class="stat-list">' +
+          '<div class="stat">' + icon('book-open') + '<strong data-count="' + done + '">' + done + '<small>/' + total + '</small></strong><span>chapitres lus</span></div>' +
+          '<div class="stat">' + icon('trophy') + '<strong data-count="' + quizzes + '">' + quizzes + '</strong><span>quiz réussis</span></div>' +
+          '<div class="stat">' + icon('cap') + '<strong>' + lessonsDone + '<small>/' + LESSONS.length + '</small></strong><span>leçons</span></div>' +
+        '</div></div>',
+      profilePrompt(),
+      liveExamBanner(),
+      section('aujourdhui', 'calendar', 'Ton programme du jour', 'Trois étapes pour avancer aujourd’hui.'),
+      '<div class="plan-row">' + plan + '</div>',
+      signed ? '' : countdownHtml(),
+      signed ? '' : homeWords(),
+      '<div id="install-slot">' + installCard(false) + '</div>',
+      liveBanner(),
+      section('parcours', 'route', 'Ton parcours', esc(bk.title) + ' en ' + total + ' étapes. Glisse pour voir les chapitres, touche une étape pour l’ouvrir.'),
+      switcher,
+      '<div class="card parcours-card">' + journey(bk) +
+        '<a class="pc-more" href="#/progres">' + icon('target') + ' Voir ma maîtrise et mes badges ›</a></div>',
+      '<a class="exam-banner" href="#/examen"><span class="eb-ico">' + icon('timer') + '</span><span class="eb-text">' +
+        '<span class="eb-kicker">Format régional · 2 heures</span><strong>Passe un examen</strong>' +
+        '<span>' + REELS.length + ' examens régionaux réels et ' + BLANCS.length + ' examens blancs, avec corrigés et note sur 20.</span></span>' + icon('arrow', 'eb-go') + '</a>',
+      section('oeuvres', 'library', 'Les trois œuvres du programme'),
+      '<div class="cover-row">' + covers + '</div>',
+      section('outils', 'sparkles', 'Boîte à outils'),
+      '<div class="tools">' + tools + '</div>',
+      '<p class="home-foot">' + icon('key') + ' Miftah · <span lang="ar">مفتاح</span> — fait pour les élèves marocains de 1re année Bac.</p>'
+    ])
+  };
+}
+
+// "Aujourd'hui": the first screen of a student who has a profile
+function todayHero(bk, ch, resuming, g) {
+  const st = store.streak(), played = store.playedToday(), gs = globalStats();
+  const days = daysLeft();
+  const m = mastery(bk.id, ch.n);
+  const steps = stepReached(bk.id + ':' + ch.n);
+  const stepTxt = store.isRead(bk.id, ch.n) ? 'Chapitre terminé · révise-le' : resuming && steps ? 'Étape ' + Math.min(steps + 1, 5) + ' sur 5 · ' + STEP_NAMES[Math.min(steps, 4)] : '5 étapes : lire, comprendre, mots, quiz, examen';
+  const chips = [
+    '<a class="td-chip' + (st ? ' hot' : '') + '" href="#/mots/jour/jeu">' + icon('flame') + '<b>' + st + '</b> jour' + (st > 1 ? 's' : '') + ' de suite</a>',
+    days >= 0 ? '<a class="td-chip" href="' + (days <= 10 ? '#/revision' : '#/examen') + '">' + icon('calendar') + (days === 0 ? '<b>Jour J</b>' : '<b>J-' + days + '</b> examen régional') + '</a>' : '',
+    '<a class="td-chip" href="#/mots">' + icon('layers') + (gs.due ? '<b>' + gs.due + '</b> mot' + (gs.due > 1 ? 's' : '') + ' à réviser' : '<b>' + gs.done + '</b> mots acquis') + '</a>',
+    '<span class="td-chip">' + icon('sparkles') + '<b>' + store.xp() + '</b> XP</span>'
+  ].join('');
+  return '<section class="today" style="--bk:' + bk.color + '">' +
+    '<div class="td-top"><a class="td-av" href="#/profil" aria-label="Mon profil">' + myAvatar() + '</a>' +
+      '<div class="td-hi"><span class="td-hello">' + g[0] + ', ' + esc(firstName()) + '</span><h1>Aujourd’hui</h1>' +
+        (showAr() ? '<span class="td-ar" lang="ar">' + g[1] + ' — برنامجك اليوم</span>' : '') + '</div></div>' +
+    '<div class="td-chips">' + chips + '</div>' +
+    '<a class="td-main" href="#/livre/' + bk.id + '/chapitre/' + ch.n + '">' +
+      '<span class="td-art">' + vignette(ch.n, '', bk.id) + '</span>' +
+      '<span class="td-body"><small>' + (resuming ? 'Continuer' : 'Prochain chapitre') + ' · ' + esc(bk.title) + '</small>' +
+        '<strong>Chapitre ' + ch.n + ' · ' + esc(ch.title) + '</strong>' +
+        '<span class="td-step">' + pips(m.level) + '<span>' + stepTxt + '</span></span></span>' +
+      '<span class="td-go">' + icon('play') + '</span></a>' +
+    '<a class="td-words' + (played ? ' done' : '') + '" href="#/mots/jour/jeu">' + icon(played ? 'check-circle' : 'type') +
+      '<span>' + (played ? 'Mots du jour : objectif atteint' : 'Mots du jour · 5 minutes') + '</span>' + icon('arrow') + '</a>' +
+  '</section>';
+}
+
+function homeWords() {
+  const g = globalStats(), st = store.streak(), done = store.playedToday();
+  return '<a class="card home-words' + (done ? ' done' : '') + '" href="#/mots/jour/jeu">' +
+    '<span class="hw-flame' + (st ? ' on' : '') + '">' + icon('flame') + '<b>' + st + '</b></span>' +
+    '<span class="hw-text"><span class="small muted">' + (st ? 'Série de ' + st + ' jour' + (st > 1 ? 's' : '') : 'Commence ta série') + ' · ' + store.xp() + ' XP</span>' +
+    '<strong>' + (done ? 'Session du jour terminée' : (g.due ? g.due + ' mot' + (g.due > 1 ? 's' : '') + ' à réviser' : 'Apprends tes mots du jour')) + '</strong>' +
+    '<span class="small">' + g.done + ' / ' + g.total + ' mots acquis</span></span>' +
+    '<span class="btn btn-gold">' + icon('play') + ' ' + (done ? 'Rejouer' : 'Jouer') + '</span></a>';
+}
+
+function tile(href, ico, bg, title, sub) {
+  return '<a class="tile" href="' + href + '"><span class="tile-ico" style="background:' + bg + '">' + icon(ico) + '</span><span><h3>' + title + '</h3><p>' + sub + '</p></span></a>';
+}
+
+// ---------------------------------------------------------------- book
+function bookView(id) {
+  const b = getBook(id);
+  if (!b) return { title: 'Introuvable', html: view(['<div class="card">Œuvre introuvable.</div>']) };
+
+  const fiche = '<table class="fiche"><tbody>' + b.fiche.map(function (r) {
+    return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>';
+  }).join('') + '</tbody></table>';
+
+  const intro = (b.intro || []).map(function (s) {
+    return '<details class="card"' + (s.open ? ' open' : '') + '><summary>' + icon(s.ico) + ' ' + s.title + '</summary>' + bi(s.fr, s.ar) + '</details>';
+  }).join('');
+
+  let persos = '';
+  if ((b.personnages || []).length) {
+    persos = GROUPS.map(function (g) {
+      const list = b.personnages.filter(function (p) { return (CAST[p.nom] || [0, 0, 'autres'])[2] === g[0]; });
+      if (!list.length) return '';
+      return '<p class="group-title">' + g[1] + '</p><div class="persos">' + list.map(function (p) {
+        const c = CAST[p.nom] || ['homme', '#f4ecdf'];
+        return '<div class="card perso">' + avatar(c[0], c[1]) + '<div><h3>' + p.nom + (showAr() ? arInline(p.ar) : '') + '</h3><p class="small">' + p.role + '</p>' +
+          (showAr() && p.roleAr ? '<p class="small ar-inline" lang="ar" style="display:block;color:#8a5a00">' + p.roleAr + '</p>' : '') + '</div></div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+
+  const themes = (b.themes || []).map(function (t) {
+    return '<details class="card"><summary>' + t.titre + (showAr() ? arInline(t.titreAr) : '') + '</summary>' + bi(t.fr, t.ar) + '</details>';
+  }).join('');
+
+  let chapters, house = '', timeline = '';
+  if (b.available) {
+    chapters = '<ul class="chapter-list">' + b.chapters.map(function (c) {
+      const done = store.isRead(b.id, c.n);
+      const q = store.quizResult(b.id, c.n);
+      // Le Dernier Jour: the three places of the novel separate the chapters
+      const part = c.part && (c.n === 1 || b.chapters[c.n - 2].part !== c.part) ? '<li class="ch-part">' + icon('pin') + ' ' + esc(c.part) + '</li>' : '';
+      return part + '<li><a class="chapter-item" href="#/livre/' + b.id + '/chapitre/' + c.n + '">' +
+        '<span class="ch-thumb">' + vignette(c.n, '', b.id) + (done ? '<span class="ch-check">✓</span>' : '') + '</span>' +
+        '<span class="ch-text"><span class="ch-meta">' + b.unitLabel + ' ' + c.n + ' · ' + mastery(b.id, c.n).name + (q ? ' · Quiz ' + q.score + '/' + q.total : '') + '</span>' +
+        '<strong>' + esc(c.title) + '</strong>' +
+        (showAr() ? '<span class="ar-inline small muted" lang="ar">' + c.titleAr + '</span>' : '') +
+        '</span>' + pips(mastery(b.id, c.n).level) + '<span class="ch-go" aria-hidden="true">›</span></a></li>';
+    }).join('') + '</ul>';
+
+    if (b.id === 'boite') {
+      house = section('maison', 'home', 'La maison Dar Chouafa', 'Touche un étage pour savoir qui y habite.') +
+        '<div class="card"><div class="house-wrap">' + HOUSE + '<div class="house-info" id="house-info">' + houseInfo(2) + '</div></div></div>';
+      timeline = section('frise', 'clock', 'La frise de l’histoire', 'Fais défiler : les 12 chapitres en un coup d’œil.') +
+        '<div class="card"><div class="timeline">' + b.chapters.map(function (c) {
+          return '<a class="tl-item' + (c.n === 9 || c.n === 12 ? ' key' : '') + '" href="#/livre/' + b.id + '/chapitre/' + c.n + '">' + vignette(c.n) + '<b>Ch. ' + c.n + '</b><span>' + esc(c.title) + '</span></a>';
+        }).join('') + '</div></div>';
+    }
+  } else {
+    chapters = '<div class="card center">' + BOX_ART.replace('class="art box-art"', 'class="art box-art" style="width:120px"') +
+      '<h3>Contenu en préparation</h3><p class="muted">Les ' + b.plannedUnits + ' seront ajoutés bientôt, avec le texte, les explications en français et en arabe, les cours, les quiz et les examens corrigés.</p>' +
+      (showAr() ? '<div class="ar" dir="rtl" lang="ar">المحتوى قيد الإعداد: سيتم إضافة النص والشروح والدروس والتمارين قريبا.</div>' : '') + '</div>';
+  }
+
+  const total = b.chapters.length;
+  const done = store.readCount(b.id, total);
+
+  return {
+    title: b.title,
+    note: { key: 'book:' + b.id, label: b.title },
+    html: view([
+      '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + b.genre + '</span>' +
+        '<h1>' + esc(b.title) + '</h1>' +
+        '<p class="ar-title" lang="ar">' + b.titleAr + '</p>' +
+        '<p style="color:rgba(255,255,255,.85);margin:8px 0 0">' + esc(b.author) + ' · ' + b.year + '</p>' +
+        (b.available ? progressBar(done, total, '#e9a23b') + '<span class="small" style="color:rgba(255,255,255,.85)">' + done + ' / ' + total + ' lus</span>' : '') +
+      '</div><div class="head-art">' + (b.id === 'boite' ? BOX_ART : vignette(1, '', b.id)) + '</div></div></div>',
+      b.fullText ? '<a class="card read-cta" href="#/livre/' + b.id + '/chapitre/1/lire"><span class="rc-ico" aria-hidden="true">' + icon('book-open') + '</span>' +
+        '<span class="rc-text"><strong>Le texte intégral est dans Miftah</strong><span>Les ' + b.chapters.length + ' chapitres de ' + esc(b.author) + ', à lire et à écouter, avec l’explication de chaque chapitre.</span></span><span class="ch-go" aria-hidden="true">›</span></a>' : '',
+      '<div class="card"><p>' + b.short + '</p>' + (showAr() && b.shortAr ? '<div class="ar" dir="rtl" lang="ar">' + b.shortAr + '</div>' : '') + '</div>',
+      section('fiche', 'id', 'Fiche d’identité', 'La 1re question de l’examen : sache-la par cœur !'),
+      '<div class="card">' + fiche + '</div>',
+      intro ? section('comprendre', 'bulb', 'Comprendre l’œuvre') : '',
+      intro ? '<div>' + intro + '</div>' : '',
+      house,
+      timeline,
+      persos ? section('personnages', 'users', 'Les personnages') : '',
+      persos ? '<div>' + persos + '</div>' : '',
+      themes ? section('themes', 'layers', 'Les grands thèmes') : '',
+      themes ? '<div>' + themes + '</div>' : '',
+      section('chapitres', 'book-open', b.unitLabel === 'Chapitre' ? 'Les chapitres' : 'Le découpage'),
+      chapters
+    ]),
+    after: function () { const f = app.querySelector('.house .floor[data-f="2"]'); if (f) f.classList.add('on'); }
+  };
+}
+
+function houseInfo(f) {
+  const h = HOUSE_INFO[f];
+  return bi(h.fr, h.ar, { label: false });
+}
+
+/// The chapter page in 5 steps, one at a time, like a lesson: read, understand, words, quiz, exam question.
+// The furthest step reached is kept in settings.chSteps[book:n]; finishing step 5 marks the chapter as read.
+const STEP_NAMES = ['Lire', 'Comprendre', 'Mots', 'Quiz', 'Examen'];
+const STEP_ICO = ['headphones', 'bulb', 'type', 'target', 'exam'];
+function stepReached(key) {
+  const v = parseInt((store.settings().chSteps || {})[key], 10);   // a backup file could hold anything
+  return v > 0 ? Math.min(v, 4) : 0;
+}
+function saveStep(key, i) {
+  const all = Object.assign({}, store.settings().chSteps || {});
+  if ((all[key] || 0) >= i) return;
+  all[key] = i;
+  store.setSetting('chSteps', all);
+}
+let chapterOpen = {};   // the step shown for each chapter during this visit
+
+function stepsNav(key, cur, reached, b, n) {
+  const quiz = !!store.quizResult(b.id, n), read = store.isRead(b.id, n);
+  return '<nav class="steps" id="ch-steps" aria-label="Les étapes du chapitre">' +
+    '<div class="st-track" aria-hidden="true"><span id="st-fill" style="transform:scaleX(' + (cur / 4).toFixed(3) + ')"></span></div>' +
+    '<ol>' + STEP_NAMES.map(function (name, i) {
+      const done = read || i < reached || (i === 3 && quiz);
+      return '<li><button type="button" class="st' + (i === cur ? ' on' : '') + (done ? ' done' : '') + '" data-action="ch-step" data-step="' + i + '"' +
+        (i === cur ? ' aria-current="step"' : '') + ' aria-label="Étape ' + (i + 1) + ' : ' + name + (done ? ', faite' : '') + '">' +
+        '<span class="st-n">' + (done && i !== cur ? icon('check') : icon(STEP_ICO[i])) + '</span><span class="st-l">' + name + '</span></button></li>';
+    }).join('') + '</ol></nav>';
+}
+
+function stepFoot(i) {
+  if (i >= 4) return '';
+  return '<div class="st-foot"><button type="button" class="btn btn-gold btn-lg" data-action="ch-step" data-step="' + (i + 1) + '">' +
+    'Étape suivante : ' + STEP_NAMES[i + 1] + ' ' + icon('arrow') + '</button></div>';
+}
+
+function finishCard(b, n, done) {
+  const next = b.chapters[n];
+  const exam = EXAMS.filter(function (e) { return e.book === b.id && e.extrait.chapter === n; })[0];
+  if (!done) {
+    return '<div class="card st-finish center" id="ch-finish"><p style="margin-top:0"><strong>Tu as fait les cinq étapes ?</strong><br>' +
+      '<span class="small muted">Termine le chapitre pour avancer sur ton parcours.</span></p>' +
+      '<button type="button" class="btn btn-gold btn-lg" data-action="ch-finish" data-book="' + b.id + '" data-ch="' + n + '">' + icon('check-circle') + ' Terminer le chapitre ' + n + '</button></div>';
+  }
+  return '<div class="card st-finish st-won center" id="ch-finish">' +
+    '<span class="st-medal">' + icon('trophy') + '</span>' +
+    '<h2>Chapitre ' + n + ' terminé !</h2>' +
+    '<p class="muted" style="margin-top:0">' + store.readCount(b.id, b.chapters.length) + ' / ' + b.chapters.length + ' chapitres lus · ' + mastery(b.id, n).name + '</p>' +
+    '<div class="row st-won-row">' +
+      (next ? '<a class="btn btn-gold btn-lg" href="#/livre/' + b.id + '/chapitre/' + next.n + '">Chapitre ' + next.n + ' ' + icon('arrow') + '</a>' : '<a class="btn btn-gold btn-lg" href="#/livre/' + b.id + '/examens">' + icon('exam') + ' Passer un examen</a>') +
+      (exam ? '<a class="btn btn-soft" href="#/examen/' + exam.id + '">' + icon('timer') + ' Examen sur ce chapitre</a>' : '') +
+    '</div>' +
+    '<button type="button" class="btn btn-ghost small" data-action="read" data-book="' + b.id + '" data-ch="' + n + '">Marquer comme non terminé</button></div>';
+}
+
+// ---------------------------------------------------------------- chapter
+function chapterView(id, nStr) {
+  const b = getBook(id);
+  const n = parseInt(nStr, 10);
+  const c = b && b.chapters[n - 1];
+  if (!c) return { title: 'Introuvable', html: view(['<div class="card">Chapitre introuvable.</div>']) };
+  store.setLast(b.id, n);
+
+  const key = b.id + ':' + n;
+  const done = store.isRead(b.id, n);
+  const prev = b.chapters[n - 2];
+  const next = b.chapters[n];
+  const scenes = (b.id === 'boite' && DETAILS[n]) || [];
+  const reached = stepReached(key);
+  const cur = chapterOpen[key] !== undefined ? chapterOpen[key] : (done ? 0 : Math.min(reached, 4));
+  chapterOpen[key] = cur;
+
+  const detail = scenes.length ? '<div class="card"><div class="scenes">' + scenes.map(function (s, i) {
+    return '<div class="scene"><h3>Scène ' + (i + 1) + ' · ' + s.t + '</h3><p>' + s.fr + '</p>' +
+      (showAr() ? '<div class="ar" dir="rtl" lang="ar">' + s.ar + '</div>' : '') +
+      '<p class="what">' + icon('bulb') + ' ' + s.what + '</p></div>';
+  }).join('') + '</div></div>' : '';
+
+  const essentiel = c.essentiel.map(function (k, i) {
+    return '<div class="keypoint"><span class="kp-num">' + (i + 1) + '</span><div class="kp-body">' + bi(k.fr, k.ar, { label: false }) + '</div></div>';
+  }).join('');
+
+  const deck = getDeck(b.id + '-' + n);
+  const vocab = deck ? vocabBlock(deck) : '<div class="vocab">' + c.vocab.map(function (v, i) {
+    return '<button type="button" class="vcard" data-action="flip" aria-expanded="false" data-i="' + i + '">' +
+      '<span class="w">' + v.w + '</span><span class="d" hidden>' + v.d + '</span>' +
+      (showAr() ? '<span class="a" lang="ar" hidden>' + v.a + '</span>' : '') +
+      '<span class="hint">Touche pour voir le sens</span></button>';
+  }).join('') + '</div>';
+
+  const prevQuiz = store.quizResult(b.id, n);
+
+  const questions = c.questions.map(function (q, qi) {
+    const qid = 'q-' + key + '-' + qi;
+    return '<div class="card eq">' +
+      '<span class="chip chip-blue pts">' + q.pts + ' pt' + (q.pts > 1 ? 's' : '') + '</span>' +
+      '<p><strong>' + q.q + '</strong></p>' +
+      '<label class="small muted" for="' + qid + '">Ta réponse</label>' +
+      '<textarea id="' + qid + '" data-note="ans:' + key + ':' + qi + '" placeholder="Écris une phrase complète…">' + esc(store.note('ans:' + key + ':' + qi)) + '</textarea>' +
+      '<div class="row" style="margin-top:10px">' +
+        '<button type="button" class="btn" data-action="correct" data-book="' + b.id + '" data-ch="' + n + '" data-qi="' + qi + '" data-target="' + qid + '">' + icon('sparkles') + ' Corriger ma réponse</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="model">Voir la réponse modèle</button>' +
+      '</div>' +
+      '<div class="model" hidden><strong>Réponse modèle :</strong> ' + q.model + '</div>' +
+      '<div class="fb-slot"></div>' +
+      '</div>';
+  }).join('');
+
+  const full = hasReader(b, n);
+  const readCta = full ? '<a class="card read-cta" href="#/livre/' + b.id + '/chapitre/' + n + '/lire">' +
+      '<span class="rc-ico" aria-hidden="true">' + icon('headphones') + '</span><span class="rc-text"><strong>' +
+      (b.fullText ? 'Lire et écouter le texte intégral' : 'Lire et écouter le chapitre complet') + '</strong>' +
+      '<span>' + (b.fullText ? 'Le vrai texte de ' + esc(b.author) + ', phrase par phrase · lecture audio' : 'Le chapitre raconté en entier' + (showAr() ? ', avec l’arabe' : '') + ' · lecture audio') + '</span></span>' +
+      '<span class="ch-go" aria-hidden="true">›</span></a>' : '';
+  const notice = b.id === 'boite' ? '<div class="notice">' + icon('book') + ' Le texte intégral du roman est protégé par le droit d’auteur : lis-le dans ton livre, puis utilise ce récit détaillé pour bien comprendre et réviser.</div>' : '';
+
+  function panel(i, inner) {
+    return '<section class="step-panel" data-panel="' + i + '"' + (i === cur ? '' : ' hidden') + ' aria-label="Étape ' + (i + 1) + ' : ' + STEP_NAMES[i] + '">' + inner + stepFoot(i) + '</section>';
+  }
+  const panels =
+    panel(0, readCta +
+      section('resume', 'book-open', 'Résumé du chapitre', 'L’essentiel en deux paragraphes' + (showAr() ? ', avec la traduction.' : '.')) +
+      '<div class="card">' + bi(c.resume, c.resumeAr) + '</div>' +
+      (detail ? section('detail', 'scenes', 'Le chapitre en détail', 'Scène par scène, ce qui se passe et ce que cela montre.') + detail : '') + notice) +
+    panel(1, section('essentiel', 'star', 'L’essentiel à retenir', 'Les idées que l’examen demande le plus souvent.') +
+      '<div class="card">' + essentiel +
+        '<p class="small muted" style="margin:12px 0 6px">Les personnages du chapitre :</p><div class="row">' + c.personnages.map(function (p) { return '<span class="chip">' + p + '</span>'; }).join('') + '</div></div>') +
+    panel(2, section('vocab', 'type', 'Vocabulaire du chapitre', 'Retourne chaque carte. Coche « Je connais » si tu sais déjà le mot.') + vocab) +
+    panel(3, section('quiz', 'target', 'Quiz : as-tu bien compris ?', prevQuiz ? 'Ton meilleur score : ' + prevQuiz.score + ' / ' + prevQuiz.total : 'Touche la bonne réponse.') +
+      '<div class="card" id="quiz-box" data-scope="chapter">' + quizHtml(c.quiz) + '<div class="quiz-score"></div></div>') +
+    panel(4, section('questions', 'exam', 'Questions type examen', 'Comme à l’examen régional. Écris ta réponse et fais-la corriger.') +
+      '<div>' + questions + '</div>' + finishCard(b, n, done));
+
+  return {
+    title: 'Chapitre ' + n,
+    note: { key: key, label: b.title + ' · Chapitre ' + n + ' : ' + c.title },
+    html: view([
+      '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + esc(b.title) + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + (c.part ? ' · ' + esc(c.part) : '') + '</span>' +
+        '<h1>' + esc(c.title) + '</h1>' +
+        '<p class="ar-title" lang="ar">' + c.titleAr + '</p>' +
+      '</div><div class="head-art">' + vignette(n, '', b.id) + '</div></div></div>',
+      masteryCard(b, n),
+      stepsNav(key, cur, reached, b, n),
+      '<div class="step-panels" id="step-panels">' + panels + '</div>',
+      section('assistant', 'chat', 'Pose ta question', 'Tu n’as pas compris quelque chose ? Ton prof IA te répond tout de suite.'),
+      chatHtml(key, b.id, n),
+      '<div class="pager">' +
+        (prev ? '<a class="btn btn-ghost" href="#/livre/' + b.id + '/chapitre/' + prev.n + '">‹ Chapitre ' + prev.n + '</a>' : '<a class="btn btn-ghost" href="#/livre/' + b.id + '">‹ Sommaire</a>') +
+        (next ? '<a class="btn" href="#/livre/' + b.id + '/chapitre/' + next.n + '">Chapitre ' + next.n + ' ›</a>' : '<a class="btn" href="#/examen">Examens ›</a>') +
+      '</div>'
+    ]),
+    // the original text helps the AI teacher: load it in the background
+    after: function () { if (b.fullText) loadDJ().catch(function () {}); }
+  };
+}
+
+// show step i of the open chapter (no new render: answers being typed stay)
+function showStep(i, scroll) {
+  const m = location.hash.match(/^#\/livre\/([\w-]+)\/chapitre\/(\d+)$/);
+  if (!m) return;
+  const key = m[1] + ':' + m[2];
+  chapterOpen[key] = i;
+  saveStep(key, i);
+  const panels = app.querySelectorAll('.step-panel');
+  for (let k = 0; k < panels.length; k++) {
+    const on = k === i;
+    panels[k].hidden = !on;
+    if (on) { panels[k].classList.remove('st-in'); void panels[k].offsetWidth; panels[k].classList.add('st-in'); }
+  }
+  const btns = app.querySelectorAll('#ch-steps .st');
+  const reached = stepReached(key);
+  for (let j = 0; j < btns.length; j++) {
+    const on = j === i, done = j < reached || btns[j].classList.contains('done');
+    btns[j].classList.toggle('on', on);
+    btns[j].classList.toggle('done', done);
+    if (on) btns[j].setAttribute('aria-current', 'step'); else btns[j].removeAttribute('aria-current');
+    btns[j].querySelector('.st-n').innerHTML = done && !on ? icon('check') : icon(STEP_ICO[j]);
+  }
+  const fill = document.getElementById('st-fill');
+  if (fill) fill.style.transform = 'scaleX(' + (i / 4).toFixed(3) + ')';
+  // bring the top of the new step just under the (sticky) step bar
+  const nav = document.getElementById('ch-steps'), box = document.getElementById('step-panels');
+  if (scroll && nav && box) {
+    const under = nav.getBoundingClientRect().bottom + 8, top = box.getBoundingClientRect().top;
+    if (top < under || top > window.innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.pageYOffset + top - under));
+  }
+  const panel = panels[i];
+  if (panel) animateBars(panel);
+}
+
+// ---------------------------------------------------------------- reader (full chapter + audio)
+const PLAY_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+
+function readerView(id, nStr) {
+  const b = getBook(id);
+  const n = parseInt(nStr, 10);
+  const c = b && b.chapters[n - 1];
+  const items = c ? readerItems(b, n) : null;
+  if (c && items === undefined) {
+    // Le Dernier Jour: the text arrives in a moment (one file for the whole novel, then kept offline)
+    const here = location.hash;
+    return {
+      title: 'Lecture · Chapitre ' + n,
+      html: view(['<div class="card center rd-loading"><span class="rd-spin" aria-hidden="true"></span><p>Ouverture du texte de ' + esc(b.author) + '…</p></div>']),
+      after: function () {
+        loadDJ().then(function () { if (location.hash === here) render(); })
+          .catch(function () { toast('Le texte n’a pas pu être chargé. Vérifie ta connexion.'); });
+      }
+    };
+  }
+  if (!c || !items) return { title: 'Introuvable', html: view(['<div class="card">Lecture indisponible pour ce chapitre.</div>']) };
+  store.setLast(b.id, n);
+  const next = b.chapters[n];
+  const ok = ttsSupported() || !!window.Audio;
+  const hasAr = items.some(function (p) { return !!p.ar; });
+
+  const paras = items.map(function (p, i) {
+    const ss = splitParagraph(p.fr).map(function (s, k) { return '<span class="rd-s" data-s="' + k + '">' + esc(s) + '</span>'; }).join(' ');
+    return '<div class="rd-p' + (p.h ? ' rd-h' : '') + '" data-i="' + i + '" data-action="rd-from" role="button" tabindex="0" aria-label="Écouter à partir de ce paragraphe">' +
+      (p.h ? '<h2 class="rd-fr">' + ss + '</h2>' : '<p class="rd-fr">' + ss + '</p>') + (showAr() && p.ar ? '<p class="rd-ar" lang="ar" dir="rtl">' + p.ar + '</p>' : '') + '</div>';
+  }).join('');
+
+  const segs = items.map(function (p, i) { return '<button type="button" class="pl-seg" data-action="rd-seg" data-i="' + i + '" aria-label="Paragraphe ' + (i + 1) + '"><span></span></button>'; }).join('');
+  const player = ok ? '<div class="player" id="player" role="region" aria-label="Lecture audio">' +
+      '<div class="pl-segs">' + segs + '</div>' +
+      '<div class="pl-row">' +
+        '<button type="button" class="pl-play" id="pl-play" data-action="rd-play" aria-label="Écouter"><span class="pl-ico">' + PLAY_ICON + '</span></button>' +
+        '<span class="pl-info"><strong id="pl-status"><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="pl-st">Écouter le chapitre</span></strong><span id="pl-pos">Paragraphe 1 / ' + items.length + '</span></span>' +
+        '<button type="button" class="pl-btn" data-action="rd-prev" aria-label="Revenir en arrière"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 5v14M19 5L9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>' +
+        '<button type="button" class="pl-btn" data-action="rd-next" aria-label="Paragraphe suivant"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>' +
+        '<span class="pl-chips">' +
+          '<button type="button" class="pl-chip" id="pl-rate" data-action="rd-rate" aria-label="Vitesse de lecture">' + rateLabel(store.settings().rate || 0.95) + '</button>' +
+          '<button type="button" class="pl-chip pl-voice" id="pl-voice" data-action="rd-voice" aria-label="Choisir la voix" aria-expanded="false">' + icon('user') + '<span>Voix</span></button>' +
+          (hasAr ? '<button type="button" class="pl-chip" id="pl-lang" data-action="rd-lang" aria-label="Langue de la voix">FR</button>' : '') +
+        '</span>' +
+      '</div>' +
+      '<div class="pl-sheet" id="pl-sheet" hidden></div>' +
+    '</div>'
+    : '<div class="notice">' + icon('mute') + ' La lecture audio n’est pas disponible sur ce navigateur. Essaie avec Google Chrome sur Android.</div>';
+
+  // Le Dernier Jour: the original is in French only, the Arabic summary of the chapter helps to follow it
+  const arHelp = !hasAr && showAr() && c.resumeAr ? '<details class="card rd-help"><summary>' + icon('bulb') + ' Le chapitre expliqué en arabe</summary>' +
+    '<div class="ar" dir="rtl" lang="ar">' + [].concat(c.resumeAr).join('<br><br>') + '</div></details>' : '';
+  const source = b.fullText
+    ? '<div class="notice small">' + icon('book') + ' Texte intégral de ' + esc(b.author) + ' (' + b.year + '), œuvre du domaine public, d’après l’édition du Project Gutenberg. ' +
+      'Les mots difficiles sont expliqués dans l’étape « Mots » du chapitre.</div>'
+    : '<div class="notice small">' + icon('book') + ' Ce récit complet est écrit par Miftah pour t’aider à comprendre : ce n’est pas le texte original de Sefrioui, protégé par le droit d’auteur. Pour les extraits de l’examen, lis aussi ton livre.</div>';
+
+  return {
+    title: 'Lecture · Chapitre ' + n,
+    note: { key: b.id + ':' + n, label: b.title + ' · Chapitre ' + n + ' : ' + c.title },
+    html: view([
+      '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + (b.fullText ? 'Texte intégral' : 'Lecture') + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + '</span>' +
+        '<h1>' + esc(c.title) + '</h1><p class="ar-title" lang="ar">' + c.titleAr + '</p>' +
+      '</div><div class="head-art">' + vignette(n, '', b.id) + '</div></div></div>',
+      '<p class="small muted rd-hint">' + icon('headphones') + ' Appuie sur lecture pour écouter, ou touche un paragraphe pour commencer à cet endroit.</p>',
+      arHelp,
+      '<article class="card reader' + (b.fullText ? ' reader-orig' : '') + '" lang="fr">' + paras + '</article>',
+      source,
+      '<div class="pager">' +
+        '<a class="btn btn-ghost" href="#/livre/' + b.id + '/chapitre/' + n + '">‹ Les étapes du chapitre</a>' +
+        (next ? '<a class="btn" href="#/livre/' + b.id + '/chapitre/' + next.n + '/lire">Chapitre ' + next.n + ' ›</a>' : '<a class="btn" href="#/livre/' + b.id + '">Sommaire ›</a>') +
+      '</div>'
+    ]) + player,
+    after: function () { if (ok) setupReader(items, n, b.id); }
+  };
+}
+
+function rateLabel(r) { return String(r).replace('.', ',') + '×'; }
+function voiceLabel(v) {
+  if (!v) return 'voix de l’appareil';
+  return String(v.name).replace(/^(Microsoft|Google|Apple)\s+/i, '').replace(/\s*[-–(].*$/, '').replace(/\s*Online.*$/i, '') || v.name;
+}
+
+function setupReader(items, chapter, bookId) {
+  const paras = app.querySelectorAll('.rd-p');
+  const player = document.getElementById('player');
+  const status = document.getElementById('pl-st');
+  const pos = document.getElementById('pl-pos');
+  const play = document.getElementById('pl-play');
+  const segs = player.querySelectorAll('.pl-seg span');
+  const article = app.querySelector('.reader');
+  let lastS = null, lastP = -2;
+  function posText(i) {
+    if (reader && reader.mode() === 'rec') return 'Paragraphe ' + (i + 1) + ' / ' + items.length + ' · voix naturelle ✦';
+    const v = pickVoice(reader ? reader.state.lang : 'fr');
+    return 'Paragraphe ' + (i + 1) + ' / ' + items.length + ' · ' + voiceLabel(v) + (v && isNatural(v) ? ' ✦' : '');
+  }
+  reader = createReader(items, function (i, playing, s, count) {
+    player.classList.toggle('playing', playing);
+    if (article) article.classList.toggle('live', playing);
+    if (i !== lastP) for (let k = 0; k < paras.length; k++) paras[k].classList.toggle('reading', k === i && i >= 0);
+    if (lastS) lastS.classList.remove('on');
+    lastS = null;
+    if (i >= 0 && reader && reader.state.lang === 'fr') {
+      lastS = paras[i].querySelector('.rd-s[data-s="' + s + '"]');
+      if (lastS && (playing || s > 0)) lastS.classList.add('on'); else lastS = null;
+    }
+    play.querySelector('.pl-ico').innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
+    play.setAttribute('aria-label', playing ? 'Pause' : 'Écouter');
+    const shown = i < 0 ? 0 : i;
+    status.textContent = i < 0 ? 'Chapitre terminé' : (playing ? 'Lecture en cours' : (s || i ? 'En pause' : 'Écouter le chapitre'));
+    pos.textContent = posText(shown);
+    for (let k = 0; k < segs.length; k++) {
+      const f = i < 0 ? 1 : k < i ? 1 : k > i ? 0 : (count ? (s + (playing ? 1 : 0)) / count : 0);
+      segs[k].style.transform = 'scaleX(' + f.toFixed(3) + ')';
+    }
+    if (i >= 0 && playing) {
+      const target = lastS || paras[i];
+      const r = target.getBoundingClientRect();
+      if (r.top < 90 || r.bottom > window.innerHeight - 170) {
+        target.scrollIntoView({ behavior: store.settings().anim ? 'smooth' : 'auto', block: 'center' });
+      }
+    }
+    lastP = i;
+  }, function (code) {
+    player.classList.remove('playing');
+    status.textContent = 'Lecture impossible';
+    toast(code === 'not-allowed' ? 'Touche le bouton lecture pour commencer.' : code === 'no-audio' ? 'Ce navigateur ne peut pas lire à voix haute. Ouvre Miftah dans Google Chrome.' : 'La voix n’a pas pu démarrer. Vérifie la synthèse vocale de ton téléphone.');
+  });
+  pos.textContent = posText(0);
+  // recorded Google voice for this chapter, when tools/make-audio.mjs has made it
+  const myReader = reader;
+  // (only La Boîte à merveilles has recordings so far)
+  if (bookId === 'boite') loadRecordings().then(function (m) {
+    if (!m || !m.chapters || !m.chapters[chapter] || reader !== myReader) return;
+    reader.setRecordings(m.chapters[chapter], m.rate);
+  });
+  // voices often arrive a moment after the page: refresh the name shown
+  onVoices(function () { if (document.body.contains(pos) && reader) pos.textContent = posText(reader.state.idx); });
+}
+
+// the voice picker: every voice of this device for the current language, the most natural first
+function voiceSheet() {
+  const sheet = document.getElementById('pl-sheet');
+  if (!sheet || !reader) return;
+  const lang = reader.state.lang;
+  const list = voicesFor(lang);
+  const curV = pickVoice(lang);
+  const hasRec = reader.hasRecording(lang);
+  const recOn = hasRec && store.settings().recorded !== false;
+  const anyNatural = hasRec || list.some(isNatural);
+  sheet.innerHTML = '<div class="pls-head"><strong>Choisis ta voix</strong><button type="button" class="pls-close" data-action="rd-voice" aria-label="Fermer">' + icon('close') + '</button></div>' +
+    (hasRec ? '<ul class="pls-list rec"><li><button type="button" class="pls-v' + (recOn ? ' on' : '') + '" data-action="rd-pick" data-name="__rec">' +
+      '<span class="pls-radio"></span><span class="pls-name"><b>Voix naturelle (enregistrée)</b><small>Google · fonctionne aussi hors ligne</small></span>' +
+      '<span class="pls-tag">Naturelle</span></button></li></ul>' + (list.length ? '<p class="pls-sep">Voix de ton appareil</p>' : '') : '') +
+    (list.length ? '<ul class="pls-list">' + list.map(function (v, i) {
+      const on = !recOn && curV && v.name === curV.name;
+      return '<li><button type="button" class="pls-v' + (on ? ' on' : '') + '" data-action="rd-pick" data-name="' + esc(v.name) + '">' +
+        '<span class="pls-radio"></span><span class="pls-name"><b>' + esc(voiceLabel(v)) + '</b><small>' + esc(v.lang) + (v.localService ? ' · hors ligne' : ' · en ligne') + '</small></span>' +
+        (isNatural(v) ? '<span class="pls-tag">Naturelle</span>' : (i === 0 ? '<span class="pls-tag soft">Recommandée</span>' : '')) +
+        '<span class="pls-test" data-action="rd-test" data-name="' + esc(v.name) + '" role="button" aria-label="Écouter un essai">' + icon('volume') + '</span></button></li>';
+    }).join('') + '</ul>' : '<p class="small">Aucune voix ' + (lang === 'ar' ? 'arabe' : 'française') + ' sur cet appareil.</p>') +
+    (anyNatural ? '' : '<p class="pls-tip">' + icon('bulb') + ' Ton appareil n’a que des voix « robot ». Pour une voix plus naturelle : ouvre Miftah dans <b>Google Chrome</b> ou <b>Microsoft Edge</b>, ou installe <b>Speech Services by Google</b> sur Android.</p>');
+}
+
+function quizHtml(quiz) {
+  return quiz.map(function (q, qi) {
+    return '<div class="quiz-q" data-q="' + qi + '"><p>' + (qi + 1) + '. ' + q.q + '</p>' +
+      q.o.map(function (o, oi) {
+        return '<button type="button" class="opt" data-action="answer" data-q="' + qi + '" data-o="' + oi + '">' + o + '</button>';
+      }).join('') + '<div class="why" hidden></div></div>';
+  }).join('');
+}
+
+// ---------------------------------------------------------------- courses
+function coursView(bookId) {
+  const book = bookId ? getBook(bookId) : null;
+  // a work shows its own module first, then the lessons shared by all works
+  const shown = book ? MODULES.filter(function (m) { return m.id === book.id; }).concat(MODULES.filter(function (m) { return m.id === 'langue' || m.id === 'ecrit'; })) : MODULES;
+  const mods = shown.map(function (m, k) {
+    const list = LESSONS.filter(function (l) { return l.module === m.id; });
+    const items = m.available && list.length ? '<ul class="chapter-list">' + list.map(function (l, i) {
+      const doneL = store.isRead('cours', l.id);
+      return '<li><a class="chapter-item" href="#/cours/' + l.id + '"><span class="ch-num" style="background:' + m.color + ';color:#fff">' + icon(doneL ? 'check' : l.ico) + '</span>' +
+        '<span class="ch-text"><span class="ch-meta">Leçon ' + (i + 1) + '</span><strong>' + l.title + '</strong>' +
+        (showAr() ? '<span class="ar-inline small muted" lang="ar">' + l.titleAr + '</span>' : '') + '</span><span class="ch-go" aria-hidden="true">›</span></a></li>';
+    }).join('') + '</ul>' : '<div class="card muted small">' + icon('hourglass') + ' Leçons en préparation.</div>';
+    const shared = book && k === 1 ? '<p class="bk-shared">' + icon('layers') + ' Pour toutes les œuvres</p>' : '';
+    return shared + '<div class="mod-head"><span class="ico" style="background:' + m.color + '">' + icon(m.ico) + '</span><div><h2>' + m.title + '</h2><p>' + m.sub + '</p></div></div>' + items;
+  }).join('');
+
+  return {
+    title: 'Cours',
+    html: view([
+      '<div class="card chapter-head lesson-head"' + (book ? ' style="background:' + book.color + ';background-image:linear-gradient(135deg,' + book.color + ',' + book.color + 'cc)"' : '') + '><div class="head-flex"><div class="head-text"><span class="kicker">' + (book ? esc(book.title) : 'Programme de 1re année Bac') + '</span><h1>Les cours</h1>' +
+        '<p class="ar-title" lang="ar">دروس المقرر</p><p style="color:rgba(255,255,255,.88);margin:8px 0 0">Les leçons étudiées en classe, expliquées simplement, avec des exemples tirés de l’œuvre et des exercices.</p></div>' +
+        '<div class="head-art head-ico">' + icon('cap') + '</div></div></div>',
+      bookChips('cours', book ? book.id : null),
+      '<div>' + mods + '</div>'
+    ])
+  };
+}
+
+function lessonView(id) {
+  const l = getLesson(id);
+  if (!l) return { title: 'Introuvable', html: view(['<div class="card">Leçon introuvable.</div>']) };
+  const m = MODULES.filter(function (x) { return x.id === l.module; })[0];
+  const siblings = LESSONS.filter(function (x) { return x.module === l.module; });
+  const idx = siblings.indexOf(l);
+  const prev = siblings[idx - 1], next = siblings[idx + 1];
+  const done = store.isRead('cours', l.id);
+
+  const steps = l.steps.map(function (s) {
+    return '<div class="lesson-step"><h3>' + s.title + '</h3>' + (s.def ? '<p class="def">' + icon('pin') + ' ' + s.def + '</p>' : '') + bi(s.fr, s.ar) + '</div>';
+  }).join('');
+
+  const schema = l.schema ? '<div class="card"><h3>' + icon('chart') + ' Le schéma de La Boîte à merveilles</h3><div class="schema">' +
+    l.schema.map(function (s) { return '<div><strong>' + s[0] + '</strong>' + s[1] + '</div>'; }).join('') + '</div></div>' : '';
+
+  return {
+    title: l.title,
+    note: { key: 'cours:' + l.id, label: 'Cours : ' + l.title },
+    html: view([
+      '<div class="card chapter-head" style="background:' + m.color + ';background-image:linear-gradient(135deg,' + m.color + ',' + m.color + 'cc)"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + m.title + ' · Leçon ' + (idx + 1) + ' / ' + siblings.length + '</span><h1>' + l.title + '</h1>' +
+        '<p class="ar-title" lang="ar">' + l.titleAr + '</p></div><div class="head-art head-ico">' + icon(l.ico) + '</div></div></div>',
+      '<div class="card"><h3>Objectifs</h3><ul class="objectifs">' + l.objectifs.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul></div>',
+      section('cours', 'library', 'Le cours'),
+      '<div class="card">' + steps + '</div>',
+      schema,
+      '<div class="card exemple"><h3>' + icon('pen') + ' ' + l.exemple.title + '</h3>' + l.exemple.fr.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>',
+      '<div class="card retenir"><h3>' + icon('check-circle') + ' À retenir</h3><ul>' + l.retenir.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul></div>',
+      section('exercice', 'target', 'Exercice', 'Vérifie que tu as compris.'),
+      '<div class="card" id="quiz-box" data-scope="lesson" data-lesson="' + l.id + '">' + quizHtml(l.quiz) + '<div class="quiz-score"></div></div>',
+      '<div class="card center"><div class="row" style="justify-content:center">' +
+        '<button type="button" class="btn ' + (done ? 'btn-soft' : 'btn-accent') + '" data-action="lesson-done" data-lesson="' + l.id + '">' + (done ? '✓ Leçon apprise (annuler)' : 'J’ai appris cette leçon') + '</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="open-notes">' + icon('pen') + ' Mes notes</button></div></div>',
+      '<div class="pager">' +
+        (prev ? '<a class="btn btn-ghost" href="#/cours/' + prev.id + '">‹ ' + prev.title + '</a>' : '<a class="btn btn-ghost" href="#/cours">‹ Tous les cours</a>') +
+        (next ? '<a class="btn" href="#/cours/' + next.id + '">' + next.title + ' ›</a>' : '<a class="btn" href="#/cours">Tous les cours ›</a>') +
+      '</div>'
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- exam hub
+let examFilter = { kind: 'all', region: '' };
+
+function examItem(e) {
+  const b = getBook(e.book);
+  const st = store.examStatus(e.id);
+  const ex = store.examState(e.id);
+  const best = ex.best || ex.score || 0;
+  const meta = e.type === 'reel'
+    ? e.region + ' · ' + e.year + ' · ' + (/rattrapage/i.test(e.session) ? 'Rattrapage' : 'Normale')
+    : examLabel(e) + ' · Chapitre ' + e.extrait.chapter;
+  const sub = e.type === 'reel' ? (e.city ? e.city + ' · ' : '') + 'Chapitre ' + e.extrait.chapter : esc(b.title);
+  const here = e.type === 'reel' && inMyRegion(e.region) ? '<span class="ex-here">' + icon('pin') + 'Ta région</span>' : '';
+  const badge = here + (st === 'done' ? '<span class="ex-badge done">' + icon('check') + 'Terminé<b>' + fmtNote(best) + '/20</b></span>'
+    : st === 'started' ? '<span class="ex-badge started">En cours</span>' : '');
+  return '<a class="chapter-item exam-item" href="#/examen/' + e.id + '" data-kind="' + e.type + '" data-status="' + st + '" data-region="' + esc(e.region || '') + '">' +
+    '<span class="ch-thumb">' + vignette(e.extrait.chapter, '', e.book) + (st === 'done' ? '<span class="ch-check">' + icon('check') + '</span>' : '') + '</span>' +
+    '<span class="ch-text"><span class="ch-meta">' + meta + '</span><strong>' + e.title + '</strong><span class="small muted">' + sub + '</span>' + badge + '</span>' +
+    '<span class="ch-go" aria-hidden="true">›</span></a>';
+}
+
+function fmtNote(n) { return String(Math.round(n * 2) / 2).replace('.', ','); }
+
+function examHubView(bookId) {
+  const book = bookId ? getBook(bookId) : null;
+  const mine = function (e) { return !book || e.book === book.id; };
+  const exams = EXAMS.filter(mine), reels = REELS.filter(mine), blancs = BLANCS.filter(mine);
+  let done = 0, sum = 0;
+  exams.forEach(function (e) {
+    if (store.examStatus(e.id) === 'done') { done++; const ex = store.examState(e.id); sum += ex.best || ex.score || 0; }
+  });
+  const avg = done ? sum / done : 0;
+
+  const regions = [];
+  reels.forEach(function (e) { if (regions.indexOf(e.region) === -1) regions.push(e.region); });
+  regions.sort();
+  const regionSelect = '<label class="small muted" for="ex-region">Région</label>' +
+    '<select id="ex-region" class="ex-select" data-action="exam-region"><option value="">Toutes les régions</option>' +
+    regions.map(function (r) {
+      return '<option value="' + esc(r) + '"' + (examFilter.region === r ? ' selected' : '') + '>' + esc(r) + (r === 'Drâa-Tafilalet' ? ' (Errachidia)' : '') + '</option>';
+    }).join('') + '</select>';
+
+  const filters = [['all', 'Tous'], ['reel', 'Examens réels'], ['blanc', 'Examens blancs'], ['todo', 'À faire'], ['done', 'Terminés']];
+  const chips = filters.map(function (f) {
+    return '<button type="button" class="chip chip-btn' + (examFilter.kind === f[0] ? ' on' : '') + '" data-action="exam-filter" data-f="' + f[0] + '" aria-pressed="' + (examFilter.kind === f[0]) + '">' + f[1] + '</button>';
+  }).join('');
+
+  return {
+    title: 'Examen',
+    html: view([
+      '<div class="card chapter-head" style="background:#7a2e2e;background-image:linear-gradient(135deg,#7a2e2e,#c8553d)"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + (book ? esc(book.title) : 'Examen régional · 1re année Bac') + '</span><h1>Prépare l’examen</h1>' +
+        '<p style="color:rgba(255,255,255,.9);margin:0">Étude de texte (10 pts) + production écrite (10 pts).</p>' +
+        (showAr() ? '<p class="ar-title" lang="ar">دراسة نص (10 نقط) + إنتاج كتابي (10 نقط)</p>' : '') +
+      '</div><div class="head-art head-ico">' + icon('exam') + '</div></div></div>',
+      bookChips('examens', book ? book.id : null),
+      exams.length ? '' : soonCard(book, 'Examens'),
+      exams.length ? '<div class="card ex-progress"><div class="row"><strong class="spacer">' + icon('trophy') + ' Ta progression</strong>' +
+        '<span class="fb-score">' + done + ' / ' + exams.length + '</span></div>' +
+        progressBar(done, exams.length, '#c8553d') +
+        '<p class="small muted" style="margin:8px 0 0">' + (done ? 'Examens terminés · moyenne estimée : <strong>' + fmtNote(avg) + ' / 20</strong>' : 'Termine un examen pour voir ta note estimée ici.') + '</p></div>' : '',
+      '<div class="grid grid-2">' +
+        tile('#/examen/methode', 'compass', '#ddf3e8', 'Méthode & exemples', 'Chaque type de question, avec un exemple corrigé') +
+        tile(book ? '#/livre/' + book.id + '/ecrit' : '#/ecrit', 'pen', '#fdf0d8', 'Production écrite', 'Sujets, plans, textes modèles, correction') +
+        tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'Toutes les questions classées par type') +
+        tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un planning de 7 jours avant l’examen') +
+      '</div>',
+      exams.length ? '<div class="card ex-filters"><div class="chip-row" role="group" aria-label="Filtrer les examens">' + chips + '</div>' + regionSelect + '</div>' : '',
+      reels.length ? '<div class="ex-group" data-group="reel">' +
+        section('reels', 'calendar', 'Examens régionaux réels', reels.length + ' sujets officiels des années passées, avec le barème officiel et un corrigé.') +
+        '<div>' + reels.slice().sort(function (a, b) { return (inMyRegion(b.region) ? 1 : 0) - (inMyRegion(a.region) ? 1 : 0); }).map(examItem).join('') + '</div></div>' : '',
+      blancs.length ? '<div class="ex-group" data-group="blanc">' +
+        section('blancs', 'note', 'Examens blancs', 'Un sujet par chapitre, au format de l’examen, avec corrigés.') +
+        '<div>' + blancs.map(examItem).join('') + '</div></div>' : '',
+      '<p class="card center small muted ex-empty" hidden>Aucun examen ne correspond à ce filtre.</p>'
+    ]),
+    after: applyExamFilter
+  };
+}
+
+function applyExamFilter() {
+  const f = examFilter.kind, r = examFilter.region;
+  const items = app.querySelectorAll('.exam-item');
+  let shown = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const kind = it.getAttribute('data-kind'), st = it.getAttribute('data-status');
+    let ok = (f === 'all') || (f === kind) || (f === 'done' && st === 'done') || (f === 'todo' && st !== 'done');
+    if (ok && r) ok = kind === 'reel' && it.getAttribute('data-region') === r;
+    it.hidden = !ok;
+    if (ok) shown++;
+  }
+  const groups = app.querySelectorAll('.ex-group');
+  for (let j = 0; j < groups.length; j++) groups[j].hidden = !groups[j].querySelector('.exam-item:not([hidden])');
+  const empty = app.querySelector('.ex-empty');
+  if (empty) empty.hidden = shown > 0 || !items.length;
+  const btns = app.querySelectorAll('[data-action="exam-filter"]');
+  for (let k = 0; k < btns.length; k++) {
+    const on = btns[k].getAttribute('data-f') === f;
+    btns[k].classList.toggle('on', on);
+    btns[k].setAttribute('aria-pressed', on);
+  }
+}
+
+// Offline estimate of the mark: key ideas found in each answer (weighted by its points) + essay criteria.
+function estimateExam(e, answers) {
+  let etude = 0, answered = 0;
+  e.questions.forEach(function (q, i) {
+    const a = answers[i];
+    if (a && String(a).trim()) { answered++; etude += q.pts * checkAnswer(a, q.keys).score / 10; }
+  });
+  let ecrit = 0;
+  if (answers.w && String(answers.w).trim()) {
+    const r = checkEssay(answers.w);
+    const words = (String(answers.w).match(/\S+/g) || []).length;
+    ecrit = r.score / r.scoreMax * 10 * Math.min(1, words / 120); // a short text cannot get full marks
+  }
+  etude = Math.round(etude * 2) / 2; ecrit = Math.round(ecrit * 2) / 2;
+  return { etude: etude, ecrit: ecrit, total: etude + ecrit, answered: answered, essay: !!(answers.w && String(answers.w).trim()) };
+}
+
+// ---------------------------------------------------------------- mastery card (chapter page)
+function masteryCard(b, n) {
+  const m = mastery(b.id, n);
+  const exams = EXAMS.filter(function (e) { return e.book === b.id && e.extrait.chapter === n; });
+  const links = exams.map(function (e) {
+    const st = store.examStatus(e.id);
+    return '<a class="chip' + (st === 'done' ? ' chip-green' : '') + '" href="#/examen/' + e.id + '">' + (st === 'done' ? icon('check') + ' ' : '') +
+      (e.type === 'reel' ? esc(e.region) + ' ' + e.year : 'Examen blanc ' + e.num) + '</a>';
+  }).join('');
+  return '<div class="card mastery-card lvl-' + m.level + '"><div class="row"><span class="spacer"><span class="small muted">Ta maîtrise du chapitre</span><br>' +
+    '<strong class="m-name">' + m.name + '</strong>' + (showAr() ? ' <span class="ar-inline small muted" lang="ar">' + m.ar + '</span>' : '') + '</span>' + pips(m.level, 'pips-lg') + '</div>' +
+    '<p class="small" style="margin:8px 0 0">' + icon('target') + ' ' + m.tip + '</p>' +
+    (links ? '<p class="small muted" style="margin:10px 0 4px">Examens sur ce chapitre :</p><div>' + links + '</div>' : '') + '</div>';
+}
+
+// ---------------------------------------------------------------- progress & badges page
+function bookSwitch(base, current) {
+  const mine = BOOKS.filter(function (x) { return x.available; });
+  if (mine.length < 2) return '';
+  return '<nav class="bk-switch" aria-label="Choisir une œuvre">' + mine.map(function (x) {
+    const on = x.id === current;
+    return '<a class="bk-chip' + (on ? ' on' : '') + '" href="' + base + '/' + x.id + '"' + (on ? ' aria-current="page"' : '') + '><i style="background:' + x.color + '"></i>' + esc(x.title) + '</a>';
+  }).join('') + '</nav>';
+}
+
+function progressView(bookId) {
+  const asked = bookId ? getBook(bookId) : null;
+  const b = asked && asked.available ? asked : curBook();
+  const total = b.chapters.length;
+  const counts = [0, 0, 0, 0, 0];
+  const rows = b.chapters.map(function (c) {
+    const m = mastery(b.id, c.n);
+    counts[m.level]++;
+    return '<a class="chapter-item m-row" href="#/livre/' + b.id + '/chapitre/' + c.n + '">' +
+      '<span class="ch-thumb">' + vignette(c.n, '', b.id) + '</span>' +
+      '<span class="ch-text"><span class="ch-meta">Chapitre ' + c.n + ' · ' + m.name + '</span><strong>' + esc(c.title) + '</strong>' +
+      '<span class="small muted">' + m.tip + '</span></span>' + pips(m.level) + '</a>';
+  }).join('');
+
+  const summary = LEVELS.slice(1).map(function (l, i) {
+    return '<span class="m-sum lvl-' + (i + 1) + '"><b>' + counts[i + 1] + '</b>' + l.name + '</span>';
+  }).join('');
+
+  const list = badges(b.id, total);
+  const earned = list.filter(function (x) { return x.earned; }).length;
+  const grid = list.map(function (x) {
+    return '<div class="badge' + (x.earned ? ' earned' : '') + '"><span class="badge-ico">' + icon(x.ico) + '</span>' +
+      '<strong>' + x.title + '</strong><span class="small">' + x.desc + '</span>' +
+      (x.earned ? '<span class="badge-ok">' + icon('check') + ' Obtenu</span>' : progressBar(x.cur, x.goal, '#e9a23b') + '<span class="small muted">' + x.cur + ' / ' + x.goal + '</span>') + '</div>';
+  }).join('');
+
+  return {
+    title: 'Mes progrès',
+    html: view([
+      '<div class="card chapter-head" style="background:#1d6f6f;background-image:linear-gradient(135deg,#17565a,#23845a)"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + esc(b.title) + '</span><h1>Mes progrès</h1>' +
+        '<p style="color:rgba(255,255,255,.9);margin:0">' + counts[4] + ' / ' + total + ' chapitres maîtrisés · ' + earned + ' / ' + list.length + ' badges</p>' +
+        (showAr() ? '<p class="ar-title" lang="ar">تقدمي</p>' : '') +
+      '</div><div class="head-art head-ico">' + icon('target') + '</div></div></div>',
+      bookSwitch('#/progres', b.id),
+      '<div class="grid grid-2">' +
+        tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un programme de 7 jours avant l’examen') +
+        tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'S’entraîner par type de question') +
+      '</div>',
+      section('maitrise', 'target', 'Maîtrise des chapitres', 'Quatre niveaux : lis le chapitre, réussis le quiz, puis termine un examen sur ce chapitre.'),
+      '<div class="card m-summary">' + summary + '</div>',
+      '<div>' + rows + '</div>',
+      section('badges', 'medal', 'Mes badges', earned + ' obtenu' + (earned > 1 ? 's' : '') + ' sur ' + list.length + '.'),
+      '<div class="badge-grid">' + grid + '</div>'
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- question bank
+let bankLimit = 10, bankShuffle = null;
+
+let bankLastType = null;
+function bankView(type) {
+  if (type !== bankLastType) { bankLastType = type; bankLimit = 10; }
+  const counts = bankCounts();
+  const t = getQType(type || '') || null;
+  const chips = QTYPES.map(function (x) {
+    return '<a class="chip chip-btn' + (t && t.id === x.id ? ' on' : '') + '" href="#/examen/banque/' + x.id + '">' + x.name + ' <b>' + counts[x.id] + '</b></a>';
+  }).join('');
+
+  let body = '';
+  if (!t) {
+    body = '<div class="grid grid-2">' + QTYPES.map(function (x) {
+      return tile('#/examen/banque/' + x.id, x.ico, '#e6eefb', x.name, counts[x.id] + ' questions · ' + x.tip.split('.')[0] + '.');
+    }).join('') + '</div>';
+  } else {
+    let items = bankQuestions(t.id);
+    if (bankShuffle && bankShuffle.type === t.id) items = bankShuffle.order.map(function (i) { return items[i]; });
+    const saved = store.examState('banque').answers;
+    const cards = items.slice(0, bankLimit).map(function (it, i) {
+      const e = it.exam, key = e.id + '#' + it.qi, tid = 'bk-' + i;
+      return '<div class="card eq">' +
+        '<span class="chip chip-blue pts">' + String(it.q.pts).replace('.', ',') + ' pt' + (it.q.pts > 1 ? 's' : '') + '</span>' +
+        '<p class="small muted" style="margin:0 0 6px"><a href="#/examen/' + e.id + '">' + esc(examLabel(e)) + '</a> · Chapitre ' + e.extrait.chapter + '</p>' +
+        '<p class="small" style="margin:0 0 8px">' + e.extrait.desc + '</p>' +
+        '<p><strong>' + it.q.q + '</strong></p>' +
+        '<textarea id="' + tid + '" data-bank="' + key + '" aria-label="Ta réponse" placeholder="Ta réponse…">' + esc(saved[key] || '') + '</textarea>' +
+        '<div class="row" style="margin-top:10px">' +
+          '<button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + it.qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="model">Voir le corrigé</button>' +
+        '</div>' +
+        '<div class="model" hidden><strong>Corrigé :</strong> ' + it.q.model + '</div>' +
+        '<div class="fb-slot"></div></div>';
+    }).join('');
+    body = '<div class="card bank-tip"><strong>' + icon(t.ico) + ' Méthode</strong><p style="margin:6px 0 10px">' + t.tip + '</p>' +
+        '<div class="row"><button type="button" class="btn btn-soft" data-action="bank-shuffle" data-type="' + t.id + '">' + icon('shuffle') + ' Mélanger</button>' +
+        '<a class="btn btn-ghost" href="#/examen/methode">Voir la méthode complète</a></div></div>' +
+      '<div>' + cards + '</div>' +
+      (items.length > bankLimit ? '<div class="center"><button type="button" class="btn btn-soft" data-action="bank-more">Afficher 10 questions de plus (' + (items.length - bankLimit) + ' restantes)</button></div>' : '');
+  }
+
+  return {
+    title: 'Banque de questions',
+    note: { key: 'banque', label: 'Banque de questions' },
+    html: view([
+      '<div class="card chapter-head" style="background:#173c69;background-image:linear-gradient(135deg,#173c69,#2a6bb5)"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">Les ' + EXAMS.length + ' examens réunis</span><h1>Banque de questions</h1>' +
+        '<p style="color:rgba(255,255,255,.9);margin:0">' + (t ? t.name + ' · ' + counts[t.id] + ' questions' : 'Entraîne-toi sur un seul type de question à la fois.') + '</p>' +
+        (showAr() ? '<p class="ar-title" lang="ar">بنك الأسئلة حسب النوع</p>' : '') +
+      '</div><div class="head-art head-ico">' + icon('layers') + '</div></div></div>',
+      '<div class="card chip-row bank-chips">' + chips + '</div>',
+      body
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- 7-day final revision
+const REV_TYPES = ['situer', 'figures', 'lexique', 'comprehension', 'langue', 'opinion'];
+
+function addDays(iso, n) {
+  const p = iso.split('-');
+  const d = new Date(+p[0], +p[1] - 1, +p[2] + n);
+  return d;
+}
+function dayLabel(d) {
+  const J = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const M = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  return J[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()];
+}
+
+// Weakest chapters first.
+function revisionOrder(b) {
+  return b.chapters.map(function (c) { return { n: c.n, l: mastery(b.id, c.n).level }; })
+    .sort(function (x, y) { return x.l - y.l || x.n - y.n; })
+    .map(function (x) { return x.n; });
+}
+
+function revisionDays(order, b) {
+  const days = [];
+  const per = Math.ceil(order.length / 6);
+  for (let d = 0; d < 6; d++) {
+    const chs = order.slice(d * per, d * per + per).sort(function (x, y) { return x - y; });
+    if (!chs.length) continue;
+    const qt = getQType(REV_TYPES[d]);
+    const ex = EXAMS.filter(function (e) { return e.book === b.id && chs.indexOf(e.extrait.chapter) !== -1 && store.examStatus(e.id) !== 'done'; })[0];
+    // up to three chapters one by one, then the others together
+    const tasks = chs.slice(0, 3).map(function (n) {
+      return ['book-open', 'Revoir le chapitre ' + n + ' : ' + esc(b.chapters[n - 1].title), 'Relis le résumé et l’essentiel, puis refais le quiz.', '#/livre/' + b.id + '/chapitre/' + n];
+    });
+    if (chs.length > 3) tasks.push(['layers', 'Et aussi les chapitres ' + chs.slice(3).join(', '), 'Leur résumé et leur quiz : quelques minutes chacun.', '#/livre/' + b.id + '/chapitre/' + chs[3]]);
+    tasks.push([qt.ico, 'Banque : ' + qt.name, qt.tip, '#/examen/banque/' + qt.id]);
+    if (d === 2 || d === 5) tasks.push(['pen', 'Production écrite', 'Écris un texte argumentatif complet et fais-le corriger.', '#/ecrit']);
+    else if (ex) tasks.push(['exam', 'Examen : ' + esc(examLabel(ex)), 'Fais au moins l’étude de texte de ce sujet.', '#/examen/' + ex.id]);
+    const range = chs.length > 2 && chs[chs.length - 1] - chs[0] === chs.length - 1;
+    days.push({ title: chs.length === 1 ? 'Chapitre ' + chs[0] : range ? 'Chapitres ' + chs[0] + ' à ' + chs[chs.length - 1] :
+      'Chapitres ' + chs.slice(0, -1).join(', ') + ' et ' + chs[chs.length - 1], tasks: tasks });
+  }
+  const pool = REELS.filter(function (e) { return e.book === b.id; }).concat(BLANCS.filter(function (e) { return e.book === b.id; }));
+  const finalExam = pool.filter(function (e) { return store.examStatus(e.id) !== 'done'; })[0] || pool[0] || REELS[0];
+  days.push({ title: 'Examen blanc final', tasks: [
+    ['timer', 'Examen complet en 2 heures : ' + esc(examLabel(finalExam)), 'Lance le chronomètre et fais tout le sujet, puis termine l’examen.', '#/examen/' + finalExam.id],
+    ['palette', 'Relire les figures de style', 'Le nom de chaque figure et son effet.', '#/examen/methode'],
+    ['moon', 'Repos', 'Dors bien la veille de l’examen : c’est aussi une révision.', '']
+  ] });
+  return days;
+}
+
+function revisionView() {
+  const rev = store.revision();
+  const rb = rev ? (getBook(rev.book || 'boite') || getBook('boite')) : curBook();
+  const order = rev ? rev.order : revisionOrder(rb);
+  const days = revisionDays(order, rb);
+  let today = 0, doneCount = 0;
+  if (rev) {
+    const start = addDays(rev.start, 0);
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    today = Math.min(7, Math.max(1, Math.floor((now - start) / 86400000) + 1));
+    for (let i = 1; i <= 7; i++) if (rev.done[i]) doneCount++;
+  }
+
+  const cards = days.map(function (d, i) {
+    const n = i + 1, isDone = rev && rev.done[n], isToday = rev && n === today;
+    const tasks = d.tasks.map(function (t) {
+      const inner = '<span class="rt-ico">' + icon(t[0]) + '</span><span class="rt-text"><strong>' + t[1] + '</strong><span class="small muted">' + t[2] + '</span></span>';
+      return t[3] ? '<a class="rev-task" href="' + t[3] + '">' + inner + '<span class="ch-go" aria-hidden="true">›</span></a>' : '<div class="rev-task">' + inner + '</div>';
+    }).join('');
+    return '<div class="card rev-day' + (isDone ? ' done' : '') + (isToday ? ' today' : '') + '" id="jour-' + n + '">' +
+      '<div class="row"><span class="rev-num">' + (isDone ? icon('check') : n) + '</span><span class="spacer"><span class="small muted">Jour ' + n +
+        (rev ? ' · ' + dayLabel(addDays(rev.start, i)) : '') + (isToday ? ' · <b>aujourd’hui</b>' : '') + '</span><br><strong>' + d.title + '</strong></span></div>' +
+      tasks +
+      (rev ? '<button type="button" class="btn ' + (isDone ? 'btn-ghost' : 'btn-soft') + ' btn-block" style="margin-top:10px" data-action="rev-day" data-day="' + n + '">' +
+        (isDone ? 'Jour terminé (annuler)' : icon('check-circle') + ' J’ai fini le jour ' + n) + '</button>' : '') + '</div>';
+  }).join('');
+
+  const intro = rev
+    ? '<div class="card"><div class="row"><strong class="spacer">' + icon('calendar') + ' Jour ' + today + ' sur 7</strong><span class="fb-score">' + doneCount + ' / 7</span></div>' +
+        progressBar(doneCount, 7, '#e9a23b') +
+        '<div class="row" style="margin-top:10px"><a class="btn" href="#jour-' + today + '" data-action="jump">Voir le programme du jour</a>' +
+        '<button type="button" class="btn btn-ghost" data-action="rev-reset">Recommencer le programme</button></div></div>'
+    : '<div class="card"><p style="margin-top:0"><strong>' + esc(rb.title) + '.</strong> Ce programme répartit toute l’œuvre sur 7 jours. Il commence par <strong>les chapitres que tu maîtrises le moins</strong>, ajoute chaque jour un type de question à travailler, et se termine par un examen réel complet en 2 heures.</p>' +
+        '<button type="button" class="btn btn-gold btn-lg" data-action="rev-start">' + icon('play') + ' Commencer mes 7 jours</button></div>';
+
+  return {
+    title: 'Révision finale',
+    note: { key: 'revision', label: 'Révision finale' },
+    html: view([
+      '<div class="card chapter-head" style="background:#8a5a00;background-image:linear-gradient(135deg,#7a4a00,#d08a22)"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">7 jours avant l’examen · ' + esc(rb.title) + '</span><h1>Révision finale</h1>' +
+        '<p style="color:rgba(255,255,255,.92);margin:0">Un planning simple, jour par jour, pour arriver prêt.</p>' +
+        (showAr() ? '<p class="ar-title" lang="ar">مراجعة نهائية في 7 أيام</p>' : '') +
+      '</div><div class="head-art head-ico">' + icon('calendar') + '</div></div></div>',
+      intro,
+      cards
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- vocabulary: flip cards with "Je connais"
+function vocabItem(w) {
+  const st = wordState(w.id), known = st === 'known';
+  return '<div class="vitem' + (known ? ' is-known' : '') + '" data-wid="' + w.id + '">' +
+    '<button type="button" class="vcard flip3d" data-action="flip" aria-expanded="false" aria-label="' + esc(w.w) + ' : touche pour voir le sens">' +
+      '<span class="vc-inner">' +
+        '<span class="vc-face vc-front"><span class="w">' + esc(w.w) + '</span><span class="hint">' + icon('arrow') + ' Touche pour voir le sens</span></span>' +
+        '<span class="vc-face vc-back" aria-hidden="true"><span class="w-sm">' + esc(w.w) + '</span><span class="d">' + esc(w.d) + '</span>' +
+          (showAr() && w.a ? '<span class="a" lang="ar">' + esc(w.a) + '</span>' : '') + '</span>' +
+      '</span></button>' +
+    '<div class="vrow">' +
+      '<label class="vknow"><input type="checkbox" data-word="' + w.id + '"' + (known ? ' checked' : '') + '><span class="box" aria-hidden="true">' + icon('check') + '</span><span>Je connais</span></label>' +
+      '<span class="wstate s-' + st + '">' + STATE_LABEL[st] + '</span>' +
+      (canSpeak() ? '<button type="button" class="icon-btn vsay" data-action="say" data-text="' + esc(w.w) + '" aria-label="Écouter « ' + esc(w.w) + ' »">' + icon('volume') + '</button>' : '') +
+    '</div></div>';
+}
+
+function vocabBlock(deck) {
+  const s = deckStats(deck);
+  return '<div class="vocab">' + deck.words.map(vocabItem).join('') + '</div>' +
+    '<div class="card learn-cta" id="learn-' + deck.id + '">' + learnCta(deck, s) + '</div>';
+}
+
+function learnCta(deck, s) {
+  return '<span class="lc-ico">' + icon('target') + '</span><span class="lc-text">' +
+    (s.toLearn ? '<strong>Mémorise ' + (s.toLearn > 1 ? 'les ' + s.toLearn + ' mots' : 'le mot') + ' à apprendre</strong><span>Petits jeux : sens, écoute, écriture, paires. Les mots reviennent au bon moment pour ne pas les oublier.</span>'
+      : '<strong>Tu connais tous ces mots</strong><span>Tu peux quand même les réviser en jouant.</span>') +
+    '</span><a class="btn btn-accent" href="#/mots/' + deck.id + '/jeu">' + icon('play') + ' ' + (s.toLearn ? 'Apprendre' : 'Réviser') + '</a>';
+}
+
+// ---------------------------------------------------------------- "Mes mots" (all decks)
+function wordsView() {
+  const g = globalStats();
+  const st = store.streak(), done = store.playedToday();
+  const toReview = g.due, fresh = g.new;
+  const seg = function (n, cls) { return n ? '<span class="' + cls + '" style="width:' + (n / g.total * 100).toFixed(1) + '%"></span>' : ''; };
+  let lastGroup = null;
+  const groupName = function (d) { const bk = d.book && getBook(d.book); return bk ? bk.title : 'Méthode et production écrite'; };
+  const list = decks().map(function (d) {
+    const s = deckStats(d);
+    const thumb = d.ch ? vignette(d.ch, '', d.book) : '<span class="deck-ico">' + icon(d.ico) + '</span>';
+    const gname = groupName(d), head = gname !== lastGroup ? '<li class="deck-group">' + esc(gname) + '</li>' : '';
+    lastGroup = gname;
+    return head + '<li><a class="chapter-item" href="#/mots/' + d.id + '"><span class="ch-thumb">' + thumb + (s.toLearn === 0 ? '<span class="ch-check">' + icon('check') + '</span>' : '') + '</span>' +
+      '<span class="ch-text"><span class="ch-meta">' + d.kicker + ' · ' + s.total + ' mots' + (s.due ? ' · ' + s.due + ' à réviser' : '') + '</span><strong>' + esc(d.title) + '</strong>' +
+      progressBar(s.done, s.total, '#23845a') + '</span><span class="ch-go" aria-hidden="true">›</span></a></li>';
+  }).join('');
+  return {
+    title: 'Mes mots',
+    html: view([
+      '<div class="card chapter-head words-head"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">Vocabulaire · figures · connecteurs</span><h1>Mes mots</h1>' +
+        '<p class="wh-sub">Apprends un peu chaque jour : les mots reviennent juste avant que tu les oublies.</p>' +
+        (showAr() ? '<p class="ar-title" lang="ar">كلماتي — تعلّم قليلاً كل يوم</p>' : '') +
+      '</div><div class="head-art head-ico streak-ico' + (st ? ' on' : '') + '">' + icon('flame') + '</div></div>' +
+      '<div class="wh-stats"><span><b data-count="' + st + '">' + st + '</b> jour' + (st > 1 ? 's' : '') + ' de suite</span><span><b data-count="' + store.xp() + '">' + store.xp() + '</b> XP</span><span><b data-count="' + g.done + '">' + g.done + '</b> / ' + g.total + ' mots acquis</span></div></div>',
+      '<div class="card daily' + (done ? ' done' : '') + '">' +
+        '<div class="row"><span class="daily-ico">' + icon(done ? 'check-circle' : 'calendar') + '</span><span class="spacer"><span class="small muted">Session du jour</span><br><strong>' +
+          (done ? 'Objectif du jour atteint, bravo !' : (toReview ? toReview + ' mot' + (toReview > 1 ? 's' : '') + ' à réviser' : 'Aucun mot à réviser') + (fresh ? ' · ' + Math.min(4, fresh) + ' nouveaux' : '')) + '</strong></span></div>' +
+        '<a class="btn btn-gold btn-lg btn-block" href="#/mots/jour/jeu">' + icon('play') + ' ' + (done ? 'Rejouer une session' : 'Commencer la session') + '</a>' +
+      '</div>',
+      '<div class="card"><div class="wbar">' + seg(g.known, 'k') + seg(g.memo, 'm') + seg(g.learn + g.due, 'l') + '</div>' +
+        '<div class="wlegend"><span><i class="k"></i>Je connais ' + g.known + '</span><span><i class="m"></i>Mémorisés ' + g.memo + '</span><span><i class="l"></i>En cours ' + (g.learn + g.due) + '</span><span><i></i>Nouveaux ' + g.new + '</span></div></div>',
+      section('paquets', 'layers', 'Les paquets de mots', 'Touche un paquet pour voir ses mots, coche ceux que tu connais et entraîne-toi sur les autres.'),
+      '<ul class="chapter-list">' + list + '</ul>'
+    ])
+  };
+}
+
+function deckView(id) {
+  const d = getDeck(id);
+  if (!d) return { title: 'Introuvable', html: view(['<div class="card">Paquet introuvable.</div>']) };
+  const s = deckStats(d);
+  return {
+    title: d.title,
+    html: view([
+      '<div class="card chapter-head words-head"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + d.kicker + ' · ' + s.total + ' mots</span><h1>' + esc(d.title) + '</h1>' +
+        '<p class="wh-sub">' + s.done + ' acquis sur ' + s.total + (s.due ? ' · ' + s.due + ' à réviser aujourd’hui' : '') + '</p>' +
+      '</div><div class="head-art' + (d.ch ? '' : ' head-ico') + '">' + (d.ch ? vignette(d.ch, '', d.book) : icon(d.ico)) + '</div></div></div>',
+      '<div class="row">' + (d.ch ? '<a class="btn btn-ghost" href="#/livre/' + d.book + '/chapitre/' + d.ch + '">' + icon('book-open') + ' Voir le chapitre</a>' : '') +
+        '<a class="btn btn-ghost" href="#/mots">' + icon('layers') + ' Tous mes mots</a></div>',
+      section('mots', 'type', 'Les mots', 'Touche une carte pour la retourner. Coche « Je connais » si tu le sais déjà.'),
+      vocabBlock(d)
+    ])
+  };
+}
+
+function gameView(id) {
+  const d = id === 'jour' ? { title: 'Session du jour' } : getDeck(id);
+  return {
+    title: (d ? d.title : 'Mots') + ' · Jeu',
+    html: '<div id="game" class="game-root"></div>',
+    after: function () {
+      mountGame(document.getElementById('game'), id, function () {
+        if (window.history.length > 1) window.history.back(); else location.hash = id === 'jour' ? '#/mots' : '#/mots/' + id;
+      });
+    }
+  };
+}
+
+function refreshWordUI(wid) {
+  const item = document.querySelector('.vitem[data-wid="' + wid + '"]');
+  if (item) {
+    const st = wordState(wid);
+    item.classList.toggle('is-known', st === 'known');
+    const b = item.querySelector('.wstate');
+    b.className = 'wstate s-' + st; b.textContent = STATE_LABEL[st];
+    item.classList.remove('bump'); item.getBoundingClientRect(); item.classList.add('bump');
+  }
+  const deck = getDeck(wid.split(':')[0]);
+  const cta = deck && document.getElementById('learn-' + deck.id);
+  if (cta) cta.innerHTML = learnCta(deck, deckStats(deck));
+}
+// ---------------------------------------------------------------- method & examples
+function methodView() {
+  const types = METHOD.map(function (m) {
+    return '<details class="card"><summary>' + icon(m.ico) + ' ' + m.title + '</summary>' +
+      bi(m.how, m.howAr) +
+      '<div class="model"><strong>Exemple de question :</strong> ' + m.example.q + '<br><strong>Exemple de réponse :</strong> ' + m.example.a + '</div>' +
+      (m.trap ? '<p class="notice" style="margin-top:10px">' + icon('alert') + ' ' + m.trap + '</p>' : '') + '</details>';
+  }).join('');
+
+  const figures = '<div class="card">' + FIGURES.map(function (f) {
+    return '<div class="figure-row"><strong>' + f.nom + '</strong>' + (showAr() ? arInline(f.ar) : '') +
+      '<br><span class="small">' + f.def + '</span><br><span class="small muted">Ex. : ' + f.ex + '</span><br><span class="small"><em>Effet :</em> ' + f.effet + '</span></div>';
+  }).join('') + '</div>';
+
+  return {
+    title: 'Méthode',
+    note: { key: 'methode', label: 'Méthode de l’examen' },
+    html: view([
+      '<div class="card chapter-head" style="background:#23845a;background-image:linear-gradient(135deg,#1d6f6f,#23845a)"><div class="head-flex"><div class="head-text"><span class="kicker">Examen régional</span><h1>Méthode & exemples</h1><p class="ar-title" lang="ar">منهجية الإجابة مع أمثلة</p></div><div class="head-art head-ico">' + icon('compass') + '</div></div></div>',
+      '<div class="card"><table class="fiche"><tbody>' +
+        '<tr><th scope="row">Partie I</th><td><strong>Étude de texte</strong> (10 pts) : une dizaine de questions sur un extrait de l’œuvre.</td></tr>' +
+        '<tr><th scope="row">Partie II</th><td><strong>Production écrite</strong> (10 pts) : un texte argumentatif d’une quinzaine de lignes.</td></tr>' +
+        '<tr><th scope="row">Conseil</th><td>Lis toutes les questions avant de répondre. Réponds toujours par des phrases complètes.</td></tr>' +
+      '</tbody></table></div>',
+      section('types', 'compass', 'Les types de questions', 'Touche une question pour voir la méthode et un exemple.'),
+      '<div>' + types + '</div>',
+      section('figures', 'palette', 'Les figures de style', 'Donne toujours le nom de la figure ET son effet.'),
+      figures
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- one mock exam
+function examView(id) {
+  const e = getExam(id);
+  if (!e) return { title: 'Introuvable', html: view(['<div class="card">Examen introuvable.</div>']) };
+  const b = getBook(e.book);
+  const st = store.examState(e.id);
+  const done = store.examDone(e.id);
+  const reel = e.type === 'reel';
+  const label = examLabel(e);
+  const run = liveRun(e.id);
+  const report = done && st.report ? st.report : null;
+
+  const qs = e.questions.map(function (q, qi) {
+    const mk = report && report.notes[qi];
+    const tid = 'ex-' + e.id + '-' + qi;
+    return '<div class="card eq">' +
+      '<span class="chip chip-blue pts">' + String(q.pts).replace('.', ',') + ' pt' + (q.pts > 1 ? 's' : '') + '</span>' +
+      '<p><strong>' + (qi + 1) + '. ' + q.q + '</strong></p>' +
+      '<textarea id="' + tid + '" data-exam="' + e.id + '" data-qid="' + qi + '" aria-label="Réponse à la question ' + (qi + 1) + '" placeholder="Ta réponse…">' + esc(st.answers[qi] || '') + '</textarea>' +
+      (mk ? '<p class="eq-mark"><b>' + fmtQ(mk.note) + ' / ' + fmtQ(mk.max) + '</b>' + (mk.c ? esc(mk.c) : '') + '</p>' : '') +
+      '<div class="row ex-tools" style="margin-top:10px">' +
+        '<button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="model">' + (done ? 'Masquer le corrigé' : 'Corrigé') + '</button>' +
+      '</div>' +
+      '<div class="model"' + (done ? '' : ' hidden') + '><strong>Corrigé :</strong> ' + q.model + '</div>' +
+      '<div class="fb-slot"></div></div>';
+  }).join('');
+
+  const w = e.writing;
+  const wid = 'ex-' + e.id + '-w';
+
+  const info = reel
+    ? '<div class="card"><table class="fiche"><tbody>' +
+        '<tr><th scope="row">Académie</th><td>' + esc(e.region) + (e.city ? ' <span class="muted">(' + esc(e.city) + ')</span>' : '') + '</td></tr>' +
+        '<tr><th scope="row">Session</th><td>' + esc(e.session) + ' ' + e.year + '</td></tr>' +
+        (e.filiere ? '<tr><th scope="row">Filières</th><td>' + esc(e.filiere) + '</td></tr>' : '') +
+        '<tr><th scope="row">Durée</th><td>2 heures · /20</td></tr>' +
+      '</tbody></table>' +
+      '<p class="small muted" style="margin:10px 0 0">Questions, barème et sujet d’écriture : sujet officiel. Corrigé rédigé par Miftah d’après les éléments de réponse officiels. ' +
+        'Source : <a href="' + e.source.url + '" target="_blank" rel="noopener">' + esc(e.source.label) + '</a></p></div>'
+    : '';
+
+  let result = '';
+  if (report) result = bulletinHtml(e, done, report);
+  else if (done) {
+    const est = estimateExam(e, st.answers);
+    result = '<div class="card ex-result" id="resultat"><div class="ex-result-top">' +
+      '<span class="ex-result-ico">' + icon('trophy') + '</span>' +
+      '<span class="ex-result-txt"><span class="kicker">Examen terminé · ' + formatDate(done.date) + '</span>' +
+      '<strong>' + fmtNote(done.score) + ' / 20</strong><span>note estimée' + (done.best > done.score ? ' · meilleure note : ' + fmtNote(done.best) + ' / 20' : '') + '</span></span></div>' +
+      '<div class="ex-split"><span><b>' + fmtNote(est.etude) + '</b>/10 Étude de texte</span><span><b>' + fmtNote(est.ecrit) + '</b>/10 Production écrite</span></div>' +
+      '<p class="small" style="margin:10px 0 0">Les corrigés sont maintenant affichés sous chaque question : compare-les avec tes réponses. ' +
+        'La note est une estimation automatique (idées clés trouvées et méthode du texte argumentatif) ; utilise « Corriger » pour une correction détaillée.</p>' +
+      '<div class="row" style="margin-top:12px"><button type="button" class="btn btn-soft" data-action="restart-exam" data-exam="' + e.id + '">' + icon('route') + ' Refaire l’examen</button>' +
+        '<a class="btn btn-ghost" href="#/examen">Autres examens</a></div></div>';
+  }
+
+  const finish = '<div class="card ex-finish center">' +
+    '<p style="margin-top:0"><strong>' + (done ? 'Tu as modifié tes réponses ?' : 'Tu as fini ?') + '</strong><br><span class="small muted">' +
+    (done ? 'Termine à nouveau pour recalculer ta note.' : 'Termine l’examen pour obtenir ta note estimée sur 20, voir tous les corrigés et le marquer comme terminé.') + '</span></p>' +
+    '<button type="button" class="btn btn-gold btn-lg" data-action="finish-exam" data-exam="' + e.id + '">' + icon('check-circle') + (run ? ' Rendre ma copie' : ' Terminer et obtenir mon bulletin') + '</button>' +
+    '<p class="small muted" style="margin:10px 0 0">' + icon('sparkles') + ' L’IA corrige toute ta copie : chaque question et ta production écrite.</p></div>';
+
+  return {
+    title: e.title,
+    note: { key: 'exam:' + e.id, label: label + ' : ' + e.title },
+    html: view([
+      '<div class="card chapter-head" style="background:' + (reel ? '#7a2e2e;background-image:linear-gradient(135deg,#5c1f2a,#b4412f)' : b.color) + '"><div class="head-flex"><div class="head-text">' +
+        '<span class="kicker">' + esc(label) + '</span>' +
+        '<h1>' + e.title + '</h1>' +
+        '<p style="color:rgba(255,255,255,.85);margin:0">' + esc(b.title) + ' · Étude de texte (10 pts) + Production écrite (10 pts)</p>' +
+        (done ? '<span class="ex-badge done on-dark">' + icon('check') + 'Terminé<b>' + fmtNote(done.best || done.score) + '/20</b></span>' : '') +
+      '</div><div class="head-art">' + vignette(e.extrait.chapter, '', e.book) + '</div></div></div>',
+      result,
+      info,
+      run ? '<div class="ex-live-bar"><span class="elb-dot"></span><span class="elb-t"><small>Examen en cours · conditions réelles</small><b id="live-clock">' + fmt(liveLeft(run)) + '</b></span>' +
+          '<button type="button" class="btn btn-gold" data-action="finish-exam" data-exam="' + e.id + '">Rendre ma copie</button>' +
+          '<button type="button" class="icon-btn elb-x" data-action="exam-live-stop" aria-label="Arrêter le mode examen" title="Arrêter">' + icon('close') + '</button></div>'
+        : (!done ? '<div class="card ex-live-card"><span class="elc-ico">' + icon('timer') + '</span><span class="elc-txt"><b>Passe-le en conditions réelles</b>' +
+          '<small>2 heures chrono, sans corrigé ni aide, comme le jour J. À la fin, l’IA corrige toute ta copie et te donne un bulletin sur 20.</small></span>' +
+          '<button type="button" class="btn btn-gold" data-action="exam-live-start" data-exam="' + e.id + '">' + icon('play') + ' Commencer</button></div>' : ''),
+      section('texte', 'note', 'Le texte', 'Ouvre ton livre à ce passage.'),
+      '<div class="card"><p><span class="chip chip-gold">Chapitre ' + e.extrait.chapter + '</span> <a class="small" href="#/livre/' + b.id + '/chapitre/' + e.extrait.chapter + '">Revoir le chapitre ›</a></p>' +
+        '<p>' + e.extrait.desc + '</p>' +
+        (e.extrait.texte ? '<blockquote class="ex-texte" lang="fr">' + e.extrait.texte.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+          '<footer>' + esc(b.author) + ', ' + esc(b.title) + ', chapitre ' + e.extrait.chapter + ' (' + b.year + ').</footer></blockquote>'
+        : '<p class="notice">' + icon('book') + ' L’extrait n’est pas reproduit ici car le roman est protégé par le droit d’auteur. Lis-le dans ton livre, puis réponds aux questions.</p>') + '</div>',
+      section('etude', 'search', 'I. Étude de texte', '10 points'),
+      '<div>' + qs + '</div>',
+      section('ecrit', 'pen', 'II. Production écrite', '10 points'),
+      '<div class="card eq"><p><strong>' + w.sujet + '</strong></p>' +
+        (showAr() && w.ar ? '<div class="ar" dir="rtl" lang="ar">' + w.ar + '</div>' : '') +
+        (w.grille ? '<p class="small muted">' + icon('check') + ' Barème : ' + w.grille + '</p>' : '') +
+        photoBanner(wid) +
+        '<textarea id="' + wid + '" style="min-height:220px" data-exam="' + e.id + '" data-qid="w" aria-label="Production écrite" placeholder="Introduction…\n\nDéveloppement…\n\nConclusion…">' + esc(st.answers.w || '') + '</textarea>' +
+        '<div class="row" style="margin-top:10px">' + photoMoreButton(wid) + '</div>' +
+        '<div class="row ex-tools" style="margin-top:10px">' +
+          '<button type="button" class="btn" data-action="essay-exam" data-exam="' + e.id + '" data-target="' + wid + '">' + icon('sparkles') + ' Corriger mon texte</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="model">' + (done ? 'Masquer le plan et le texte modèles' : 'Plan et texte modèles') + '</button>' +
+        '</div>' +
+        '<div class="model"' + (done ? '' : ' hidden') + '><strong>Plan :</strong><ol>' + w.plan.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol>' +
+          '<strong>Texte modèle :</strong>' + w.model.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' +
+        '<div class="fb-slot"></div></div>',
+      finish
+    ]),
+    after: function () {
+      timerReset();
+      document.body.classList.toggle('exam-live', !!run);
+      if (run) startLiveTick(e.id);
+      if (scrollToResult) {
+        scrollToResult = false;
+        const r = document.getElementById('resultat');
+        if (r) r.scrollIntoView();
+      }
+    }
+  };
+}
+
+let scrollToResult = false;
+
+// what the AI teacher knows about a chapter: summary, then the scenes of the detailed retelling
+function strip(s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
+function chapterCtx(b, n) {
+  const c = b.chapters[n - 1];
+  const scenes = (b.id === 'boite' && DETAILS[n]) || [];
+  const orig = b.fullText && DJ_TEXT && DJ_TEXT[n] ? ' Texte original du chapitre : ' + DJ_TEXT[n].map(function (p) { return p.fr || p.h; }).join(' ') : '';
+  const ctx = strip(c.resume.join(' ')) + orig + (scenes.length ? ' Scènes : ' + scenes.map(function (s, i) { return (i + 1) + '. ' + strip(s.t) + ' : ' + strip(s.fr) + ' (' + strip(s.what) + ')'; }).join(' ') : '');
+  return { book: b.title, chapter: n, chapterTitle: c.title, context: ctx.slice(0, 8800) };
+}
+
+// ---------------------------------------------------------------- exam in real conditions
+let liveTimer = null;
+function liveRun(id) { const r = store.examRun(); return r && r.id === id ? r : null; }
+function liveLeft(run) { return Math.max(0, Math.round((run.end - Date.now()) / 1000)); }
+function startLiveTick(id) {
+  clearInterval(liveTimer);
+  const tick = function () {
+    const run = liveRun(id), el = document.getElementById('live-clock');
+    if (!run || !el) { clearInterval(liveTimer); liveTimer = null; return; }
+    const left = liveLeft(run);
+    el.textContent = fmt(left);
+    el.parentNode.parentNode.classList.toggle('late', left < 600);
+    if (!left) { clearInterval(liveTimer); liveTimer = null; toast('Temps écoulé : ta copie est ramassée.'); finishExam(id, true); }
+  };
+  tick();
+  liveTimer = setInterval(tick, 1000);
+}
+window.addEventListener('hashchange', function () { clearInterval(liveTimer); liveTimer = null; });
+
+function liveExamBanner() {
+  const run = store.examRun();
+  if (!run) return '';
+  const e = getExam(run.id);
+  if (!e) return '';
+  const left = liveLeft(run);
+  return '<a class="card ex-live-home" href="#/examen/' + e.id + '"><span class="elb-dot"></span><span class="elh-t"><small>Examen en cours</small><b>' + esc(examLabel(e)) + '</b></span>' +
+    '<span class="elh-left">' + (left ? fmt(left) : 'Temps écoulé') + '</span>' + icon('arrow') + '</a>';
+}
+
+function fmtQ(n) { return String(Math.round(n * 4) / 4).replace('.', ','); }
+function mention(n) { return n >= 16 ? 'Très bien' : n >= 14 ? 'Bien' : n >= 12 ? 'Assez bien' : n >= 10 ? 'Passable' : 'À retravailler'; }
+
+function bulletinHtml(e, done, rep) {
+  const b = getBook(e.book);
+  const C = 2 * Math.PI * 52, s = rep.total;
+  const ring = '<svg class="wr-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/>' +
+    '<circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + (C * s / 20).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/></svg>';
+  const tone = s >= 14 ? 'good' : s >= 10 ? 'mid' : 'low';
+  const bar = function (name, v, src) {
+    return '<div class="wr-axis"><div class="wr-axis-h"><b>' + name + '</b><span><b>' + fmtQ(v) + '</b> / 10</span></div>' +
+      '<div class="wr-axis-m"><span style="transform:scaleX(' + Math.min(1, v / 10).toFixed(3) + ')"></span></div>' +
+      '<small class="eb-src">' + (src === 'ai' ? icon('sparkles') + ' corrigé par l’IA' : src === 'none' ? 'pas de réponse' : icon('offline') + ' note estimée hors ligne') + '</small></div>';
+  };
+  const qs = (rep.notes || []).map(function (n, i) {
+    const q = e.questions[i];
+    return '<li><span class="eb-n eb-' + (n.note >= n.max * 0.75 ? 'good' : n.note >= n.max * 0.4 ? 'mid' : 'low') + '">' + fmtQ(n.note) + '<small>/' + fmtQ(n.max) + '</small></span>' +
+      '<span class="eb-q"><b>Question ' + (i + 1) + '</b>' + (n.c ? esc(n.c) : (q ? '<span class="muted">' + strip(q.q).slice(0, 90) + '…</span>' : '')) + '</span></li>';
+  }).join('');
+  const list = function (title, items, cls) {
+    return items && items.length ? '<div class="eb-list ' + cls + '"><b>' + title + '</b><ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '';
+  };
+  const used = rep.used ? Math.round(rep.used / 60) : 0;
+  return '<div class="card ex-bulletin" id="resultat">' +
+    '<div class="eb-top"><div class="wr-ring-box eb-ring wr-' + tone + '">' + ring + '<span class="wr-ring-n"><b>' + fmtQ(s) + '</b>/20</span></div>' +
+      '<div class="eb-head"><span class="kicker">Bulletin · ' + formatDate(rep.d) + (rep.live ? ' · conditions réelles' + (used ? ', ' + used + ' min' : '') : '') + '</span>' +
+        '<strong>' + mention(s) + '</strong>' + (rep.resume ? '<p>' + esc(rep.resume) + '</p>' : '') +
+        (done.best > s ? '<span class="small muted">Meilleure note : ' + fmtNote(done.best) + ' / 20</span>' : '') + '</div></div>' +
+    '<div class="wr-axes">' + bar('Étude de texte', rep.etude, rep.srcEt) + bar('Production écrite', rep.ecrit, rep.srcEc) + '</div>' +
+    (qs ? '<h3 class="wr-h3">Étude de texte, question par question</h3><ol class="eb-qs">' + qs + '</ol>' : '') +
+    (rep.essay ? '<h3 class="wr-h3">Production écrite</h3><p class="eb-essay"><span class="chip">Discours ' + fmtQ(rep.essay.discours) + ' / 5</span> <span class="chip">Langue ' + fmtQ(rep.essay.langue) + ' / 5</span></p>' +
+      (rep.essay.resume ? '<p class="small">' + esc(rep.essay.resume) + '</p>' : '') : '') +
+    '<div class="eb-lists">' + list('Tes points forts', rep.forts, 'ok') + list('À travailler', rep.travail, 'todo') + '</div>' +
+    (rep.ar && showAr() ? '<div class="ar" dir="rtl" lang="ar">' + esc(rep.ar) + '</div>' : '') +
+    '<p class="small muted">Les corrigés sont maintenant affichés sous chaque question : compare-les avec tes réponses.</p>' +
+    '<div class="row eb-actions">' +
+      shareButton({ kind: 'Examen ' + (e.type === 'reel' ? 'régional' : 'blanc'), title: examLabel(e), score: s, max: 20, sub: mention(s) + ' · ' + b.title, color: e.type === 'reel' ? '#b4412f' : b.color }) +
+      '<a class="btn btn-soft" href="#/livre/' + b.id + '/chapitre/' + e.extrait.chapter + '">' + icon('book') + ' Revoir le chapitre ' + e.extrait.chapter + '</a>' +
+      (rep.nErr ? '<a class="btn btn-soft" href="#/fautes">' + icon('type') + ' Mes fautes (' + rep.nErr + ')</a>' : '') +
+      '<button type="button" class="btn btn-ghost" data-action="restart-exam" data-exam="' + e.id + '">' + icon('route') + ' Refaire</button></div></div>';
+}
+
+// marks the whole copy: the AI grades the text questions in one request and the essay in another
+async function finishExam(id, timeUp) {
+  const e = getExam(id);
+  const boxes = app.querySelectorAll('textarea[data-exam="' + id + '"]');
+  for (let i = 0; i < boxes.length; i++) store.setExamAnswer(id, boxes[i].getAttribute('data-qid'), boxes[i].value);
+  const answers = store.examState(id).answers;
+  const est = estimateExam(e, answers);
+  const run = liveRun(id);
+  if (!est.answered && !est.essay) {
+    if (timeUp) { store.setExamRun(null); render(); toast('Temps écoulé, et aucune réponse écrite.'); return; }
+    toast('Réponds d’abord à au moins une question.'); return;
+  }
+  const missing = e.questions.length - est.answered;
+  if (!timeUp && (missing > 0 || !est.essay) && !window.confirm('Il te reste ' + (missing > 0 ? missing + ' question(s) sans réponse' : '') +
+      (missing > 0 && !est.essay ? ' et ' : '') + (!est.essay ? 'la production écrite' : '') + '. Rendre ta copie quand même ?')) return;
+  if (run) { clearInterval(liveTimer); liveTimer = null; }
+  const card = app.querySelector('.ex-finish');
+  if (card) card.innerHTML = '<div class="ex-grading"><span class="spinner dark" aria-hidden="true"></span><b>Correction de ta copie…</b>' +
+    '<ul><li id="g-et">' + icon('search') + ' Étude de texte</li><li id="g-ec">' + icon('pen') + ' Production écrite</li></ul><small class="muted">Environ 10 secondes.</small></div>';
+  const tick = function (idEl) { return function (r) { const li = document.getElementById(idEl); if (li) li.classList.add('ok'); return r; }; };
+  const b = getBook(e.book), ch = b.chapters[e.extrait.chapter - 1];
+  const pEt = est.answered ? askAI({ task: 'exam', book: b.title, chapter: e.extrait.chapter, chapterTitle: ch.title,
+    context: strip(e.extrait.desc + ' ' + ch.resume.join(' ')).slice(0, 8800), arabic: showAr(),
+    items: e.questions.map(function (q, i) { return { q: strip(q.q), pts: q.pts, model: strip(q.model), answer: String(answers[i] || '') }; }) }).then(tick('g-et')) : Promise.resolve(null).then(tick('g-et'));
+  const pEc = est.essay ? askAI({ task: 'essay', sujet: strip(e.writing.sujet), answer: answers.w, arabic: showAr() }).then(tick('g-ec')) : Promise.resolve(null).then(tick('g-ec'));
+  const res = await Promise.all([pEt, pEc]);
+  const rEt = res[0], rEc = res[1];
+
+  const report = { d: store.today(), live: !!run, used: run ? Math.round((Math.min(Date.now(), run.end) - run.start) / 1000) : 0, notes: [] };
+  // text questions: AI mark when there is one, else the offline estimate of that question
+  const aiNotes = rEt && rEt.ok && rEt.result.notes ? rEt.result.notes : null;
+  let etude = 0;
+  e.questions.forEach(function (q, i) {
+    const a = String(answers[i] || '').trim();
+    let n = null;
+    if (aiNotes) for (let k = 0; k < aiNotes.length; k++) if (aiNotes[k].i === i) n = aiNotes[k];
+    const note = !a ? 0 : n ? n.note : Math.round(q.pts * checkAnswer(a, q.keys).score / 10 * 4) / 4;
+    etude += note;
+    report.notes.push({ note: note, max: q.pts, c: !a ? 'Pas de réponse.' : n ? n.commentaire : '' });
+  });
+  report.etude = Math.round(etude * 4) / 4;
+  report.srcEt = !est.answered ? 'none' : aiNotes ? 'ai' : 'local';
+  if (aiNotes) { report.resume = rEt.result.resume || ''; report.forts = rEt.result.pointsForts || []; report.travail = rEt.result.aTravailler || []; report.ar = rEt.result.explicationAr || ''; }
+  else if (rEt) report.reasonEt = rEt.reason;
+  if (rEc && rEc.ok && typeof rEc.result.score === 'number') {
+    report.ecrit = rEc.result.score; report.srcEc = 'ai';
+    report.essay = { discours: rEc.result.discours || 0, langue: rEc.result.langue || 0, resume: rEc.result.resume || '' };
+    if (rEc.result.erreurs && rEc.result.erreurs.length) { store.addMistakes(rEc.result.erreurs); report.nErr = rEc.result.erreurs.length; }
+  } else { report.ecrit = est.ecrit; report.srcEc = est.essay ? 'local' : 'none'; if (rEc) report.reasonEc = rEc.reason; }
+  report.total = Math.round((report.etude + report.ecrit) * 4) / 4;
+  store.setExamDone(id, report.total);
+  store.setExamReport(id, report);
+  if (run) store.setExamRun(null);
+  scrollToResult = true;
+  render();
+  toast('Copie corrigée : ' + fmtQ(report.total) + ' / 20');
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+// ---------------------------------------------------------------- notes page
+function noteLabel(k) {
+  let m;
+  if (k === 'general') return ['Notes générales', '#/notes', 'folder'];
+  if (/^(essay|plan):/.test(k)) return null; // drafts live in Production écrite
+  if ((m = k.match(/^([\w-]+):(\d+)$/))) { const b = getBook(m[1]); return [(b ? b.title : m[1]) + ' · Ch. ' + m[2], '#/livre/' + m[1] + '/chapitre/' + m[2], 'book-open']; }
+  if ((m = k.match(/^cours:([\w-]+)$/))) { const l = getLesson(m[1]); return ['Cours : ' + (l ? l.title : m[1]), '#/cours/' + m[1], 'cap']; }
+  if ((m = k.match(/^exam:([\w-]+)$/))) { const e = getExam(m[1]); return [(e ? examLabel(e) : m[1]), '#/examen/' + m[1], 'exam']; }
+  if ((m = k.match(/^book:([\w-]+)$/))) { const b2 = getBook(m[1]); return [(b2 ? b2.title : m[1]), '#/livre/' + m[1], 'library']; }
+  if (k === 'methode') return ['Méthode', '#/examen/methode', 'compass'];
+  if (k === 'ecrit') return ['Production écrite', '#/ecrit', 'pen'];
+  if (k === 'banque') return ['Banque de questions', '#/examen/banque', 'layers'];
+  if (k === 'revision') return ['Révision finale', '#/revision', 'calendar'];
+  return null;
+}
+
+function notesView() {
+  const all = store.allNotes();
+  const items = Object.keys(all).filter(function (k) { return k !== 'general'; }).map(function (k) {
+    const lab = noteLabel(k);
+    if (!lab) return '';
+    return '<a class="card" href="' + lab[1] + '" style="display:block;text-decoration:none;color:inherit">' +
+      '<span class="chip chip-blue">' + icon(lab[2]) + ' ' + esc(lab[0]) + '</span>' +
+      '<p class="note-preview">' + esc(all[k].length > 240 ? all[k].slice(0, 240) + '…' : all[k]) + '</p></a>';
+  }).join('');
+
+  return {
+    title: 'Mes notes',
+    html: view([
+      '<div class="card chapter-head" style="background:#b8860b;background-image:linear-gradient(135deg,#8a5a00,#d9643a)"><div class="head-flex"><div class="head-text"><span class="kicker">Ton carnet</span><h1>Mes notes</h1><p class="ar-title" lang="ar">ملاحظاتي</p>' +
+        '<p style="color:rgba(255,255,255,.9);margin:8px 0 0">Sur n’importe quelle page, touche « Mes notes » en haut : ton carnet s’ouvre ' + (DESKTOP.matches ? 'sur le côté' : 'en bas de l’écran') + ', à côté de ce que tu lis.</p></div>' +
+        '<div class="head-art head-ico">' + icon('pen') + '</div></div></div>',
+      '<div class="card"><label class="small muted" for="note-general">Notes générales (révisions, citations, idées…)</label>' +
+        '<textarea id="note-general" data-note="general" style="min-height:180px" placeholder="Écris ici ce que tu veux retenir…">' + esc(store.note('general')) + '</textarea>' +
+        '<span class="saved" aria-live="polite">✓ Enregistré</span></div>',
+      section('par-page', 'book-open', 'Notes par page'),
+      items ? '<div>' + items + '</div>' : '<div class="card muted">Tu n’as pas encore pris de notes sur les chapitres ou les cours. Ouvre un chapitre et touche « Mes notes » en haut de l’écran.</div>'
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- settings
+function seg(key, options) {
+  const cur = store.settings()[key];
+  return '<div class="seg" role="group">' + options.map(function (o) {
+    const on = String(cur) === String(o[0]);
+    return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-action="set" data-key="' + key + '" data-value="' + o[0] + '">' + o[1] + '</button>';
+  }).join('') + '</div>';
+}
+
+function settingsView() {
+  return {
+    title: 'Réglages',
+    html: view([
+      '<div class="card chapter-head"><span class="kicker">Personnaliser</span><h1>Réglages</h1><p class="ar-title" lang="ar">الإعدادات</p></div>',
+      '<div class="card">' +
+        '<div class="setting"><span class="label">Traduction et explications en arabe <span class="ar-inline" lang="ar">الترجمة بالعربية</span></span>' + seg('translation', [[true, 'Oui'], [false, 'Non']]) + '</div>' +
+        '<div class="setting"><span class="label">Apparence</span>' + seg('theme', [['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Automatique']]) +
+          '<p class="small muted" style="margin-top:6px">« Automatique » suit le réglage de ton téléphone ou de ton ordinateur.</p></div>' +
+        '<div class="setting"><span class="label">Taille du texte</span>' + seg('size', [['s', 'A−'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']]) + '</div>' +
+        '<div class="setting"><span class="label">Animations</span>' + seg('anim', [[true, 'Activées'], [false, 'Désactivées']]) +
+          '<p class="small muted" style="margin-top:6px">Désactive-les si ton téléphone est lent.</p></div>' +
+        '<div class="setting"><span class="label">Sons des jeux de mots</span>' + seg('sound', [[true, 'Activés'], [false, 'Désactivés']]) + '</div>' +
+        '<div class="setting"><label class="label" for="set-exam-date">Date de mon examen régional</label>' +
+          '<input type="date" id="set-exam-date" class="input set-date" value="' + examDate() + '">' +
+          '<p class="small muted" style="margin-top:6px">' + (store.settings().examDate ? 'Date choisie : ' : 'Date prévue par le ministère (à vérifier avec ton lycée) : ') + prettyDate(examDate()) + '. Elle sert au compte à rebours de l’accueil.</p></div>' +
+      '</div>',
+      '<div id="install-slot">' + installCard(true) + '</div>',
+      '<div class="card"><h3>Mes données</h3><p class="small muted">Ta progression, tes notes et tes réponses sont enregistrées uniquement sur cet appareil.</p>' +
+        '<button type="button" class="btn btn-ghost" data-action="reset">Effacer ma progression et mes notes</button></div>',
+      '<div class="card small muted">Les résumés, récits détaillés et cours sont rédigés pour Miftah. Vérifie toujours les détails avec ton livre et ton professeur.</div>'
+    ])
+  };
+}
+
+// ---------------------------------------------------------------- feedback rendering
+function feedbackHtml(r) {
+  const pts = (r.points || []).map(function (p) {
+    const t = p.type === 'ok' || p.type === 'warn' || p.type === 'err' ? p.type : 'warn';
+    return '<li class="' + t + '">' + esc(p.text) + '</li>';
+  }).join('');
+  const score = (typeof r.score === 'number' && r.scoreMax)
+    ? '<span class="fb-score">' + r.score + ' / ' + r.scoreMax + '</span> <span class="small muted">' + esc(r.unit || '') + '</span>' : '';
+  const corr = r.correction ? '<div class="model"><strong>Proposition corrigée :</strong> ' + esc(r.correction) + '</div>' : '';
+  const ar = r.explicationAr && showAr() ? '<div class="ar" dir="rtl" lang="ar">' + esc(r.explicationAr) + '</div>' : '';
+  const src = r.source === 'ai'
+    ? icon('sparkles') + ' Correction par l’assistant IA.'
+    : icon('offline') + ' Correction automatique hors ligne (' + reasonText(r.reason) + '). Compare aussi avec la réponse modèle.';
+  return '<div class="feedback"><h4>Correction ' + score + '</h4><p>' + esc(r.resume || '') + '</p><ul class="fb-list">' + pts + '</ul>' + corr + ar +
+    '<p class="fb-source">' + src + '</p></div>';
+}
+
+function busy(btn, on) {
+  if (on) {
+    btn.setAttribute('data-label', btn.innerHTML);
+    btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Correction…';
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = btn.getAttribute('data-label');
+    btn.disabled = false;
+  }
+}
+
+function slotFor(btn) {
+  const card = btn.closest('.card');
+  return card ? card.querySelector('.fb-slot') : null;
+}
+
+function confetti(box) {
+  if (!store.settings().anim) return;
+  const colors = ['#e9a23b', '#d9643a', '#1d4e89', '#23845a', '#5b3f8c'];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.style.left = (10 + Math.random() * 80) + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+    s.style.animationDelay = (Math.random() * .3) + 's';
+    box.appendChild(s);
+  }
+}
+
+// ---------------------------------------------------------------- timer (mock exam)
+let timerId = null;
+let remaining = 7200;
+function fmt(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h + ':' + (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function timerReset() {
+  clearInterval(timerId); timerId = null; remaining = 7200;
+  const el = document.getElementById('timer'); if (el) el.textContent = fmt(remaining);
+}
+window.addEventListener('hashchange', function () { clearInterval(timerId); timerId = null; });
+
+// ---------------------------------------------------------------- events
+let noteTimers = {};
+app.addEventListener('input', function (ev) {
+  const t = ev.target;
+  if (t.hasAttribute('data-note')) {
+    const k = t.getAttribute('data-note');
+    clearTimeout(noteTimers[k]);
+    noteTimers[k] = setTimeout(function () {
+      store.setNote(k, t.value);
+      if (k === activeNoteKey) npText.value = t.value;
+      const s = t.parentNode.querySelector('.saved');
+      if (s) { s.classList.add('show'); setTimeout(function () { s.classList.remove('show'); }, 1200); }
+    }, 400);
+  } else if (t.hasAttribute('data-bank')) {
+    const bk = t.getAttribute('data-bank');
+    clearTimeout(noteTimers['bank' + bk]);
+    noteTimers['bank' + bk] = setTimeout(function () { store.setExamAnswer('banque', bk, t.value); }, 400);
+  } else if (t.hasAttribute('data-exam')) {
+    const id = t.getAttribute('data-exam'), q = t.getAttribute('data-qid');
+    clearTimeout(noteTimers[id + q]);
+    noteTimers[id + q] = setTimeout(function () { store.setExamAnswer(id, q, t.value); }, 400);
+  }
+});
+
+app.addEventListener('change', function (ev) {
+  const t = ev.target;
+  if (t.hasAttribute && t.hasAttribute('data-word')) {
+    const wid = t.getAttribute('data-word');
+    store.setKnown(wid, t.checked);
+    refreshWordUI(wid);
+    toast(t.checked ? 'Mot marqué comme connu' : 'Le mot revient dans tes mots à apprendre');
+    announceBadges();
+    return;
+  }
+  if (t.id === 'set-exam-date') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { store.setSetting('examDate', t.value); toast('Date enregistrée : ' + prettyDate(t.value)); render(); }
+    else if (!t.value) { store.setSetting('examDate', ''); toast('Date prévue rétablie : ' + prettyDate(examDate())); render(); }
+    return;
+  }
+  if (t.getAttribute && t.getAttribute('data-action') === 'exam-region') {
+    examFilter.region = t.value;
+    applyExamFilter();
+  }
+});
+
+app.addEventListener('keydown', function (ev) {
+  if (ev.target.id === 'ct-text' && ev.key === 'Enter' && !ev.shiftKey) {
+    ev.preventDefault();
+    const send = app.querySelector('[data-action="chat-send"]');
+    if (send) send.click();
+    return;
+  }
+  const rp = ev.target.closest && ev.target.closest('[data-action="rd-from"]');
+  if (rp && reader && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); reader.playFrom(parseInt(rp.getAttribute('data-i'), 10)); return; }
+  const f = ev.target.closest && ev.target.closest('[data-action="floor"]');
+  if (f && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); selectFloor(f); }
+});
+
+function selectFloor(el) {
+  const floors = app.querySelectorAll('.house .floor');
+  for (let i = 0; i < floors.length; i++) floors[i].classList.remove('on');
+  el.classList.add('on');
+  const info = document.getElementById('house-info');
+  if (info) {
+    info.innerHTML = houseInfo(el.getAttribute('data-f'));
+    info.classList.remove('flash'); void info.offsetWidth; info.classList.add('flash');
+  }
+}
+
+app.addEventListener('click', async function (ev) {
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.getAttribute('data-action');
+  if (handleWritingAction(action, el)) return;
+
+  if (handleProfileAction(action, el, render)) return;
+
+  if (action === 'jump') {
+    ev.preventDefault();
+    const target = document.getElementById(el.getAttribute('href').slice(1));
+    if (target) target.scrollIntoView({ behavior: store.settings().anim ? 'smooth' : 'auto', block: 'start' });
+  }
+
+  else if (action === 'floor') { selectFloor(el); }
+  else if (action === 'ch-step') { showStep(parseInt(el.getAttribute('data-step'), 10), true); }
+  else if (action === 'ch-finish') {
+    const fb = getBook(el.getAttribute('data-book')), fn = parseInt(el.getAttribute('data-ch'), 10);
+    store.setRead(fb.id, fn, true);
+    saveStep(fb.id + ':' + fn, 4);
+    const box = document.getElementById('ch-finish');
+    if (box) {
+      box.outerHTML = finishCard(fb, fn, true);
+      const won = document.getElementById('ch-finish');
+      confetti(won);
+      updateNav();
+    }
+    const btns = app.querySelectorAll('#ch-steps .st');
+    for (let j = 0; j < btns.length; j++) btns[j].classList.add('done');
+    toast('Chapitre ' + fn + ' terminé, bravo !');
+    announceBadges();
+  }
+  else if (action === 'home-book') {
+    store.setSetting('book', el.getAttribute('data-book'));
+    const y = window.pageYOffset;
+    render();
+    window.scrollTo(0, y);
+  }
+
+  else if (action === 'jr-scroll') {
+    const tr = document.getElementById('jr-track');
+    if (tr) {
+      const d = parseInt(el.getAttribute('data-dir'), 10) * tr.clientWidth * 0.8;
+      if (tr.scrollBy && motionOK()) tr.scrollBy({ left: d, behavior: 'smooth' }); else tr.scrollLeft += d;
+    }
+  }
+  else if (action === 'rd-play' && reader) { reader.toggle(); }
+  else if (action === 'rd-next' && reader) { reader.next(); }
+  else if (action === 'rd-prev' && reader) { reader.prev(); }
+  else if (action === 'rd-from' && reader) {
+    const sEl = ev.target.closest && ev.target.closest('.rd-s');
+    reader.playFrom(parseInt(el.getAttribute('data-i'), 10), sEl ? parseInt(sEl.getAttribute('data-s'), 10) : 0);
+  }
+  else if (action === 'rd-seg' && reader) { reader.playFrom(parseInt(el.getAttribute('data-i'), 10), 0); }
+  else if (action === 'rd-rate' && reader) {
+    const rates = [0.8, 0.95, 1.1, 1.25];
+    let k = rates.indexOf(reader.state.rate);
+    const r = rates[(k + 1) % rates.length];
+    reader.setRate(r);
+    el.textContent = rateLabel(r);
+    toast('Vitesse ' + rateLabel(r));
+  }
+  else if (action === 'rd-voice' && reader) {
+    const sheet = document.getElementById('pl-sheet');
+    const open = sheet.hidden;
+    if (open) voiceSheet();
+    sheet.hidden = !open;
+    document.getElementById('pl-voice').setAttribute('aria-expanded', String(open));
+  }
+  else if (action === 'rd-test') {
+    const v = voicesFor(reader ? reader.state.lang : 'fr').filter(function (x) { return x.name === el.getAttribute('data-name'); })[0];
+    voicePreview(v, reader && reader.state.lang === 'ar' ? 'مرحبا، أنا الصوت الذي سيقرأ لك الفصل.' : 'Bonjour ! Je suis la voix qui va te lire le chapitre.');
+  }
+  else if (action === 'rd-pick' && reader && el.getAttribute('data-name') === '__rec') {
+    store.setSetting('recorded', true);
+    voiceSheet();
+    reader.restart();
+  }
+  else if (action === 'rd-pick' && reader) {
+    const name = el.getAttribute('data-name');
+    store.setSetting('recorded', false);
+    store.setSetting(reader.state.lang === 'ar' ? 'voiceAr' : 'voice', name);
+    voiceSheet();
+    const pos = document.getElementById('pl-pos');
+    if (pos) pos.textContent = pos.textContent.replace(/ · .*$/, ' · ' + voiceLabel(pickVoice(reader.state.lang)));
+    if (reader.state.playing) reader.restart();
+    else voicePreview(pickVoice(reader.state.lang), reader.state.lang === 'ar' ? 'مرحبا.' : 'Bonjour !');
+  }
+  else if (action === 'rd-lang' && reader) {
+    const l = reader.state.lang === 'fr' ? 'ar' : 'fr';
+    if (hasVoice(l) === false) toast(l === 'ar' ? 'Aucune voix arabe sur cet appareil : installe-la dans les réglages de synthèse vocale.' : 'Aucune voix française sur cet appareil.');
+    reader.setLang(l);
+    el.textContent = l === 'ar' ? 'ع' : 'FR';
+    toast(l === 'ar' ? 'Voix arabe' : 'Voix française');
+  }
+
+  else if (action === 'open-notes') { openNotes(true); }
+
+  else if (action === 'flip') {
+    const open = !el.classList.contains('open');
+    el.classList.toggle('open', open);
+    el.setAttribute('aria-expanded', String(open));
+    if (el.classList.contains('flip3d')) {
+      el.querySelector('.vc-back').setAttribute('aria-hidden', String(!open));
+      el.querySelector('.vc-front').setAttribute('aria-hidden', String(open));
+      if (open) speak(el.querySelector('.vc-front .w').textContent);
+    } else {
+      const parts = el.querySelectorAll('.d, .a');
+      for (let i = 0; i < parts.length; i++) parts[i].hidden = !open;
+    }
+  }
+
+  else if (action === 'say') {
+    speak(el.getAttribute('data-text'));
+    el.classList.remove('bump'); el.getBoundingClientRect(); el.classList.add('bump');
+  }
+
+  else if (action === 'answer') {
+    const box = document.getElementById('quiz-box');
+    let quiz, saveScore;
+    if (box.getAttribute('data-scope') === 'lesson') {
+      quiz = getLesson(box.getAttribute('data-lesson')).quiz;
+      saveScore = function () {};
+    } else {
+      const m = location.hash.match(/^#\/livre\/([\w-]+)\/chapitre\/(\d+)/);
+      if (!m) return;
+      const b = getBook(m[1]), n = parseInt(m[2], 10);
+      quiz = b.chapters[n - 1].quiz;
+      saveScore = function (s, t) { store.setQuizResult(b.id, n, s, t); };
+    }
+    const qi = parseInt(el.getAttribute('data-q'), 10), oi = parseInt(el.getAttribute('data-o'), 10);
+    if (quizState[qi] !== undefined) return;
+    const q = quiz[qi];
+    const ok = oi === q.a;
+    quizState[qi] = ok;
+    const qbox = el.parentNode;
+    const opts = qbox.querySelectorAll('.opt');
+    for (let i = 0; i < opts.length; i++) {
+      opts[i].disabled = true;
+      if (i === q.a) opts[i].classList.add('correct');
+    }
+    if (!ok) el.classList.add('wrong');
+    const why = qbox.querySelector('.why');
+    why.innerHTML = (ok ? '<strong>Bravo !</strong> ' : '<strong>Pas tout à fait.</strong> ') + q.why;
+    why.hidden = false;
+    if (Object.keys(quizState).length === quiz.length) {
+      const score = Object.keys(quizState).filter(function (k) { return quizState[k]; }).length;
+      saveScore(score, quiz.length);
+      const perfect = score === quiz.length;
+      const msg = perfect ? 'Parfait !' : score >= quiz.length / 2 ? 'Bien joué ! Relis les explications.' : 'Relis le cours et réessaie.';
+      const slot = box.querySelector('.quiz-score');
+      const chapterQuiz = box.getAttribute('data-scope') === 'chapter';
+      slot.innerHTML = '<div class="score-box"><strong>' + score + ' / ' + quiz.length + '</strong>' + msg +
+        '<div class="row" style="margin-top:10px;justify-content:center"><button type="button" class="btn btn-soft" data-action="retry">Recommencer</button>' +
+        (chapterQuiz ? '<button type="button" class="btn btn-gold" data-action="ch-step" data-step="4">Étape suivante : Examen ' + icon('arrow') + '</button>' : '') + '</div></div>';
+      if (chapterQuiz) { const sb = app.querySelector('#ch-steps .st[data-step="3"]'); if (sb) sb.classList.add('done'); }
+      if (perfect) confetti(slot.firstChild);
+    }
+  }
+
+  else if (action === 'retry') {
+    quizState = {};
+    const box = document.getElementById('quiz-box');
+    const opts = box.querySelectorAll('.opt');
+    for (let i = 0; i < opts.length; i++) { opts[i].disabled = false; opts[i].classList.remove('correct', 'wrong'); }
+    const whys = box.querySelectorAll('.why');
+    for (let j = 0; j < whys.length; j++) whys[j].hidden = true;
+    box.querySelector('.quiz-score').innerHTML = '';
+    box.scrollIntoView({ block: 'start' });
+  }
+
+  else if (action === 'bank-more') {
+    bankLimit += 10;
+    const y = window.pageYOffset;
+    render();
+    window.scrollTo(0, y);
+  }
+
+  else if (action === 'bank-shuffle') {
+    const type = el.getAttribute('data-type');
+    const n = bankQuestions(type).length, order = [];
+    for (let i = 0; i < n; i++) order.push(i);
+    for (let j = n - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); const tmp = order[j]; order[j] = order[r]; order[r] = tmp; }
+    bankShuffle = { type: type, order: order };
+    bankLimit = 10;
+    render();
+    toast('Questions mélangées');
+  }
+
+  else if (action === 'rev-start') {
+    store.startRevision(revisionOrder(curBook()), curBook().id);
+    render();
+    toast('C’est parti : jour 1 sur 7 !');
+  }
+
+  else if (action === 'rev-day') {
+    const day = el.getAttribute('data-day');
+    const r = store.revision();
+    store.setRevisionDay(day, !(r && r.done[day]));
+    const y = window.pageYOffset;
+    render();
+    window.scrollTo(0, y);
+  }
+
+  else if (action === 'rev-reset') {
+    if (!window.confirm('Recommencer le programme de 7 jours ? Il sera recalculé selon ta maîtrise actuelle.')) return;
+    store.resetRevision();
+    render();
+  }
+
+  else if (action === 'exam-filter') {
+    examFilter.kind = el.getAttribute('data-f');
+    applyExamFilter();
+  }
+
+  else if (action === 'finish-exam') await finishExam(el.getAttribute('data-exam'), false);
+
+  else if (action === 'restart-exam') {
+    if (!window.confirm('Effacer tes réponses et recommencer cet examen ? Ta meilleure note est conservée.')) return;
+    store.restartExam(el.getAttribute('data-exam'));
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  else if (action === 'model') {
+    const card = el.closest('.card');
+    const model = card && card.querySelector('.model');
+    if (model) {
+      model.hidden = !model.hidden;
+      el.textContent = model.hidden ? el.textContent.replace('Masquer', 'Voir') : el.textContent.replace('Voir', 'Masquer');
+    }
+  }
+
+  else if (action === 'correct') {
+    const b = getBook(el.getAttribute('data-book'));
+    const n = parseInt(el.getAttribute('data-ch'), 10);
+    const q = b.chapters[n - 1].questions[parseInt(el.getAttribute('data-qi'), 10)];
+    const answer = document.getElementById(el.getAttribute('data-target')).value;
+    await runCorrection(el, {
+      task: 'correct', book: b.title, chapter: n, chapterTitle: b.chapters[n - 1].title,
+      context: b.chapters[n - 1].resume.join(' '), question: q.q, model: q.model, answer: answer, arabic: showAr()
+    }, function () { return checkAnswer(answer, q.keys); });
+  }
+
+  else if (action === 'correct-exam') {
+    const e = getExam(el.getAttribute('data-exam'));
+    const b = getBook(e.book);
+    const q = e.questions[parseInt(el.getAttribute('data-qi'), 10)];
+    const answer = document.getElementById(el.getAttribute('data-target')).value;
+    await runCorrection(el, {
+      task: 'correct', book: b.title, chapter: e.extrait.chapter, chapterTitle: b.chapters[e.extrait.chapter - 1].title,
+      context: e.extrait.desc + ' ' + b.chapters[e.extrait.chapter - 1].resume.join(' '), question: q.q, model: q.model, answer: answer, arabic: showAr()
+    }, function () { return checkAnswer(answer, q.keys); });
+  }
+
+  else if (action === 'essay' || action === 'essay-exam') {
+    let sujet;
+    if (action === 'essay') sujet = ESSAY_TOPICS[parseInt(el.getAttribute('data-ti'), 10)].sujet;
+    else sujet = getExam(el.getAttribute('data-exam')).writing.sujet;
+    const text = document.getElementById(el.getAttribute('data-target')).value;
+    await runCorrection(el, { task: 'essay', sujet: sujet, answer: text, arabic: showAr() }, function () { return checkEssay(text); });
+  }
+
+  else if (action === 'chat-send' || action === 'chat-suggest') {
+    const box = document.getElementById('ct');
+    const b = getBook(box.getAttribute('data-book')), n = parseInt(box.getAttribute('data-ch'), 10);
+    const q = action === 'chat-send' ? document.getElementById('ct-text').value : el.textContent;
+    await sendChat(q, chapterCtx(b, n));
+  }
+  else if (action === 'chat-clear') clearChat();
+
+  else if (action === 'photo') pickPhoto(el);
+  else if (action === 'mf-drill') await startDrill(el);
+  else if (action === 'mf-answer') answerDrill(el);
+  else if (action === 'mf-remove') { store.removeMistake(el.getAttribute('data-key')); const y = window.pageYOffset; render(); window.scrollTo(0, y); }
+  else if (action === 'share') shareResult(el);
+  else if (action === 'install') await install();
+  else if (action === 'install-hide') hideInstall();
+  else if (action === 'exam-live-start') {
+    const id = el.getAttribute('data-exam');
+    if (!window.confirm('Tu vas passer l’examen en conditions réelles : 2 heures, sans corrigé ni bouton « Corriger ». Prêt ?')) return;
+    store.setExamRun({ id: id, end: Date.now() + 7200 * 1000, start: Date.now() });
+    render();
+    window.scrollTo(0, 0);
+    toast('C’est parti ! Bon courage.');
+  }
+  else if (action === 'exam-live-stop') {
+    if (!window.confirm('Arrêter le mode examen ? Tes réponses sont gardées, mais le chrono s’arrête.')) return;
+    store.setExamRun(null);
+    render();
+  }
+
+  else if (action === 'read' || action === 'lesson-done') {
+    const isLesson = action === 'lesson-done';
+    const id = isLesson ? 'cours' : el.getAttribute('data-book');
+    const n = isLesson ? el.getAttribute('data-lesson') : parseInt(el.getAttribute('data-ch'), 10);
+    const now = !store.isRead(id, n);
+    store.setRead(id, n, now);
+    toast(now ? (isLesson ? 'Leçon apprise !' : 'Chapitre terminé !') : 'Marqué comme non terminé');
+    el.classList.toggle('btn-soft', now); el.classList.toggle('btn-accent', !now);
+    el.textContent = isLesson ? (now ? '✓ Leçon apprise (annuler)' : 'J’ai appris cette leçon') : (now ? '✓ Chapitre terminé (annuler)' : 'J’ai terminé ce chapitre');
+    if (now) { el.style.animation = 'pop .4s ease'; }
+  }
+
+  else if (action === 'set') {
+    const key = el.getAttribute('data-key');
+    let v = el.getAttribute('data-value');
+    if (v === 'true') v = true; else if (v === 'false') v = false;
+    store.setSetting(key, v);
+    applySettings();
+    render();
+    toast('Réglage enregistré');
+  }
+
+  else if (action === 'reset') {
+    if (window.confirm('Effacer toute ta progression, tes notes et tes réponses ? Cette action est définitive.')) {
+      store.resetAll();
+      toast('Données effacées');
+      render();
+    }
+  }
+
+  else if (action === 'timer') {
+    if (timerId) {
+      clearInterval(timerId); timerId = null; el.textContent = 'Reprendre';
+    } else {
+      el.textContent = 'Pause';
+      timerId = setInterval(function () {
+        remaining = Math.max(0, remaining - 1);
+        const t = document.getElementById('timer');
+        if (t) t.textContent = fmt(remaining);
+        if (remaining === 0) { clearInterval(timerId); timerId = null; toast('Temps écoulé !'); }
+      }, 1000);
+    }
+  }
+
+  else if (action === 'timer-reset') {
+    timerReset();
+    const startBtn = app.querySelector('[data-action="timer"]');
+    if (startBtn) startBtn.textContent = 'Démarrer';
+  }
+});
+
+async function runCorrection(btn, payload, offline) {
+  const slot = slotFor(btn);
+  if (!payload.answer || !payload.answer.trim()) { toast('Écris ta réponse d’abord.'); return; }
+  busy(btn, true);
+  const r = await correct(payload, offline);
+  busy(btn, false);
+  if (payload.task === 'essay' && r.source === 'ai') store.addMistakes(r.erreurs);
+  if (slot) slot.innerHTML = feedbackHtml(r);
+}
+
+// the photo window is outside #app
+document.addEventListener('click', function (ev) {
+  const m = document.getElementById('cm-modal');
+  if (!m || !m.contains(ev.target)) return;
+  if (ev.target === m) { closeModal(); return; }
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.getAttribute('data-action');
+  if (a === 'modal-close') closeModal();
+  else if (a === 'photo-use') usePhoto(el);
+  else if (a === 'photo') { closeModal(); pickPhoto(el); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('cm-modal')) closeModal(); });
+
+// ---------------------------------------------------------------- start
+applySettings();
+window.addEventListener('hashchange', render);
+render();
+if (DESKTOP.matches && store.settings().notesOpen) openNotes(true);
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}

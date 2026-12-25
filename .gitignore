@@ -1,0 +1,9 @@
+.env
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# server data (AI usage counts per student)
+data/
+.claude/settings.local.json

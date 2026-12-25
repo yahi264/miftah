@@ -1,0 +1,14 @@
+{
+  "name": "miftah",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Miftah — plateforme pour réussir l'examen régional de français (1re année Bac, Maroc).",
+  "scripts": {
+    "start": "node server.js",
+    "audio": "node --no-warnings tools/make-audio.mjs",
+    "ai:check": "node tools/ai-check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
