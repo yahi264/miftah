@@ -507,3 +507,30 @@ export function getLesson(id) {
   for (let i = 0; i < LESSONS.length; i++) if (LESSONS[i].id === id) return LESSONS[i];
   return null;
 }
+
+// ---------------------------------------------------------------- more lessons, tricks and exercises (lessons-plus.js)
+import { NEW_LESSONS, LESSON_EXTRA } from './lessons-plus.js';
+
+// the right answer is not always in the same place
+function mixOptions(q) {
+  let h = 0;
+  for (let i = 0; i < q.q.length; i++) h = (h * 31 + q.q.charCodeAt(i)) % 997;
+  const n = q.o.length, k = h % n;
+  if (!k) return q;
+  const o = q.o.slice(k).concat(q.o.slice(0, k));
+  return { q: q.q, o: o, a: (q.a - k + n) % n, why: q.why };
+}
+
+NEW_LESSONS.forEach(function (l) {
+  l.quiz = l.quiz.map(mixOptions);
+  let at = -1;
+  for (let i = 0; i < LESSONS.length; i++) if (LESSONS[i].module === l.module) at = i;
+  LESSONS.splice(at + 1, 0, l);
+});
+LESSONS.forEach(function (l) {
+  const x = LESSON_EXTRA[l.id];
+  if (!x) return;
+  if (x.astuce) l.astuce = x.astuce;
+  if (x.exos) l.exos = x.exos;
+  if (x.quiz) l.quiz = l.quiz.concat(x.quiz.map(mixOptions));
+});

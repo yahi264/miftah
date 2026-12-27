@@ -877,7 +877,7 @@ function bookView(id) {
       b.available ? timeline : '',
       '<div class="card"><p>' + b.short + '</p>' + (showAr() && b.shortAr ? '<div class="ar" dir="rtl" lang="ar">' + b.shortAr + '</div>' : '') + '</div>',
       section('fiche', 'id', 'Fiche d’identité', 'La 1re question de l’examen : sache-la par cœur !'),
-      '<div class="card fiche-card">' + fiche + memoCta(b.id + '-fiche', 'Mémorise la fiche en jouant') + '</div>',
+      '<div class="card fiche-card">' + fiche + memoCta(b.id + '-fiche', 'Mémorise la fiche en jouant') + memoCta('memo-mix', 'Le grand mélange : ne confonds plus les œuvres') + '</div>',
       intro ? section('comprendre', 'bulb', 'Comprendre l’œuvre') : '',
       intro ? '<div>' + intro + '</div>' : '',
       house,
@@ -1384,7 +1384,13 @@ function lessonView(id) {
       schema,
       '<div class="card exemple"><h3>' + icon('pen') + ' ' + l.exemple.title + '</h3>' + l.exemple.fr.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>',
       '<div class="card retenir"><h3>' + icon('check-circle') + ' À retenir</h3><ul>' + l.retenir.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul></div>',
-      section('exercice', 'target', 'Exercice', 'Vérifie que tu as compris.'),
+      l.astuce ? '<div class="card lesson-trick"><h3>' + icon('bulb') + ' L’astuce pour retenir</h3>' + bi([l.astuce[0]], [l.astuce[1]]) + '</div>' : '',
+      l.exos ? section('appliquer', 'feather', 'Je m’entraîne', 'Réponds au brouillon, puis ouvre la correction.') : '',
+      l.exos ? '<div class="card lesson-exos">' + l.exos.map(function (e, i) {
+        return '<div class="lx"><p class="lx-q"><span class="lx-n">' + (i + 1) + '</span>' + e.q + '</p>' +
+          '<details class="lx-r"><summary>' + icon('check') + ' Voir la correction</summary><p>' + e.r + '</p></details></div>';
+      }).join('') + '</div>' : '',
+      section('exercice', 'target', 'Quiz', 'Vérifie que tu as compris : ' + l.quiz.length + ' questions.'),
       '<div class="card" id="quiz-box" data-scope="lesson" data-lesson="' + l.id + '">' + quizHtml(l.quiz) + '<div class="quiz-score"></div></div>',
       '<div class="card center"><div class="row" style="justify-content:center">' +
         '<button type="button" class="btn ' + (done ? 'btn-soft' : 'btn-accent') + '" data-action="lesson-done" data-lesson="' + l.id + '">' + (done ? '✓ Leçon apprise (annuler)' : 'J’ai appris cette leçon') + '</button>' +
@@ -1840,7 +1846,7 @@ function wordsView() {
   const toReview = g.due, fresh = g.new;
   const seg = function (n, cls) { return n ? '<span class="' + cls + '" style="width:' + (n / g.total * 100).toFixed(1) + '%"></span>' : ''; };
   let lastGroup = null;
-  const groupName = function (d) { const bk = d.book && getBook(d.book); return bk ? bk.title : 'Méthode et production écrite'; };
+  const groupName = function (d) { if (d.mix) return 'Les œuvres mélangées'; const bk = d.book && getBook(d.book); return bk ? bk.title : 'Méthode et production écrite'; };
   const list = decks().map(function (d) {
     const s = deckStats(d);
     const thumb = d.ch ? vignette(d.ch, '', d.book) : '<span class="deck-ico">' + icon(d.ico) + '</span>';

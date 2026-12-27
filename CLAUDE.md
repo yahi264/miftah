@@ -38,7 +38,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   - Step 5 also lists « Tombées aux examens » (every exam whose `extrait.chapter` is this chapter, answers kept in the bank).
 - Book page `bookView()`: the frise (all works, read chapters, « Tu es ici », ‹ › buttons) comes first, then the fiche.
   Memo games « Mémorise » (`memoDecks()` in `wordgame.js`: `<book>-fiche`, `-persos`, `-themes`, `-frise`, `boite-maison`) are
-  linked under each block by `memoCta()`. Retellings say they are not the original text (`.rc-own`, `.rd-own` in the reader).
+  linked under each block by `memoCta()`. Each item has a trick from `data/memo-tips.js` (`TIPS[book][fiche|persos|themes|maison]`,
+  keyed by fiche label, name or title). `memo-mix` (`mixDeck()`, when more than one work is available) mixes the 3 works.
+  `buildQueue()` teaches 3 items at a time on a `study` card (with the tricks), then asks about them in a mixed order
+  (`spread()`: never the same item or the same kind twice in a row) with kinds `tf` (vrai/faux), `oeuvre` (which work?),
+  `intrus` (odd one out from another work), `order` (put 4 chapters in order), then harder kinds in round 2. Retellings say they are not the original text (`.rc-own`, `.rd-own` in the reader).
 - Audio reading: `public/js/reader.js` uses the device text-to-speech (Web Speech API), no server or cost. It ranks voices
   (natural / online / Google first, old robotic Windows voices last), lets the student pick one (`settings.voice`,
   `settings.rate`) and highlights the sentence being read. The word game uses the same voice (`pickVoice`).
@@ -46,7 +50,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   `public/audio/boite/<ch>/<lang>-<i>.mp3` and `manifest.json` (sentence start times, text hash). The reader plays these
   first (`settings.recorded`), and uses the device voice for any paragraph without a file. Sentences are split by
   `public/js/sentences.js` in both places, so keep that file shared. The server answers byte ranges for audio.
-- Official school lessons (cours) with exercises: `public/js/data/lessons.js` (route `#/cours/:id`).
+- Official school lessons (cours) with exercises: `public/js/data/lessons.js` (route `#/cours/:id`). `lessons-plus.js` adds the
+  other lessons of the programme (énonciation, registres, niveaux de langue, connecteurs, figures, phrases/modalisation, exam
+  writing method, the values of each work: `NEW_LESSONS`, inserted after the last lesson of their module) and, per lesson id,
+  `LESSON_EXTRA`: `astuce` [fr, ar] (memory trick), `exos` [{q, r}] (exercises, correction in a `<details>`) and more quiz items.
+  `mixOptions()` moves the right answer so it is not always first. Our own wording: never copy a school site.
 - Illustrations (inline SVG: Fès street, house cut-away, chapter vignettes, avatars): `public/js/art.js`. The home hero is
   `heroStage()` in `app.js` (only for a visitor without profile; a student with a profile gets `todayHero()`, « Aujourd'hui »:
   next chapter and step, streak, countdown, words of the day): a floating 3D book (`BOOK_ART[bookId]` as its cover) with cards showing the student's own

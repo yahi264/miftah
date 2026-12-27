@@ -7,6 +7,7 @@ import { FIGURES, CONNECTEURS } from './data/method.js';
 import { icon } from './icons.js';
 import { esc, showAr } from './ui.js';
 import { pickVoice } from './reader.js';
+import { TIPS } from './data/memo-tips.js';
 
 // ---------------------------------------------------------------- decks
 const ROLE = {
@@ -60,23 +61,45 @@ function plain(s) { return String(s || '').replace(/<sup>([^<]*)<\/sup>/g, '$1')
 function firstSentence(s) { const t = plain(s); const m = t.match(/^.{20,170}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 170); }
 
 function memoDecks(b, short) {
-  const out = [];
+  const out = [], tips = TIPS[b.id] || {};
   function deck(kind, ico, title, words) {
     if (words.length < 3) return;
+    const t = tips[kind] || {};
     out.push({ id: b.id + '-' + kind, group: 'memo-' + b.id, book: b.id, memo: kind, ico: ico, title: title, kicker: 'Retenir · ' + short,
-      words: words.map(function (w, i) { w.id = b.id + '-' + kind + ':' + i; w.ask = MEMO_ASK[kind]; if (String(w.w).length > 26) w.noType = true; return w; }) });
+      words: words.map(function (w, i) {
+        w.id = b.id + '-' + kind + ':' + i; w.ask = MEMO_ASK[kind]; w.kind = kind; w.book = b.id; w.bookTitle = b.title; w.pos = i;
+        const tip = t[w.key || w.w];
+        if (tip) { w.tip = tip[0]; w.tipAr = tip[1]; }
+        if (String(w.w).length > 26) w.noType = true;
+        return w;
+      }) });
   }
+  const author = String(b.author || '').split(' ').pop();
+  // each box of the fiche says which work it is about: « L’auteur de « Antigone » »
   deck('fiche', 'id', 'La fiche d’identité', (b.fiche || []).map(function (r) {
     const q = FICHE_Q[r[0]] || [r[0], ''];
-    return { w: plain(r[1]), d: q[0], a: q[1], lbl: r[0], noListen: true };
+    return { w: plain(r[1]), d: r[0] === 'Titre' ? 'Le titre de l’œuvre ' + (/^[aeiouyhéèêâîôûœ]/i.test(author) ? 'd’' : 'de ') + author : q[0] + ' de « ' + b.title + ' »', a: q[1], lbl: r[0], key: r[0], noListen: true };
   }));
   if (b.id === 'boite') deck('maison', 'home', 'La maison Dar Chouafa', HOUSE_DECK.map(function (h) { return { w: h[0], d: h[1], a: h[2] }; }));
   deck('persos', 'users', 'Les personnages', (b.personnages || []).map(function (p) { return { w: p.nom, d: plain(p.role), a: p.roleAr || '' }; }));
   deck('themes', 'layers', 'Les grands thèmes', (b.themes || []).map(function (t) { return { w: plain(t.titre), d: firstSentence([].concat(t.fr)[0]), a: t.titreAr || '' }; }));
+  // the order of the story: the trick is what happens in the chapter
   deck('frise', 'clock', b.unitLabel === 'Partie' ? 'L’ordre des parties' : 'L’ordre des chapitres', b.chapters.map(function (c) {
-    return { w: plain(c.title), d: (b.unitLabel || 'Chapitre') + ' ' + c.n, a: c.titleAr || '', noType: true };
+    const w = { w: plain(c.title), d: (b.unitLabel || 'Chapitre') + ' ' + c.n, a: c.titleAr || '', noType: true, noListen: true };
+    if (c.resume) w.tip = (c.part ? c.part + ' · ' : '') + firstSentence([].concat(c.resume)[0]);
+    return w;
   }));
   return out;
+}
+
+// the facts of the three works in one game: fiche, characters and themes mixed
+function mixDeck(all) {
+  const words = [];
+  all.forEach(function (d) {
+    if (!d.memo || d.memo === 'frise') return;
+    d.words.forEach(function (w) { const c = {}; for (const k in w) c[k] = w[k]; c.group = d.group; c.deck = d.id; words.push(c); });
+  });
+  return { id: 'memo-mix', group: 'memo-mix', mix: true, memo: 'mix', ico: 'shuffle', title: 'Le grand mélange des œuvres', kicker: 'Retenir · 3 œuvres', words: words };
 }
 
 export function decks() {
@@ -97,6 +120,8 @@ export function decks() {
       });
     });
   });
+  const works = BOOKS.filter(function (b) { return b.available; }).length;
+  if (works > 1) DECKS.push(mixDeck(DECKS));
   DECKS.push({
     id: 'figures', group: 'figures', ico: 'palette', title: 'Figures de style', kicker: 'Méthode',
     words: FIGURES.map(function (f, i) { return { id: 'figures:' + i, w: f.nom, d: f.def, a: f.ar, ex: f.ex }; })
@@ -120,7 +145,7 @@ export function getDeck(id) {
 
 function allWords() {
   let out = [];
-  decks().forEach(function (d) { out = out.concat(d.words.map(function (w) { w.group = d.group; w.deck = d.id; return w; })); });
+  decks().forEach(function (d) { if (!d.mix) out = out.concat(d.words.map(function (w) { w.group = d.group; w.deck = d.id; return w; })); });
   return out;
 }
 
@@ -248,7 +273,7 @@ function pickWords(deckId) {
   const t = store.today();
   let words;
   if (deckId === 'jour') words = allWords();
-  else { const d = getDeck(deckId); words = d ? d.words.map(function (w) { w.group = d.group; w.deck = d.id; return w; }) : []; }
+  else { const d = getDeck(deckId); words = d ? d.words.map(function (w) { if (!d.mix) { w.group = d.group; w.deck = d.id; } return w; }) : []; }
   const due = [], fresh = [], rest = [], known = [];
   words.forEach(function (w) {
     const r = store.word(w.id);
@@ -257,6 +282,8 @@ function pickWords(deckId) {
     else if (r.due && r.due <= t) due.push(w);
     else rest.push(w);
   });
+  const d0 = getDeck(deckId);
+  if (deckId === 'jour' || (d0 && d0.mix)) { const f = shuffle(fresh); fresh.length = 0; fresh.push.apply(fresh, f); }
   due.sort(function (a, b) { return (store.word(a.id).due < store.word(b.id).due) ? -1 : 1; });
   let pick;
   if (deckId === 'jour') pick = due.slice(0, 4).concat(fresh.slice(0, 4));
@@ -267,41 +294,137 @@ function pickWords(deckId) {
   return { words: pick, review: review };
 }
 
+// a button list made of plain labels (Vrai / Faux, the three works…)
+function labels(list) { return list.map(function (l, i) { return { id: 'lbl' + i, w: l, noListen: true }; }); }
+function availableBooks() { return BOOKS.filter(function (b) { return b.available; }); }
+// the same box of the fiche, the same kind of item, in another work
+function otherWork(w) {
+  return shuffle(allWords().filter(function (x) { return x.kind === w.kind && x.book && x.book !== w.book && (!w.lbl || x.lbl === w.lbl); }));
+}
+
 function exFor(w, kind) {
   const ar = showAr() && w.a;
   if (kind === 'listen' && (!canSpeak() || w.noListen)) kind = 'word';
   if (kind === 'type' && w.noType) kind = 'word';
   if (kind === 'arabic' && !ar) kind = 'word';
+  // "which work?" only when the answer cannot be in two works (two works both have « La solitude »)
+  if (kind === 'oeuvre' && (!w.book || availableBooks().length < 2 || w.kind === 'frise' || w.kind === 'maison' ||
+      allWords().some(function (x) { return x.book && x.book !== w.book && norm(x.w) === norm(w.w); }))) kind = 'tf';
+  if (kind === 'intrus' && (!w.book || !otherWork(w).length)) kind = 'tf';
   const ex = { type: kind, w: w };
   if (kind === 'meaning') ex.options = shuffle([w].concat(distractors(w, 'd', 3)));
   if (kind === 'word' || kind === 'arabic' || kind === 'listen') ex.options = shuffle([w].concat(distractors(w, 'w', 3)));
+  if (kind === 'tf') {
+    // a true sentence, or the same sentence with a wrong answer (for a work, the answer of another work first)
+    const field = w.ask ? 'w' : 'd';
+    const wrong = (w.book && w.kind !== 'frise' ? otherWork(w).filter(function (x) { return norm(x[field]) !== norm(w[field]); }) : []).concat(distractors(w, field, 1))[0];
+    ex.truth = !wrong || Math.random() < 0.5;
+    ex.shown = ex.truth ? w[field] : wrong[field];
+    ex.field = field;
+    ex.options = labels(['Vrai', 'Faux']);
+    ex.ans = ex.truth ? 0 : 1;
+  }
+  if (kind === 'oeuvre') {
+    const bs = availableBooks();
+    ex.options = labels(bs.map(function (b) { return b.title; }));
+    ex.ans = bs.map(function (b) { return b.id; }).indexOf(w.book);
+  }
+  if (kind === 'intrus') {
+    const mates = shuffle(allWords().filter(function (x) { return x.deck === w.deck && x.id !== w.id; })).slice(0, 2);
+    const odd = otherWork(w).filter(function (x) { return norm(x.w) !== norm(w.w); })[0];
+    const opts = shuffle([w].concat(mates, [odd]));
+    ex.options = opts.map(function (o) { return { id: o.id, w: o.w, noListen: true }; });
+    ex.ans = opts.indexOf(odd);
+    ex.odd = odd;
+  }
+  if (kind === 'order') {
+    // four chapters that follow each other, to put back in order
+    const all = allWords().filter(function (x) { return x.deck === w.deck; }).sort(function (a, b) { return a.pos - b.pos; });
+    const start = Math.max(0, Math.min(w.pos - Math.floor(Math.random() * 4), all.length - 4));
+    ex.seq = all.slice(start, start + 4);
+    ex.options = shuffle(ex.seq);
+    if (ex.seq.length < 3) return exFor(w, 'word');
+  }
   return ex;
 }
 
+function boxOf(w) {
+  const r = store.word(w.id);
+  return r && !r.known ? r.box || 0 : (r && r.known ? 4 : 0);
+}
+
+// first questions after learning: recognise. For a work's facts: complete the sentence, true or false, which work.
+function easyKind(w) {
+  if (!w.ask) return 'meaning';
+  if (w.kind === 'frise') return Math.random() < 0.5 ? 'word' : 'meaning';
+  const r = Math.random();
+  return r < 0.4 ? 'word' : r < 0.7 ? 'tf' : 'oeuvre';
+}
+// later questions: remember without help
+function hardKind(w) {
+  if (!w.ask) return Math.random() < 0.5 ? 'type' : 'word';
+  if (w.kind === 'frise') return Math.random() < 0.55 ? 'order' : 'tf';
+  if (w.kind === 'persos' || w.kind === 'themes') return Math.random() < 0.5 ? 'intrus' : (w.noType ? 'meaning' : 'type');
+  if (w.kind === 'fiche') { const r = Math.random(); return r < 0.35 ? 'oeuvre' : r < 0.7 && !w.noType ? 'type' : r < 0.85 ? 'tf' : 'meaning'; }
+  return w.noType ? 'meaning' : 'type';
+}
+
+// never the same item twice in a row, and the kinds of question change as much as possible
+function spread(list) {
+  const a = shuffle(list);
+  const same = function (x, y) { return x.w && y.w && x.w.id === y.w.id; };
+  for (let i = 1; i < a.length; i++) {
+    if (!same(a[i], a[i - 1]) && a[i].type !== a[i - 1].type) continue;
+    for (let j = i + 1; j < a.length; j++) {
+      if (!same(a[j], a[i - 1]) && (a[j].type !== a[i - 1].type || same(a[i], a[i - 1]))) { const t = a[i]; a[i] = a[j]; a[j] = t; break; }
+    }
+  }
+  return a;
+}
+
+// A session: learn the new items 3 by 3 (a study card with tricks for the facts of a work, word cards for words),
+// answer in a mixed order and in different ways, play the pairs, then a harder round, mixed again.
 function buildQueue(words) {
-  const q = [], round2 = [];
-  words.forEach(function (w) {
-    const r = store.word(w.id);
-    const box = r && !r.known ? r.box || 0 : (r && r.known ? 4 : 0);
-    if (box === 0) {
-      q.push({ type: 'intro', w: w });
-      q.push(exFor(w, 'meaning'));
-      round2.push(exFor(w, Math.random() < 0.5 ? 'word' : 'type'));
+  const q = [], round2 = [], fresh = [], seen = [];
+  words.forEach(function (w) { (boxOf(w) === 0 ? fresh : seen).push(w); });
+  for (let i = 0; i < fresh.length; i += 3) {
+    const chunk = fresh.slice(i, i + 3);
+    if (chunk[0].ask) {
+      q.push({ type: 'study', words: chunk, w: chunk[0] });
+      q.push.apply(q, spread(chunk.map(function (w) { return exFor(w, easyKind(w)); })));
+    } else {
+      // A, B, question on A, C, question on B, question on C: never asked right after its explanation
+      q.push({ type: 'intro', w: chunk[0] });
+      if (chunk[1]) q.push({ type: 'intro', w: chunk[1] });
+      q.push(exFor(chunk[0], 'meaning'));
+      if (chunk[2]) q.push({ type: 'intro', w: chunk[2] });
+      if (chunk[1]) q.push(exFor(chunk[1], 'meaning'));
+      if (chunk[2]) q.push(exFor(chunk[2], 'meaning'));
+    }
+    chunk.forEach(function (w) { round2.push(exFor(w, hardKind(w))); });
+  }
+  const mid = [];
+  seen.forEach(function (w) {
+    const box = boxOf(w);
+    if (w.ask) {
+      mid.push(exFor(w, box <= 1 ? easyKind(w) : hardKind(w)));
+      if (box <= 2) round2.push(exFor(w, hardKind(w)));
     } else if (box === 1) {
-      q.push(exFor(w, Math.random() < 0.5 ? 'word' : 'arabic'));
+      mid.push(exFor(w, Math.random() < 0.5 ? 'word' : 'arabic'));
       round2.push(exFor(w, 'listen'));
     } else if (box === 2) {
-      q.push(exFor(w, Math.random() < 0.5 ? 'listen' : 'meaning'));
+      mid.push(exFor(w, Math.random() < 0.5 ? 'listen' : 'meaning'));
       round2.push(exFor(w, 'type'));
     } else {
-      q.push(exFor(w, 'type'));
+      mid.push(exFor(w, 'type'));
     }
   });
-  // pairs game in the middle, with words of distinct meanings
+  q.push.apply(q, spread(mid));
+  // pairs game in the middle, with items of distinct meanings
   const pw = [], ds = [];
   shuffle(words).forEach(function (w) { if (pw.length < 4 && ds.indexOf(w.d) === -1) { pw.push(w); ds.push(w.d); } });
   if (pw.length >= 3) q.push({ type: 'pairs', words: pw, left: shuffle(pw), right: shuffle(pw) });
-  return q.concat(shuffle(round2));
+  return q.concat(spread(round2));
 }
 
 // ---------------------------------------------------------------- game
@@ -339,7 +462,7 @@ function progressPct() {
 function draw() {
   const ex = cur();
   if (!ex) { finish(); return; }
-  G.sel = null; G.state = 'ask'; G.hint = 0; G.pairSel = null; G.pairDone = 0;
+  G.sel = null; G.ord = []; G.state = 'ask'; G.hint = 0; G.pairSel = null; G.pairDone = 0;
   G.root.innerHTML =
     '<div class="wg">' +
       '<div class="wg-top">' +
@@ -360,6 +483,7 @@ function draw() {
   G.lastPct = progressPct();
   if (ex.type === 'listen') setTimeout(function () { speak(ex.w.w); }, 350);
   if (ex.type === 'intro' && !ex.w.noListen) setTimeout(function () { speak(ex.w.w); }, 450);
+  if (ex.type === 'study' || ex.type === 'pairs') ex.w = ex.w || ex.words[0];
   const input = G.root.querySelector('.wg-input');
   if (input) setTimeout(function () { input.focus(); }, 300);
 }
@@ -373,15 +497,48 @@ const ASK = { intro: 'Nouveau mot', meaning: 'Que veut dire ce mot ?', word: 'Qu
   listen: 'Écoute et choisis le mot', type: 'Écris le mot', pairs: 'Associe chaque mot à son sens' };
 function ask(w, kind) { return (w && w.ask && w.ask[kind]) || (w && w.ask ? { arabic: 'Choisis la bonne réponse', listen: 'Écoute et choisis' }[kind] : '') || ASK[kind]; }
 
-function optsHtml(options, field, ar) {
+function optsHtml(options, field, ar, cls) {
   const long = field === 'd' || options.some(function (o) { return String(o[field]).length > 28; });
-  return '<div class="wg-opts' + (long ? ' long' : '') + '">' + options.map(function (o, i) {
+  return '<div class="wg-opts' + (long ? ' long' : '') + (cls ? ' ' + cls : '') + '">' + options.map(function (o, i) {
     return '<button type="button" class="wg-opt" data-g="opt" data-i="' + i + '" style="--k:' + i + '"><span class="k"><b>' + (i + 1) + '</b></span><span class="t">' + esc(o[field]) + '</span></button>';
   }).join('') + '</div>';
 }
 
+function tipHtml(w) {
+  if (!w.tip) return '';
+  return '<p class="wg-tip">' + icon('bulb') + '<span><b>Astuce</b>' + esc(w.tip) + (showAr() && w.tipAr ? '<span class="wg-ar" lang="ar" dir="rtl">' + esc(w.tipAr) + '</span>' : '') + '</span></p>';
+}
+const INTRUS = { persos: 'Lequel n’est pas un personnage de', themes: 'Lequel n’est pas un thème de', fiche: 'Lequel n’est pas dans la fiche de' };
+
 function exHtml(ex) {
   const w = ex.w;
+  if (ex.type === 'study') {
+    // read the 3 items with their tricks; the questions come after, mixed
+    return '<p class="wg-label"><span class="wg-new">' + icon('bulb') + ' À retenir · ' + ex.words.length + ' élément' + (ex.words.length > 1 ? 's' : '') + '</span></p>' +
+      '<p class="wg-studyhint">Lis bien les astuces : les questions arrivent juste après, dans le désordre.</p>' +
+      '<div class="wg-study">' + ex.words.map(function (x, i) {
+        return '<div class="wg-st" style="--k:' + i + '"><span class="wg-st-q">' + esc(x.d) + '</span><strong class="wg-st-a">' + esc(x.w) + '</strong>' +
+          (showAr() && x.a ? '<span class="wg-ar" lang="ar" dir="rtl">' + esc(x.a) + '</span>' : '') + tipHtml(x) + '</div>';
+      }).join('') + '</div>';
+  }
+  if (ex.type === 'tf') {
+    const sentence = ex.field === 'w' ? '<span class="wg-tf-q">' + esc(w.d) + '</span><b>' + esc(ex.shown) + '</b>'
+      : '<span class="wg-tf-q">« ' + esc(w.w) + ' » veut dire :</span><b>' + esc(ex.shown) + '</b>';
+    return '<p class="wg-label">Vrai ou faux ?</p><div class="wg-prompt bubble wg-tf">' + sentence + '</div>' + optsHtml(ex.options, 'w', false, 'tf');
+  }
+  if (ex.type === 'oeuvre') {
+    return '<p class="wg-label">Dans quelle œuvre ?</p><div class="wg-prompt">' + (w.lbl ? '<p class="wg-tf-q">' + esc(w.lbl) + '</p>' : w.kind === 'persos' ? '<p class="wg-tf-q">Personnage</p>' : '') +
+      '<div class="wg-word' + (String(w.w).length > 30 ? ' long' : '') + '">' + esc(w.w) + '</div></div>' + optsHtml(ex.options, 'w');
+  }
+  if (ex.type === 'intrus') {
+    return '<p class="wg-label">Trouve l’intrus</p><div class="wg-prompt bubble"><p class="wg-def">' + (INTRUS[w.kind] || 'Lequel n’est pas de') + ' « ' + esc(w.bookTitle) + ' » ?</p></div>' + optsHtml(ex.options, 'w');
+  }
+  if (ex.type === 'order') {
+    return '<p class="wg-label">Remets dans l’ordre de l’histoire</p><p class="wg-studyhint">Touche les titres du premier au dernier.</p>' +
+      '<div class="wg-opts long wg-order">' + ex.options.map(function (o, i) {
+        return '<button type="button" class="wg-opt" data-g="ord" data-i="' + i + '" style="--k:' + i + '"><span class="k"><b></b></span><span class="t">' + esc(o.w) + '</span></button>';
+      }).join('') + '</div>';
+  }
   if (ex.type === 'intro') {
     return '<p class="wg-label"><span class="wg-new">' + icon('sparkles') + ' ' + ask(w, 'intro') + '</span></p>' +
       (w.ask ? '<p class="wg-def wg-q">' + esc(w.d) + '</p><div class="wg-card intro"><div class="wg-word">' + esc(w.w) + '</div>' +
@@ -390,7 +547,7 @@ function exHtml(ex) {
       '<div class="wg-card intro"><div class="wg-word">' + esc(w.w) + ' ' + sayBtn(w.w) + '</div>' +
       '<p class="wg-def">' + esc(w.d) + '</p>' +
       (showAr() && w.a ? '<p class="wg-ar" lang="ar" dir="rtl">' + esc(w.a) + '</p>' : '') +
-      (w.ex ? '<p class="wg-exm">' + icon('quote') + ' ' + esc(w.ex) + '</p>' : '') + '</div>');
+      (w.ex ? '<p class="wg-exm">' + icon('quote') + ' ' + esc(w.ex) + '</p>' : '') + tipHtml(w) + '</div>');
   }
   if (ex.type === 'meaning') {
     return '<p class="wg-label">' + ask(w, 'meaning') + '</p><div class="wg-prompt"><div class="wg-word' + (String(w.w).length > 30 ? ' long' : '') + '">' + esc(w.w) + ' ' + (w.noListen ? '' : sayBtn(w.w)) + '</div></div>' + optsHtml(ex.options, 'd');
@@ -421,6 +578,7 @@ function exHtml(ex) {
 
 function footHtml(ex) {
   if (ex.type === 'intro') return '<button type="button" class="btn btn-block btn-lg wg-go" data-g="next">Continuer</button>';
+  if (ex.type === 'study') return '<button type="button" class="btn btn-block btn-lg wg-go" data-g="next">' + icon('check') + ' J’ai retenu, aux questions !</button>';
   if (ex.type === 'pairs') return '<button type="button" class="btn btn-block btn-lg btn-ghost wg-go" data-g="skip">Passer</button>';
   return '<button type="button" class="btn btn-block btn-lg wg-go" data-g="check" disabled>Vérifier</button>';
 }
@@ -441,7 +599,10 @@ function feedback(ok, ex, extra) {
       (extra ? '<p>' + extra + '</p>' : '');
   } else {
     body = '<strong class="wg-fb-title">Pas tout à fait…</strong><span class="wg-fb-sub">La bonne réponse :</span>' +
-      '<span class="wg-fb-ans"><b>' + esc(w.w) + '</b><span>' + esc(w.d) + '</span></span>';
+      (ex.type === 'order' ? '<ol class="wg-fb-ord">' + ex.seq.map(function (x) { return '<li>' + esc(x.w) + '</li>'; }).join('') + '</ol>'
+        : ex.type === 'intrus' ? '<span class="wg-fb-ans"><b>' + esc(ex.odd.w) + '</b><span>vient de « ' + esc(ex.odd.bookTitle) + ' »</span></span>'
+        : '<span class="wg-fb-ans"><b>' + esc(w.w) + '</b><span>' + esc(w.d) + (ex.type === 'oeuvre' ? ' · « ' + esc(w.bookTitle) + ' »' : '') + '</span></span>') +
+      (w.tip && ex.type !== 'order' ? '<span class="wg-fb-tip">' + icon('bulb') + ' ' + esc(w.tip) + '</span>' : '');
   }
   foot.innerHTML = '<div class="wg-fb ' + (ok ? 'ok' : 'ko') + '" role="status"><div class="wg-fb-row">' + badge + '<div class="wg-fb-text">' + body + '</div></div>' +
     '<button type="button" class="btn btn-block btn-lg wg-go" data-g="next">Continuer</button></div>';
@@ -464,7 +625,7 @@ function mark(ex, ok) {
     SFX.ko();
     // see the word again later in the session (twice at most)
     const n = G.retries[ex.w.id] || 0;
-    if (n < 2) { G.retries[ex.w.id] = n + 1; G.queue.push(exFor(ex.w, ex.type === 'type' ? 'word' : 'meaning')); }
+    if (n < 2) { G.retries[ex.w.id] = n + 1; G.queue.push(exFor(ex.w, ex.w.ask ? (ex.type === 'word' ? 'tf' : 'word') : ex.type === 'type' ? 'word' : 'meaning')); }
   }
   const c = G.root.querySelector('.wg-combo');
   if (c) {
@@ -489,14 +650,28 @@ function check() {
     feedback(ok, ex, close ? 'Presque parfait ! Attention à l’orthographe : <b>' + esc(ex.w.w) + '</b>' : '');
     return;
   }
+  if (ex.type === 'order') {
+    if (!G.ord || G.ord.length < ex.options.length) return;
+    let good = true;
+    for (let i = 0; i < G.ord.length; i++) if (ex.options[G.ord[i]].id !== ex.seq[i].id) good = false;
+    const ob = G.root.querySelectorAll('.wg-opt');
+    for (let i = 0; i < ob.length; i++) {
+      ob[i].disabled = true;
+      const rightPlace = ex.seq[G.ord.indexOf(i)] && ex.seq[G.ord.indexOf(i)].id === ex.options[i].id;
+      ob[i].classList.add(rightPlace ? 'right' : 'wrong');
+    }
+    mark(ex, good);
+    feedback(good, ex);
+    return;
+  }
   if (G.sel === null) return;
-  const chosen = ex.options[G.sel];
-  const ok = chosen.id === ex.w.id;
+  const right = ex.ans !== undefined ? ex.ans : ex.options.map(function (o) { return o.id; }).indexOf(ex.w.id);
+  const ok = G.sel === right;
   const btns = G.root.querySelectorAll('.wg-opt');
   for (let i = 0; i < btns.length; i++) {
     btns[i].disabled = true;
     const k = btns[i].querySelector('.k');
-    if (ex.options[i].id === ex.w.id) { btns[i].classList.add('right'); if (k) k.innerHTML = MARK_OK; }
+    if (i === right) { btns[i].classList.add('right'); if (k) k.innerHTML = MARK_OK; }
     else if (i === G.sel) { btns[i].classList.add('wrong'); if (k) k.innerHTML = MARK_KO; }
     else btns[i].classList.add('dim');
   }
@@ -571,8 +746,22 @@ function onClick(e) {
     for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('sel', btns[i] === el);
     G.sel = parseInt(el.getAttribute('data-i'), 10);
     const opt = cur().options[G.sel];
-    if (cur().type !== 'meaning') speak(opt.w);
+    if (/^(word|arabic|listen)$/.test(cur().type) && !opt.noListen) speak(opt.w);
     const chk = G.root.querySelector('[data-g=check]'); if (chk) chk.disabled = false;
+    return;
+  }
+  if (g === 'ord') {
+    // tap in order; tap again to take a title back
+    if (G.state !== 'ask') return;
+    const i = parseInt(el.getAttribute('data-i'), 10), at = G.ord.indexOf(i);
+    if (at === -1) G.ord.push(i); else G.ord.splice(at, 1);
+    const ob = G.root.querySelectorAll('.wg-opt');
+    for (let j = 0; j < ob.length; j++) {
+      const p = G.ord.indexOf(j);
+      ob[j].classList.toggle('sel', p !== -1);
+      ob[j].querySelector('.k b').textContent = p === -1 ? '' : p + 1;
+    }
+    const chk = G.root.querySelector('[data-g=check]'); if (chk) chk.disabled = G.ord.length < ob.length;
     return;
   }
   if (g === 'check') { check(); return; }
@@ -605,7 +794,7 @@ function onKey(e) {
     if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
     return;
   }
-  if (!ex || G.state !== 'ask' || ex.type === 'type') return;
+  if (!ex || G.state !== 'ask' || ex.type === 'type' || ex.type === 'order') return;
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= 4) { const b = G.root.querySelectorAll('.wg-opt')[n - 1]; if (b) b.click(); }
 }
