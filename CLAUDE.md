@@ -29,6 +29,16 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (`#/progres/:book`), the 7-day revision (`store.revision.book`), word decks (`<book>-<n>`), badges (ids of another work start with `<book>:`).
 - Chapter page in 5 steps (Lire, Comprendre, Mots, Quiz, Examen): `chapterView()` / `showStep()` in `app.js`, furthest step in
   `settings.chSteps[book:n]`; « Terminer le chapitre » marks it read with a celebration.
+  - Mastery card `masteryCard()` (4 segments that grow, next one shines); `refreshMastery()` redraws it in place after a quiz
+    or « Terminer » and celebrates a level gained (`mc-up`).
+  - Extra content per chapter in `data/<book>-plus.js` (`boite-plus`, `antigone-plus`, `dernier-plus`, short form `v`/`q` allowed),
+    merged by `loadBook` as `c.vocabPlus` (words with `lv` 2 = Plus, 3 = Expert) and `c.questionsPlus` (step 5, `data-qi="p<i>"`).
+  - Vocabulary level `settings.vocabLevel` (1 Essentiel by default): `vocabLevel()` / `chapterWords(b, c, level)` in `wordgame.js`,
+    picker `levelPick()` in `app.js`, the next level is offered once every word is known.
+  - Step 5 also lists « Tombées aux examens » (every exam whose `extrait.chapter` is this chapter, answers kept in the bank).
+- Book page `bookView()`: the frise (all works, read chapters, « Tu es ici », ‹ › buttons) comes first, then the fiche.
+  Memo games « Mémorise » (`memoDecks()` in `wordgame.js`: `<book>-fiche`, `-persos`, `-themes`, `-frise`, `boite-maison`) are
+  linked under each block by `memoCta()`. Retellings say they are not the original text (`.rc-own`, `.rd-own` in the reader).
 - Audio reading: `public/js/reader.js` uses the device text-to-speech (Web Speech API), no server or cost. It ranks voices
   (natural / online / Google first, old robotic Windows voices last), lets the student pick one (`settings.voice`,
   `settings.rate`) and highlights the sentence being read. The word game uses the same voice (`pickVoice`).

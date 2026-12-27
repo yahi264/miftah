@@ -71,7 +71,7 @@ export const HOUSE =
 '<path d="M30 20 h300 v18 H30z" fill="#c8553d"/>' +
 '<g fill="#c8553d">' + crenels() + '</g>' +
 floor(3, 38, 'Terrasse', 'Linge, discussions… et disputes', '#f6e7cf') +
-floor(2, 98, '2ᵉ étage', 'Sidi Mohammed et ses parents · Fatma Bziouya', '#fde7b5') +
+floor(2, 98, '2ᵉ étage', ['Sidi Mohammed et ses parents', 'et la voisine Fatma Bziouya'], '#fde7b5') +
 floor(1, 168, '1ᵉʳ étage', 'Driss El Aouad, Rahma et Zineb', '#e3edf9') +
 floor(0, 238, 'Rez-de-chaussée', 'La Chouafa, la voyante', '#f5d6cc') +
 '<rect x="30" y="306" width="300" height="14" fill="url(#tile)"/>' +
@@ -92,11 +92,12 @@ function crenels() {
 
 function floor(id, y, label, who, color) {
   const h = id === 3 ? 58 : 68;
-  return '<g class="floor" data-action="floor" data-f="' + id + '" tabindex="0" role="button" aria-label="' + label + ' : ' + who + '">' +
+  const lines = [].concat(who), x = id < 3 ? 94 : 58, two = lines.length > 1;
+  return '<g class="floor" data-action="floor" data-f="' + id + '" tabindex="0" role="button" aria-label="' + label + ' : ' + lines.join(' ') + '" style="--k:' + (3 - id) + '">' +
     '<rect x="42" y="' + (y + 4) + '" width="276" height="' + (h - 8) + '" rx="6" fill="' + color + '" stroke="#b98d60" stroke-width="1.5"/>' +
     (id < 3 ? '<path d="M58 ' + (y + h - 4) + ' v-26 a12 12 0 0 1 24 0 v26z" fill="#7a2e2e" opacity=".85"/>' : '') +
-    '<text x="' + (id < 3 ? 94 : 58) + '" y="' + (y + 28) + '" font-size="15" font-weight="800" fill="#1f2933">' + label + '</text>' +
-    '<text x="' + (id < 3 ? 94 : 58) + '" y="' + (y + 47) + '" font-size="11.5" fill="#5f6b7a">' + who + '</text>' +
+    '<text x="' + x + '" y="' + (y + (two ? 25 : 28)) + '" font-size="15" font-weight="800" fill="#1f2933">' + label + '</text>' +
+    lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y + (two ? 41 + i * 14 : 47)) + '" font-size="11.5" fill="#5f6b7a">' + l + '</text>'; }).join('') +
   '</g>';
 }
 

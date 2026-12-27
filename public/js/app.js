@@ -19,7 +19,7 @@ import { liveView, profView, liveBanner, isLiveNow } from './live.js';
 import { bookChips, soonCard } from './booknav.js';
 import { quotaHtml, refreshQuota, chatHtml, sendChat, clearChat, photoBanner, photoMoreButton, pickPhoto, usePhoto, closeModal, mistakesView, mistakeCount, startDrill, answerDrill, shareButton, shareResult, installCard, install, hideInstall, countdownHtml, examDate, prettyDate, daysLeft } from './coach.js';
 import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion } from './profile.js';
-import { decks, getDeck, deckStats, globalStats, wordState, STATE_LABEL, mountGame, speak, canSpeak, countUp, resetDecks } from './wordgame.js';
+import { decks, getDeck, deckStats, globalStats, wordState, STATE_LABEL, mountGame, speak, canSpeak, countUp, resetDecks, vocabLevel, chapterWords, LEVEL_NAMES } from './wordgame.js';
 
 const app = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
@@ -377,7 +377,7 @@ function setupReveal(root) {
       }
     });
   }, { rootMargin: '0px 0px -40px 0px' });
-  const items = root.querySelectorAll('.view .card, .view .chapter-item, .view .tile, .view .vitem, .view .section, .view .perso');
+  const items = root.querySelectorAll('.view .card, .view .chapter-item, .view .tile, .view .vitem, .view .section, .view .perso, .view .wr-topic');
   const limit = window.innerHeight;
   for (let i = 0; i < items.length; i++) {
     if (items[i].getBoundingClientRect().top > limit) {
@@ -792,8 +792,8 @@ function bookView(id) {
   const b = getBook(id);
   if (!b) return { title: 'Introuvable', html: view(['<div class="card">Œuvre introuvable.</div>']) };
 
-  const fiche = '<table class="fiche"><tbody>' + b.fiche.map(function (r) {
-    return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>';
+  const fiche = '<table class="fiche fiche-anim"><tbody>' + b.fiche.map(function (r, i) {
+    return '<tr style="--k:' + i + '"><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>';
   }).join('') + '</tbody></table>';
 
   const intro = (b.intro || []).map(function (s) {
@@ -834,12 +834,24 @@ function bookView(id) {
 
     if (b.id === 'boite') {
       house = section('maison', 'home', 'La maison Dar Chouafa', 'Touche un étage pour savoir qui y habite.') +
-        '<div class="card"><div class="house-wrap">' + HOUSE + '<div class="house-info" id="house-info">' + houseInfo(2) + '</div></div></div>';
-      timeline = section('frise', 'clock', 'La frise de l’histoire', 'Fais défiler : les 12 chapitres en un coup d’œil.') +
-        '<div class="card"><div class="timeline">' + b.chapters.map(function (c) {
-          return '<a class="tl-item' + (c.n === 9 || c.n === 12 ? ' key' : '') + '" href="#/livre/' + b.id + '/chapitre/' + c.n + '">' + vignette(c.n) + '<b>Ch. ' + c.n + '</b><span>' + esc(c.title) + '</span></a>';
-        }).join('') + '</div></div>';
+        '<div class="card"><div class="house-wrap">' + HOUSE + '<div class="house-info" id="house-info">' + houseInfo(2) + '</div></div>' + memoCta(b.id + '-maison', 'Jeu : qui habite où ?') + '</div>';
     }
+    // the story at a glance, right under the title: read chapters, where the student is now
+    const lp = store.last(), here = lp && lp.book === b.id && b.chapters[lp.ch - 1] ? lp.ch : 0;
+    const cur = here || (b.chapters.filter(function (c) { return !store.isRead(b.id, c.n); })[0] || b.chapters[0]).n;
+    const ab = b.unitLabel === 'Partie' ? 'P.' : 'Ch.';
+    const readN = store.readCount(b.id, b.chapters.length);
+    timeline = '<div class="card tl-card"><div class="tl-head"><span class="tl-title">' + icon('clock') + ' <strong>La frise de l’histoire</strong></span>' +
+        '<span class="small muted">' + readN + ' / ' + b.chapters.length + (b.unitLabel === 'Partie' ? ' parties lues' : ' chapitres lus') + '</span></div>' +
+      '<div class="tl-wrap"><button type="button" class="tl-nav prev" data-action="tl-scroll" data-d="-1" aria-label="Reculer">‹</button>' +
+      '<div class="timeline" id="timeline">' + b.chapters.map(function (c, i) {
+        const done = store.isRead(b.id, c.n), now = c.n === cur;
+        return '<a class="tl-item' + (done ? ' done' : '') + (now ? ' here' : '') + '" style="--k:' + Math.min(i, 14) + '" href="#/livre/' + b.id + '/chapitre/' + c.n + '">' +
+          (now ? '<span class="tl-pin">' + icon('pin') + ' Tu es ici</span>' : '') +
+          '<span class="tl-pic">' + vignette(c.n, '', b.id) + (done ? '<span class="tl-ok">' + icon('check') + '</span>' : '') + '</span>' +
+          '<b>' + ab + ' ' + c.n + '</b><span>' + esc(c.title) + '</span></a>';
+      }).join('') + '</div><button type="button" class="tl-nav next" data-action="tl-scroll" data-d="1" aria-label="Avancer">›</button></div>' +
+      memoCta(b.id + '-frise', b.unitLabel === 'Partie' ? 'Jeu : l’ordre des parties' : 'Jeu : l’ordre des chapitres') + '</div>';
   } else {
     chapters = '<div class="card center">' + BOX_ART.replace('class="art box-art"', 'class="art box-art" style="width:120px"') +
       '<h3>Contenu en préparation</h3><p class="muted">Les ' + b.plannedUnits + ' seront ajoutés bientôt, avec le texte, les explications en français et en arabe, les cours, les quiz et les examens corrigés.</p>' +
@@ -862,22 +874,39 @@ function bookView(id) {
       '</div><div class="head-art">' + (b.id === 'boite' ? BOX_ART : vignette(1, '', b.id)) + '</div></div></div>',
       b.fullText ? '<a class="card read-cta" href="#/livre/' + b.id + '/chapitre/1/lire"><span class="rc-ico" aria-hidden="true">' + icon('book-open') + '</span>' +
         '<span class="rc-text"><strong>Le texte intégral est dans Miftah</strong><span>Les ' + b.chapters.length + ' chapitres de ' + esc(b.author) + ', à lire et à écouter, avec l’explication de chaque chapitre.</span></span><span class="ch-go" aria-hidden="true">›</span></a>' : '',
+      b.available ? timeline : '',
       '<div class="card"><p>' + b.short + '</p>' + (showAr() && b.shortAr ? '<div class="ar" dir="rtl" lang="ar">' + b.shortAr + '</div>' : '') + '</div>',
       section('fiche', 'id', 'Fiche d’identité', 'La 1re question de l’examen : sache-la par cœur !'),
-      '<div class="card">' + fiche + '</div>',
+      '<div class="card fiche-card">' + fiche + memoCta(b.id + '-fiche', 'Mémorise la fiche en jouant') + '</div>',
       intro ? section('comprendre', 'bulb', 'Comprendre l’œuvre') : '',
       intro ? '<div>' + intro + '</div>' : '',
       house,
-      timeline,
       persos ? section('personnages', 'users', 'Les personnages') : '',
-      persos ? '<div>' + persos + '</div>' : '',
+      persos ? '<div>' + persos + memoCta(b.id + '-persos', 'Jeu : reconnais les personnages', true) + '</div>' : '',
       themes ? section('themes', 'layers', 'Les grands thèmes') : '',
-      themes ? '<div>' + themes + '</div>' : '',
+      themes ? '<div>' + themes + memoCta(b.id + '-themes', 'Jeu : retiens les thèmes', true) + '</div>' : '',
       section('chapitres', 'book-open', b.unitLabel === 'Chapitre' ? 'Les chapitres' : 'Le découpage'),
       chapters
     ]),
-    after: function () { const f = app.querySelector('.house .floor[data-f="2"]'); if (f) f.classList.add('on'); }
+    after: function () {
+      const f = app.querySelector('.house .floor[data-f="2"]'); if (f) f.classList.add('on');
+      // the frise opens on the current chapter
+      const tl = document.getElementById('timeline'), h = tl && tl.querySelector('.here');
+      if (h) tl.scrollLeft = Math.max(0, h.offsetLeft - tl.clientWidth / 2 + h.offsetWidth / 2);
+    }
   };
+}
+
+// "Retiens l'œuvre": a small bar under a block, with the progress of its memo game
+function memoCta(deckId, label, card) {
+  const d = getDeck(deckId);
+  if (!d) return '';
+  const s = deckStats(d), pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+  return '<a class="memo-cta' + (card ? ' card' : '') + (s.done === s.total ? ' all' : '') + '" href="#/mots/' + deckId + '/jeu">' +
+    '<span class="mc-ico">' + icon(s.done === s.total ? 'check' : 'target') + '</span>' +
+    '<span class="mc-body"><strong>' + label + '</strong><span class="mc-meter"><i style="transform:scaleX(' + (pct / 100).toFixed(2) + ')"></i></span>' +
+    '<span class="small muted">' + s.done + ' / ' + s.total + ' retenus' + (s.due ? ' · ' + s.due + ' à revoir' : '') + '</span></span>' +
+    '<span class="btn btn-accent btn-sm">' + icon('play') + ' ' + (s.done ? 'Rejouer' : 'Jouer') + '</span></a>';
 }
 
 function houseInfo(f) {
@@ -904,7 +933,7 @@ let chapterOpen = {};   // the step shown for each chapter during this visit
 function stepsNav(key, cur, reached, b, n) {
   const quiz = !!store.quizResult(b.id, n), read = store.isRead(b.id, n);
   return '<nav class="steps" id="ch-steps" aria-label="Les étapes du chapitre">' +
-    '<div class="st-track" aria-hidden="true"><span id="st-fill" style="transform:scaleX(' + (cur / 4).toFixed(3) + ')"></span></div>' +
+    '<div class="st-track" aria-hidden="true"><span id="st-fill" data-to="' + (cur / 4).toFixed(3) + '" style="transform:scaleX(' + (motionOK() ? 0 : cur / 4).toFixed(3) + ')"></span></div>' +
     '<ol>' + STEP_NAMES.map(function (name, i) {
       const done = read || i < reached || (i === 3 && quiz);
       return '<li><button type="button" class="st' + (i === cur ? ' on' : '') + (done ? ' done' : '') + '" data-action="ch-step" data-step="' + i + '"' +
@@ -976,7 +1005,7 @@ function chapterView(id, nStr) {
 
   const prevQuiz = store.quizResult(b.id, n);
 
-  const questions = c.questions.map(function (q, qi) {
+  function qCard(q, qi) {
     const qid = 'q-' + key + '-' + qi;
     return '<div class="card eq">' +
       '<span class="chip chip-blue pts">' + q.pts + ' pt' + (q.pts > 1 ? 's' : '') + '</span>' +
@@ -990,15 +1019,46 @@ function chapterView(id, nStr) {
       '<div class="model" hidden><strong>Réponse modèle :</strong> ' + q.model + '</div>' +
       '<div class="fb-slot"></div>' +
       '</div>';
-  }).join('');
+  }
+  const questions = c.questions.map(qCard).join('');
+  // more practice: three at first, the others on demand
+  const extra = (c.questionsPlus || []).map(function (q, i) { return qCard(q, 'p' + i); });
+  const more = extra.length ? section('plus-questions', 'layers', 'Encore ' + extra.length + ' questions pour t’entraîner', 'Mêmes types de questions que le jour de l’examen : repérage, figures, lexique, langue, ton avis.') +
+    '<div>' + extra.slice(0, 3).join('') + '</div>' +
+    (extra.length > 3 ? '<div class="more-box" hidden>' + extra.slice(3).join('') + '</div><div class="center"><button type="button" class="btn btn-soft" data-action="show-more">' +
+      icon('layers') + ' Afficher ' + (extra.length - 3) + ' questions de plus</button></div>' : '') : '';
+  // the real questions of the exams (real and mock) on this chapter, as they were asked
+  const exOn = EXAMS.filter(function (e) { return e.book === b.id && e.extrait.chapter === n; })
+    .sort(function (x, y) { return (x.type === 'reel' ? 0 : 1) - (y.type === 'reel' ? 0 : 1); });
+  const savedBank = store.examState('banque').answers;
+  const fromExams = exOn.length ? section('tombees', 'exam', 'Tombées aux examens sur ' + (b.unitLabel === 'Partie' ? 'cette partie' : 'ce chapitre'),
+      exOn.reduce(function (s, e) { return s + e.questions.length; }, 0) + ' questions de ' + exOn.length + ' examen' + (exOn.length > 1 ? 's' : '') + ', à faire ici. Tes réponses sont aussi gardées dans la banque de questions.') +
+    exOn.map(function (e, ei) {
+      const cards = e.questions.map(function (q, qi) {
+        const k = e.id + '#' + qi, tid = 'tq-' + ei + '-' + qi;
+        return '<div class="eq eq-in">' +
+          '<span class="chip chip-blue pts">' + String(q.pts).replace('.', ',') + ' pt' + (q.pts > 1 ? 's' : '') + '</span>' +
+          '<p><strong>' + q.q + '</strong></p>' +
+          '<textarea id="' + tid + '" data-bank="' + k + '" aria-label="Ta réponse" placeholder="Ta réponse…">' + esc(savedBank[k] || '') + '</textarea>' +
+          '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="model">Voir le corrigé</button></div>' +
+          '<div class="model" hidden><strong>Corrigé :</strong> ' + q.model + '</div><div class="fb-slot"></div></div>';
+      }).join('');
+      return '<details class="card ex-group"' + (ei === 0 ? ' open' : '') + '><summary><span class="exg-tag ' + (e.type === 'reel' ? 'reel' : '') + '">' + (e.type === 'reel' ? 'Examen réel' : 'Examen blanc') + '</span>' +
+        '<strong>' + esc(examLabel(e)) + '</strong><span class="small muted">' + e.questions.length + ' questions</span></summary>' +
+        '<p class="small exg-desc">' + icon('book') + ' ' + e.extrait.desc + '</p>' +
+        (e.extrait.texte ? '<details class="exg-text"><summary>Lire l’extrait</summary><div class="ex-texte">' + [].concat(e.extrait.texte).map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div></details>' : '') +
+        cards + '<p class="exg-foot"><a class="btn btn-ghost btn-sm" href="#/examen/' + e.id + '">' + icon('timer') + ' Faire cet examen complet en 2 h</a></p></details>';
+    }).join('') : '';
 
   const full = hasReader(b, n);
   const readCta = full ? '<a class="card read-cta" href="#/livre/' + b.id + '/chapitre/' + n + '/lire">' +
       '<span class="rc-ico" aria-hidden="true">' + icon('headphones') + '</span><span class="rc-text"><strong>' +
-      (b.fullText ? 'Lire et écouter le texte intégral' : 'Lire et écouter le chapitre complet') + '</strong>' +
-      '<span>' + (b.fullText ? 'Le vrai texte de ' + esc(b.author) + ', phrase par phrase · lecture audio' : 'Le chapitre raconté en entier' + (showAr() ? ', avec l’arabe' : '') + ' · lecture audio') + '</span></span>' +
+      (b.fullText ? 'Lire et écouter le texte intégral' : 'Lire et écouter le récit détaillé') + '</strong>' +
+      '<span>' + (b.fullText ? 'Le vrai texte de ' + esc(b.author) + ', phrase par phrase · lecture audio' : 'Résumé long, raconté par Miftah' + (showAr() ? ', avec l’arabe' : '') + ' · lecture audio') + '</span>' +
+      (b.fullText ? '' : '<em class="rc-own">' + icon('alert') + ' Ce n’est pas le texte original de ' + esc(b.author) + '</em>') + '</span>' +
       '<span class="ch-go" aria-hidden="true">›</span></a>' : '';
-  const notice = b.id === 'boite' ? '<div class="notice">' + icon('book') + ' Le texte intégral du roman est protégé par le droit d’auteur : lis-le dans ton livre, puis utilise ce récit détaillé pour bien comprendre et réviser.</div>' : '';
+  const notice = !b.fullText ? '<div class="notice">' + icon('book') + ' Le texte ' + (b.id === 'antigone' ? 'de la pièce' : 'intégral du roman') + ' est protégé par le droit d’auteur : lis-le dans ton livre, puis utilise ce récit détaillé pour bien comprendre et réviser.</div>' : '';
 
   function panel(i, inner) {
     return '<section class="step-panel" data-panel="' + i + '"' + (i === cur ? '' : ' hidden') + ' aria-label="Étape ' + (i + 1) + ' : ' + STEP_NAMES[i] + '">' + inner + stepFoot(i) + '</section>';
@@ -1015,7 +1075,7 @@ function chapterView(id, nStr) {
     panel(3, section('quiz', 'target', 'Quiz : as-tu bien compris ?', prevQuiz ? 'Ton meilleur score : ' + prevQuiz.score + ' / ' + prevQuiz.total : 'Touche la bonne réponse.') +
       '<div class="card" id="quiz-box" data-scope="chapter">' + quizHtml(c.quiz) + '<div class="quiz-score"></div></div>') +
     panel(4, section('questions', 'exam', 'Questions type examen', 'Comme à l’examen régional. Écris ta réponse et fais-la corriger.') +
-      '<div>' + questions + '</div>' + finishCard(b, n, done));
+      '<div>' + questions + '</div>' + more + fromExams + finishCard(b, n, done));
 
   return {
     title: b.unitLabel + ' ' + n,
@@ -1037,7 +1097,12 @@ function chapterView(id, nStr) {
       '</div>'
     ]),
     // the original text helps the AI teacher: load it in the background
-    after: function () { if (b.fullText) loadDJ().catch(function () {}); }
+    after: function () {
+      if (b.fullText) loadDJ().catch(function () {});
+      // the step bar fills up to the current step when the page opens
+      const fill = document.getElementById('st-fill');
+      if (fill) setTimeout(function () { fill.style.transform = 'scaleX(' + fill.getAttribute('data-to') + ')'; }, 120);
+    }
   };
 }
 
@@ -1057,7 +1122,9 @@ function showStep(i, scroll) {
   const btns = app.querySelectorAll('#ch-steps .st');
   const reached = stepReached(key);
   for (let j = 0; j < btns.length; j++) {
-    const on = j === i, done = j < reached || btns[j].classList.contains('done');
+    const on = j === i, was = btns[j].classList.contains('done'), done = j < reached || was;
+    if (done && !was) btns[j].classList.add('just-done');
+    if (on) { btns[j].classList.remove('st-go'); void btns[j].offsetWidth; btns[j].classList.add('st-go'); }
     btns[j].classList.toggle('on', on);
     btns[j].classList.toggle('done', done);
     if (on) btns[j].setAttribute('aria-current', 'step'); else btns[j].removeAttribute('aria-current');
@@ -1068,7 +1135,9 @@ function showStep(i, scroll) {
   // bring the top of the new step just under the (sticky) step bar
   const nav = document.getElementById('ch-steps'), box = document.getElementById('step-panels');
   if (scroll && nav && box) {
-    const under = nav.getBoundingClientRect().bottom + 8, top = box.getBoundingClientRect().top;
+    // where the bar sits once it sticks (not where it is now, before the page moves)
+    const stuck = parseFloat(window.getComputedStyle(nav).top) || 0;
+    const under = stuck + nav.offsetHeight + 14, top = box.getBoundingClientRect().top;
     if (top < under || top > window.innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.pageYOffset + top - under));
   }
   const panel = panels[i];
@@ -1132,16 +1201,21 @@ function readerView(id, nStr) {
   const source = b.fullText
     ? '<div class="notice small">' + icon('book') + ' Texte intégral de ' + esc(b.author) + ' (' + b.year + '), œuvre du domaine public, d’après l’édition du Project Gutenberg. ' +
       'Les mots difficiles sont expliqués dans l’étape « Mots » du chapitre.</div>'
-    : '<div class="notice small">' + icon('book') + ' Ce récit complet est écrit par Miftah pour t’aider à comprendre : ce n’est pas le texte original de Sefrioui, protégé par le droit d’auteur. Pour les extraits de l’examen, lis aussi ton livre.</div>';
+    : '<div class="notice small">' + icon('book') + ' Pour les extraits de l’examen, lis aussi ' + (b.id === 'antigone' ? 'la pièce' : 'le roman') + ' dans ton livre : ce récit t’aide à le comprendre, il ne le remplace pas.</div>';
+  // a retelling (La Boîte, Antigone) says clearly at the top that it is not the author's text
+  const own = b.fullText ? '' : '<div class="rd-own" role="note"><span class="rd-own-ico">' + icon('feather') + '</span><span><strong>Récit raconté par Miftah</strong>' +
+    'Ce n’est pas le texte original ' + (b.id === 'antigone' ? 'de Jean Anouilh' : 'd’Ahmed Sefrioui') + ' : c’est un résumé détaillé, écrit avec nos mots, pour t’aider à comprendre ' + (b.unitLabel === 'Partie' ? 'la partie' : 'le chapitre') + '.' +
+    (showAr() ? '<span class="ar" dir="rtl" lang="ar">هذا ليس النص الأصلي للمؤلف، بل تلخيص مفصل كتبناه بكلماتنا لمساعدتك على الفهم.</span>' : '') + '</span></div>';
 
   return {
     title: 'Lecture · ' + b.unitLabel + ' ' + n,
     note: { key: b.id + ':' + n, label: b.title + ' · ' + b.unitLabel + ' ' + n + ' : ' + c.title },
     html: view([
       '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
-        '<span class="kicker">' + (b.fullText ? 'Texte intégral' : 'Lecture') + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + '</span>' +
+        '<span class="kicker">' + (b.fullText ? 'Texte intégral' : 'Récit détaillé') + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + '</span>' +
         '<h1>' + esc(c.title) + '</h1><p class="ar-title" lang="ar">' + c.titleAr + '</p>' +
       '</div><div class="head-art">' + vignette(n, '', b.id) + '</div></div></div>',
+      own,
       '<p class="small muted rd-hint">' + icon('headphones') + ' Appuie sur lecture pour écouter, ou touche un paragraphe pour commencer à cet endroit.</p>',
       arHelp,
       '<article class="card reader' + (b.fullText ? ' reader-orig' : '') + '" lang="fr">' + paras + '</article>',
@@ -1453,10 +1527,41 @@ function masteryCard(b, n) {
     return '<a class="chip' + (st === 'done' ? ' chip-green' : '') + '" href="#/examen/' + e.id + '">' + (st === 'done' ? icon('check') + ' ' : '') +
       (e.type === 'reel' ? esc(e.region) + ' ' + e.year : 'Examen blanc ' + e.num) + '</a>';
   }).join('');
-  return '<div class="card mastery-card lvl-' + m.level + '"><div class="row"><span class="spacer"><span class="small muted">Ta maîtrise ' + (b.unitLabel === 'Partie' ? 'de la partie' : 'du chapitre') + '</span><br>' +
-    '<strong class="m-name">' + m.name + '</strong>' + (showAr() ? ' <span class="ar-inline small muted" lang="ar">' + m.ar + '</span>' : '') + '</span>' + pips(m.level, 'pips-lg') + '</div>' +
-    '<p class="small" style="margin:8px 0 0">' + icon('target') + ' ' + m.tip + '</p>' +
-    (links ? '<p class="small muted" style="margin:10px 0 4px">Examens sur ' + (b.unitLabel === 'Partie' ? 'cette partie' : 'ce chapitre') + ' :</p><div>' + links + '</div>' : '') + '</div>';
+  const U = b.unitLabel === 'Partie';
+  // four steps to master a chapter: the filled ones grow one after the other, the next one shines
+  const segs = MC_STEPS.map(function (s, i) {
+    const on = i < m.level, nxt = i === m.level;
+    return '<li class="mc-seg' + (on ? ' on' : '') + (nxt ? ' next' : '') + '" style="--k:' + i + '"><span class="mc-bar"><i></i></span>' +
+      '<span class="mc-lab">' + icon(on ? 'check' : s[0]) + s[1] + '</span></li>';
+  }).join('');
+  return '<div class="card mastery-card lvl-' + m.level + '" id="mastery-card" data-level="' + m.level + '">' +
+    '<div class="mc-top"><span class="mc-badge" aria-hidden="true">' + icon(MC_ICO[m.level]) + '</span>' +
+      '<span class="mc-txt"><span class="small muted">Ta maîtrise ' + (U ? 'de la partie' : 'du chapitre') + '</span>' +
+      '<strong class="m-name">' + m.name + (showAr() ? ' <span class="ar-inline small muted" lang="ar">' + m.ar + '</span>' : '') + '</strong></span>' +
+      '<span class="mc-pct" aria-label="Niveau ' + m.level + ' sur 4"><b data-count="' + m.level * 25 + '">' + m.level * 25 + '</b>%</span></div>' +
+    '<ol class="mc-track" aria-label="Les 4 niveaux">' + segs + '</ol>' +
+    '<p class="mc-tip">' + icon(m.level >= 4 ? 'trophy' : 'target') + '<span>' + m.tip + '</span></p>' +
+    (links ? '<p class="small muted" style="margin:10px 0 4px">Examens sur ' + (U ? 'cette partie' : 'ce chapitre') + ' :</p><div>' + links + '</div>' : '') + '</div>';
+}
+const MC_STEPS = [['book-open', 'Lu'], ['target', 'Quiz 50 %'], ['star', 'Quiz 80 %'], ['exam', 'Examen 10/20']];
+const MC_ICO = ['compass', 'book-open', 'bulb', 'star', 'trophy'];
+
+// after a quiz or « Terminer », the card changes in place: a level gained is celebrated
+function refreshMastery(b, n) {
+  const old = document.getElementById('mastery-card');
+  if (!old) return;
+  const before = parseInt(old.getAttribute('data-level'), 10) || 0;
+  const box = document.createElement('div');
+  box.innerHTML = masteryCard(b, n);
+  const card = box.firstChild;
+  card.classList.add('mc-again');
+  if (mastery(b.id, n).level > before) {
+    card.classList.add('mc-up');
+    const segs = card.querySelectorAll('.mc-seg');
+    for (let i = 0; i < segs.length; i++) if (i < before) segs[i].classList.add('was');
+  }
+  old.parentNode.replaceChild(card, old);
+  countUp(card);
 }
 
 // ---------------------------------------------------------------- progress & badges page
@@ -1678,12 +1783,13 @@ function revisionView() {
 }
 
 // ---------------------------------------------------------------- vocabulary: flip cards with "Je connais"
+let leveledFrom = 0;   // the words of a level just added get a short animation
 function vocabItem(w) {
   const st = wordState(w.id), known = st === 'known';
-  return '<div class="vitem' + (known ? ' is-known' : '') + '" data-wid="' + w.id + '">' +
+  return '<div class="vitem' + (known ? ' is-known' : '') + (leveledFrom && w.lv > leveledFrom ? ' vl-new' : '') + '" data-wid="' + w.id + '">' +
     '<button type="button" class="vcard flip3d" data-action="flip" aria-expanded="false" aria-label="' + esc(w.w) + ' : touche pour voir le sens">' +
       '<span class="vc-inner">' +
-        '<span class="vc-face vc-front"><span class="w">' + esc(w.w) + '</span><span class="hint">' + icon('arrow') + ' Touche pour voir le sens</span></span>' +
+        '<span class="vc-face vc-front">' + (w.lv > 1 ? '<span class="vl-tag l' + w.lv + '">' + LEVEL_NAMES[w.lv] + '</span>' : '') + '<span class="w">' + esc(w.w) + '</span><span class="hint">' + icon('arrow') + ' Touche pour voir le sens</span></span>' +
         '<span class="vc-face vc-back" aria-hidden="true"><span class="w-sm">' + esc(w.w) + '</span><span class="d">' + esc(w.d) + '</span>' +
           (showAr() && w.a ? '<span class="a" lang="ar">' + esc(w.a) + '</span>' : '') + '</span>' +
       '</span></button>' +
@@ -1694,9 +1800,29 @@ function vocabItem(w) {
     '</div></div>';
 }
 
+// How many words: Essentiel (the chapter's base list), Plus, Expert. One choice for every chapter,
+// and once all the words of a level are known, the next level is offered.
+function levelPick(deck) {
+  if (!deck.ch) return '';
+  const b = getBook(deck.book), c = b && b.chapters[deck.ch - 1];
+  if (!c) return '';
+  const n = [1, 2, 3].map(function (l) { return chapterWords(b, c, l).length; });
+  if (n[2] <= n[0]) return '';
+  const cur = vocabLevel(), s = deckStats(deck);
+  const seg = [1, 2, 3].map(function (l) {
+    return '<button type="button" class="vl-opt' + (l === cur ? ' on' : '') + '" data-action="vocab-level" data-lv="' + l + '" aria-pressed="' + (l === cur) + '">' +
+      '<span class="vl-dots" aria-hidden="true">' + '<i></i><i></i><i></i>'.slice(0, l * 7) + '</span><b>' + LEVEL_NAMES[l] + '</b><span>' + n[l - 1] + ' mots</span></button>';
+  }).join('');
+  const up = !s.toLearn && cur < 3 && n[cur] > n[cur - 1]
+    ? '<div class="vl-up">' + icon('trophy') + '<span><strong>Tu connais tous les mots « ' + LEVEL_NAMES[cur] + ' » !</strong>Passe au niveau ' + LEVEL_NAMES[cur + 1] + ' : ' + (n[cur] - n[cur - 1]) + ' mots de plus.</span>' +
+      '<button type="button" class="btn btn-gold btn-sm" data-action="vocab-level" data-lv="' + (cur + 1) + '">' + icon('arrow') + ' Niveau ' + LEVEL_NAMES[cur + 1] + '</button></div>' : '';
+  return '<div class="card vl-pick"><p class="vl-q">' + icon('layers') + ' <span><strong>Combien de mots veux-tu apprendre ?</strong><span class="small muted">Ton choix vaut pour tous les chapitres. Commence par l’essentiel, puis va plus loin.</span></span></p>' +
+    '<div class="vl-seg" role="group" aria-label="Niveau de vocabulaire">' + seg + '</div>' + up + '</div>';
+}
+
 function vocabBlock(deck) {
   const s = deckStats(deck);
-  return '<div class="vocab">' + deck.words.map(vocabItem).join('') + '</div>' +
+  return levelPick(deck) + '<div class="vocab">' + deck.words.map(vocabItem).join('') + '</div>' +
     '<div class="card learn-cta" id="learn-' + deck.id + '">' + learnCta(deck, s) + '</div>';
 }
 
@@ -1754,12 +1880,13 @@ function deckView(id) {
     title: d.title,
     html: view([
       '<div class="card chapter-head words-head"><div class="head-flex"><div class="head-text">' +
-        '<span class="kicker">' + d.kicker + ' · ' + s.total + ' mots</span><h1>' + esc(d.title) + '</h1>' +
+        '<span class="kicker">' + d.kicker + ' · ' + s.total + (d.memo ? ' éléments' : ' mots') + '</span><h1>' + esc(d.title) + '</h1>' +
         '<p class="wh-sub">' + s.done + ' acquis sur ' + s.total + (s.due ? ' · ' + s.due + ' à réviser aujourd’hui' : '') + '</p>' +
       '</div><div class="head-art' + (d.ch ? '' : ' head-ico') + '">' + (d.ch ? vignette(d.ch, '', d.book) : icon(d.ico)) + '</div></div></div>',
       '<div class="row">' + (d.ch ? '<a class="btn btn-ghost" href="#/livre/' + d.book + '/chapitre/' + d.ch + '">' + icon('book-open') + ' Voir le chapitre</a>' : '') +
+        (d.memo ? '<a class="btn btn-ghost" href="#/livre/' + d.book + '">' + icon('book-open') + ' Voir l’œuvre</a>' : '') +
         '<a class="btn btn-ghost" href="#/mots">' + icon('layers') + ' Tous mes mots</a></div>',
-      section('mots', 'type', 'Les mots', 'Touche une carte pour la retourner. Coche « Je connais » si tu le sais déjà.'),
+      section('mots', d.memo ? 'target' : 'type', d.memo ? 'À retenir' : 'Les mots', 'Touche une carte pour la retourner. Coche « Je connais » si tu le sais déjà.'),
       vocabBlock(d)
     ])
   };
@@ -2324,7 +2451,30 @@ app.addEventListener('click', async function (ev) {
   if (action === 'jump') {
     ev.preventDefault();
     const target = document.getElementById(el.getAttribute('href').slice(1));
-    if (target) target.scrollIntoView({ behavior: store.settings().anim ? 'smooth' : 'auto', block: 'start' });
+    // stop under the top bar, not behind it
+    const bar = document.querySelector('.topbar');
+    const top = target ? target.getBoundingClientRect().top + window.pageYOffset - ((bar ? bar.offsetHeight : 60) + 12) : 0;
+    if (target) { try { window.scrollTo({ top: top, behavior: motionOK() ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, top); } }
+  }
+  else if (action === 'show-more') {
+    const box = el.parentNode.previousElementSibling;
+    if (box) { box.hidden = false; box.classList.add('st-in'); }
+    el.parentNode.parentNode.removeChild(el.parentNode);
+  }
+  else if (action === 'vocab-level') {
+    const lv = parseInt(el.getAttribute('data-lv'), 10), was = vocabLevel();
+    leveledFrom = lv > was ? was : 0;
+    store.setSetting('vocabLevel', lv);
+    resetDecks();
+    const y = window.pageYOffset;
+    render();
+    window.scrollTo(0, y);
+    if (lv > was) toast('Niveau ' + LEVEL_NAMES[lv] + ' : les nouveaux mots sont ajoutés.');
+    setTimeout(function () { leveledFrom = 0; }, 2000);
+  }
+  else if (action === 'tl-scroll') {
+    const tl = el.parentNode.querySelector('.timeline');
+    if (tl) { const d = parseInt(el.getAttribute('data-d'), 10) * tl.clientWidth * 0.8; try { tl.scrollBy({ left: d, behavior: motionOK() ? 'smooth' : 'auto' }); } catch (e) { tl.scrollLeft += d; } }
   }
 
   else if (action === 'floor') { selectFloor(el); }
@@ -2341,8 +2491,12 @@ app.addEventListener('click', async function (ev) {
       updateNav();
     }
     const btns = app.querySelectorAll('#ch-steps .st');
-    for (let j = 0; j < btns.length; j++) btns[j].classList.add('done');
-    toast('Chapitre ' + fn + ' terminé, bravo !');
+    for (let j = 0; j < btns.length; j++) {
+      if (!btns[j].classList.contains('done')) btns[j].classList.add('done', 'just-done');
+      if (!btns[j].classList.contains('on')) btns[j].querySelector('.st-n').innerHTML = icon('check');
+    }
+    refreshMastery(fb, fn);
+    toast(fb.unitLabel + ' ' + fn + (fb.unitLabel === 'Partie' ? ' terminée' : ' terminé') + ', bravo !');
     announceBadges();
   }
   else if (action === 'home-book') {
@@ -2468,7 +2622,11 @@ app.addEventListener('click', async function (ev) {
       slot.innerHTML = '<div class="score-box"><strong>' + score + ' / ' + quiz.length + '</strong>' + msg +
         '<div class="row" style="margin-top:10px;justify-content:center"><button type="button" class="btn btn-soft" data-action="retry">Recommencer</button>' +
         (chapterQuiz ? '<button type="button" class="btn btn-gold" data-action="ch-step" data-step="4">Étape suivante : Examen ' + icon('arrow') + '</button>' : '') + '</div></div>';
-      if (chapterQuiz) { const sb = app.querySelector('#ch-steps .st[data-step="3"]'); if (sb) sb.classList.add('done'); }
+      if (chapterQuiz) {
+        const sb = app.querySelector('#ch-steps .st[data-step="3"]'); if (sb) sb.classList.add('done');
+        const mq = location.hash.match(/^#\/livre\/([\w-]+)\/chapitre\/(\d+)/);
+        if (mq) refreshMastery(getBook(mq[1]), parseInt(mq[2], 10));
+      }
       if (perfect) confetti(slot.firstChild);
     }
   }
@@ -2556,7 +2714,9 @@ app.addEventListener('click', async function (ev) {
   else if (action === 'correct') {
     const b = getBook(el.getAttribute('data-book'));
     const n = parseInt(el.getAttribute('data-ch'), 10);
-    const q = b.chapters[n - 1].questions[parseInt(el.getAttribute('data-qi'), 10)];
+    const qs = String(el.getAttribute('data-qi'));
+    const q = qs.charAt(0) === 'p' ? (b.chapters[n - 1].questionsPlus || [])[parseInt(qs.slice(1), 10)] : b.chapters[n - 1].questions[parseInt(qs, 10)];
+    if (!q) return;
     const answer = document.getElementById(el.getAttribute('data-target')).value;
     await runCorrection(el, {
       task: 'correct', book: b.title, chapter: n, chapterTitle: b.chapters[n - 1].title,

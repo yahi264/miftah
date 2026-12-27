@@ -21,19 +21,79 @@ const ROLE = {
 let DECKS = null;
 // a work's vocabulary arrives when the work is opened (data/load.js): the decks are then built again
 export function resetDecks() { DECKS = null; }
+
+// Vocabulary level chosen by the student: 1 = essential words, 2 = more, 3 = all (expert).
+export const LEVEL_NAMES = ['', 'Essentiel', 'Plus', 'Expert'];
+export function vocabLevel() {
+  const v = parseInt(store.settings().vocabLevel, 10);
+  return v >= 1 && v <= 3 ? v : 1;
+}
+// the words of a chapter up to a level: the base list, then the extra words of level 2 and 3
+export function chapterWords(b, c, level) {
+  const base = (c.vocab || []).map(function (v, i) { return { id: b.id + '-' + c.n + ':' + i, w: v.w, d: v.d, a: v.a, lv: 1 }; });
+  const plus = (c.vocabPlus || []).map(function (v, i) { return { id: b.id + '-' + c.n + ':p' + i, w: v.w, d: v.d, a: v.a, lv: v.lv === 3 ? 3 : 2 }; });
+  return base.concat(plus).filter(function (w) { return w.lv <= level; });
+}
+
+// "Retenir l'œuvre": the facts of the exam's first question, learnt with the same game as the words
+const FICHE_Q = {
+  'Titre': ['Le titre de l’œuvre', 'عنوان المؤلَّف'], 'Auteur': ['L’auteur', 'المؤلف'], 'Genre': ['Le genre', 'الجنس الأدبي'],
+  'Date de publication': ['La date de publication', 'تاريخ النشر'], 'Date': ['La date', 'التاريخ'], 'Lieu': ['Le lieu', 'المكان'],
+  'Lieux': ['Les lieux', 'الأمكنة'], 'Époque': ['L’époque', 'الزمن'], 'Narrateur': ['Le narrateur', 'السارد'],
+  'Structure': ['La structure', 'البنية'], 'Source': ['La source', 'المصدر'], 'Contexte': ['Le contexte', 'السياق']
+};
+const MEMO_ASK = {
+  fiche: { meaning: 'Dans la fiche, c’est…', word: 'Complète la fiche', type: 'Complète la fiche', pairs: 'Relie chaque case de la fiche', intro: 'À retenir' },
+  persos: { meaning: 'Qui est ce personnage ?', word: 'Qui est-ce ?', type: 'Écris le nom du personnage', pairs: 'Relie chaque personnage à son rôle', intro: 'Personnage' },
+  maison: { meaning: 'Qui habite là ?', word: 'Où est-ce ?', type: 'Écris le lieu', pairs: 'Relie chaque étage à ses habitants', intro: 'Dar Chouafa' },
+  themes: { meaning: 'Que dit ce thème ?', word: 'Quel thème ?', type: 'Écris le thème', pairs: 'Relie chaque thème à son idée', intro: 'Thème' },
+  frise: { meaning: 'C’est quel moment de l’histoire ?', word: 'Que se passe-t-il ici ?', type: 'Écris le titre', pairs: 'Remets chaque titre à sa place', intro: 'Moment de l’histoire' }
+};
+const HOUSE_DECK = [
+  ['Le rez-de-chaussée', 'La Chouafa, la voyante, y habite.', 'تسكن فيه الشوافة، العرّافة.'],
+  ['Le 1er étage', 'Driss El Aouad, sa femme Rahma et leur fille Zineb.', 'إدريس العواد وزوجته رحمة وابنتهما زينب.'],
+  ['Le 2e étage', 'Le narrateur, ses parents, et la voisine Fatma Bziouya.', 'السارد ووالداه، والجارة فاطمة البزيوية.'],
+  ['La terrasse', 'Le lieu partagé : linge, discussions… et disputes.', 'مكان مشترك: الغسيل والأحاديث... والشجارات.'],
+  ['Dar Chouafa', '« La maison de la voyante », où vit l’enfant, dans la médina de Fès.', '«دار الشوافة»، حيث يعيش الطفل في المدينة القديمة بفاس.']
+];
+function plain(s) { return String(s || '').replace(/<sup>([^<]*)<\/sup>/g, '$1').replace(/<[^>]+>/g, '').trim(); }
+function firstSentence(s) { const t = plain(s); const m = t.match(/^.{20,170}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 170); }
+
+function memoDecks(b, short) {
+  const out = [];
+  function deck(kind, ico, title, words) {
+    if (words.length < 3) return;
+    out.push({ id: b.id + '-' + kind, group: 'memo-' + b.id, book: b.id, memo: kind, ico: ico, title: title, kicker: 'Retenir · ' + short,
+      words: words.map(function (w, i) { w.id = b.id + '-' + kind + ':' + i; w.ask = MEMO_ASK[kind]; if (String(w.w).length > 26) w.noType = true; return w; }) });
+  }
+  deck('fiche', 'id', 'La fiche d’identité', (b.fiche || []).map(function (r) {
+    const q = FICHE_Q[r[0]] || [r[0], ''];
+    return { w: plain(r[1]), d: q[0], a: q[1], lbl: r[0], noListen: true };
+  }));
+  if (b.id === 'boite') deck('maison', 'home', 'La maison Dar Chouafa', HOUSE_DECK.map(function (h) { return { w: h[0], d: h[1], a: h[2] }; }));
+  deck('persos', 'users', 'Les personnages', (b.personnages || []).map(function (p) { return { w: p.nom, d: plain(p.role), a: p.roleAr || '' }; }));
+  deck('themes', 'layers', 'Les grands thèmes', (b.themes || []).map(function (t) { return { w: plain(t.titre), d: firstSentence([].concat(t.fr)[0]), a: t.titreAr || '' }; }));
+  deck('frise', 'clock', b.unitLabel === 'Partie' ? 'L’ordre des parties' : 'L’ordre des chapitres', b.chapters.map(function (c) {
+    return { w: plain(c.title), d: (b.unitLabel || 'Chapitre') + ' ' + c.n, a: c.titleAr || '', noType: true };
+  }));
+  return out;
+}
+
 export function decks() {
   if (DECKS) return DECKS;
   DECKS = [];
-  // one deck per chapter of every work that has content
+  const level = vocabLevel();
+  // for every work that has content: what to remember about the work, then one deck per chapter
   BOOKS.forEach(function (b) {
     if (!b.available) return;
     const short = b.id === 'boite' ? 'Boîte' : b.id === 'dernier-jour' ? 'Dernier Jour' : b.title;
+    DECKS = DECKS.concat(memoDecks(b, short));
     b.chapters.forEach(function (c) {
       if (!c.vocab || !c.vocab.length) return;
       DECKS.push({
         id: b.id + '-' + c.n, group: b.id, book: b.id, ch: c.n, ico: 'book-open',
         title: c.title, kicker: short + ' · ' + (b.unitLabel || 'Chapitre') + ' ' + c.n,
-        words: c.vocab.map(function (v, i) { return { id: b.id + '-' + c.n + ':' + i, w: v.w, d: v.d, a: v.a }; })
+        words: chapterWords(b, c, level), more: chapterWords(b, c, 3).length
       });
     });
   });
@@ -167,10 +227,11 @@ function motionOK() {
   return store.settings().anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-// 3 wrong options that differ from the right one on `field`
+// 3 wrong options that differ from the right one on `field` (for the fiche: the same box in another work first)
 function distractors(word, field, n) {
   const pool = allWords();
-  const same = shuffle(pool.filter(function (w) { return w.deck === word.deck; }));
+  const twin = word.lbl ? shuffle(pool.filter(function (w) { return w.lbl === word.lbl && w.id !== word.id; })) : [];
+  const same = twin.concat(shuffle(pool.filter(function (w) { return w.deck === word.deck; })));
   const group = shuffle(pool.filter(function (w) { return w.group === word.group && w.deck !== word.deck; }));
   const other = shuffle(pool.filter(function (w) { return w.group !== word.group; }));
   const out = [], seen = [word[field]];
@@ -208,7 +269,7 @@ function pickWords(deckId) {
 
 function exFor(w, kind) {
   const ar = showAr() && w.a;
-  if (kind === 'listen' && !canSpeak()) kind = 'word';
+  if (kind === 'listen' && (!canSpeak() || w.noListen)) kind = 'word';
   if (kind === 'type' && w.noType) kind = 'word';
   if (kind === 'arabic' && !ar) kind = 'word';
   const ex = { type: kind, w: w };
@@ -298,7 +359,7 @@ function draw() {
   }
   G.lastPct = progressPct();
   if (ex.type === 'listen') setTimeout(function () { speak(ex.w.w); }, 350);
-  if (ex.type === 'intro') setTimeout(function () { speak(ex.w.w); }, 450);
+  if (ex.type === 'intro' && !ex.w.noListen) setTimeout(function () { speak(ex.w.w); }, 450);
   const input = G.root.querySelector('.wg-input');
   if (input) setTimeout(function () { input.focus(); }, 300);
 }
@@ -307,8 +368,14 @@ function sayBtn(text, big) {
   return canSpeak() ? '<button type="button" class="wg-say' + (big ? ' big' : '') + '" data-g="say" data-text="' + esc(text) + '" aria-label="Écouter « ' + esc(text) + ' »">' + icon('volume') + '</button>' : '';
 }
 
+// the question line: words, or the facts of a work (each memo deck says it its own way)
+const ASK = { intro: 'Nouveau mot', meaning: 'Que veut dire ce mot ?', word: 'Quel mot correspond à ce sens ?', arabic: 'Traduis en français',
+  listen: 'Écoute et choisis le mot', type: 'Écris le mot', pairs: 'Associe chaque mot à son sens' };
+function ask(w, kind) { return (w && w.ask && w.ask[kind]) || (w && w.ask ? { arabic: 'Choisis la bonne réponse', listen: 'Écoute et choisis' }[kind] : '') || ASK[kind]; }
+
 function optsHtml(options, field, ar) {
-  return '<div class="wg-opts' + (field === 'd' ? ' long' : '') + '">' + options.map(function (o, i) {
+  const long = field === 'd' || options.some(function (o) { return String(o[field]).length > 28; });
+  return '<div class="wg-opts' + (long ? ' long' : '') + '">' + options.map(function (o, i) {
     return '<button type="button" class="wg-opt" data-g="opt" data-i="' + i + '" style="--k:' + i + '"><span class="k"><b>' + (i + 1) + '</b></span><span class="t">' + esc(o[field]) + '</span></button>';
   }).join('') + '</div>';
 }
@@ -316,33 +383,36 @@ function optsHtml(options, field, ar) {
 function exHtml(ex) {
   const w = ex.w;
   if (ex.type === 'intro') {
-    return '<p class="wg-label"><span class="wg-new">' + icon('sparkles') + ' Nouveau mot</span></p>' +
+    return '<p class="wg-label"><span class="wg-new">' + icon('sparkles') + ' ' + ask(w, 'intro') + '</span></p>' +
+      (w.ask ? '<p class="wg-def wg-q">' + esc(w.d) + '</p><div class="wg-card intro"><div class="wg-word">' + esc(w.w) + '</div>' +
+        (showAr() && w.a ? '<p class="wg-ar" lang="ar" dir="rtl">' + esc(w.a) + '</p>' : '') + '</div>' : '') +
+      (w.ask ? '' :
       '<div class="wg-card intro"><div class="wg-word">' + esc(w.w) + ' ' + sayBtn(w.w) + '</div>' +
       '<p class="wg-def">' + esc(w.d) + '</p>' +
       (showAr() && w.a ? '<p class="wg-ar" lang="ar" dir="rtl">' + esc(w.a) + '</p>' : '') +
-      (w.ex ? '<p class="wg-exm">' + icon('quote') + ' ' + esc(w.ex) + '</p>' : '') + '</div>';
+      (w.ex ? '<p class="wg-exm">' + icon('quote') + ' ' + esc(w.ex) + '</p>' : '') + '</div>');
   }
   if (ex.type === 'meaning') {
-    return '<p class="wg-label">Que veut dire ce mot ?</p><div class="wg-prompt"><div class="wg-word">' + esc(w.w) + ' ' + sayBtn(w.w) + '</div></div>' + optsHtml(ex.options, 'd');
+    return '<p class="wg-label">' + ask(w, 'meaning') + '</p><div class="wg-prompt"><div class="wg-word' + (String(w.w).length > 30 ? ' long' : '') + '">' + esc(w.w) + ' ' + (w.noListen ? '' : sayBtn(w.w)) + '</div></div>' + optsHtml(ex.options, 'd');
   }
   if (ex.type === 'word') {
-    return '<p class="wg-label">Quel mot correspond à ce sens ?</p><div class="wg-prompt bubble"><p class="wg-def">' + esc(w.d) + '</p></div>' + optsHtml(ex.options, 'w');
+    return '<p class="wg-label">' + ask(w, 'word') + '</p><div class="wg-prompt bubble"><p class="wg-def">' + esc(w.d) + '</p></div>' + optsHtml(ex.options, 'w');
   }
   if (ex.type === 'arabic') {
-    return '<p class="wg-label">Traduis en français</p><div class="wg-prompt bubble"><p class="wg-ar big" lang="ar" dir="rtl">' + esc(w.a) + '</p></div>' + optsHtml(ex.options, 'w');
+    return '<p class="wg-label">' + ask(w, 'arabic') + '</p><div class="wg-prompt bubble"><p class="wg-ar big" lang="ar" dir="rtl">' + esc(w.a) + '</p></div>' + optsHtml(ex.options, 'w');
   }
   if (ex.type === 'listen') {
-    return '<p class="wg-label">Écoute et choisis le mot</p><div class="wg-prompt listen">' + sayBtn(w.w, true) +
+    return '<p class="wg-label">' + ask(w, 'listen') + '</p><div class="wg-prompt listen">' + sayBtn(w.w, true) +
       '<button type="button" class="wg-slow" data-g="slow" data-text="' + esc(w.w) + '">' + icon('clock') + ' Plus lentement</button></div>' + optsHtml(ex.options, 'w');
   }
   if (ex.type === 'type') {
-    return '<p class="wg-label">Écris le mot</p><div class="wg-prompt bubble"><p class="wg-def">' + esc(w.d) + '</p>' +
+    return '<p class="wg-label">' + ask(w, 'type') + '</p><div class="wg-prompt bubble"><p class="wg-def">' + esc(w.d) + '</p>' +
       (showAr() && w.a ? '<p class="wg-ar" lang="ar" dir="rtl">' + esc(w.a) + '</p>' : '') + '</div>' +
       '<input class="wg-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse" placeholder="Écris ici…">' +
       '<div class="wg-hintline"><button type="button" class="btn btn-ghost btn-sm" data-g="hint">' + icon('bulb') + ' Indice</button><span class="wg-hint" aria-live="polite"></span></div>';
   }
   if (ex.type === 'pairs') {
-    return '<p class="wg-label">Associe chaque mot à son sens</p><div class="wg-pairs">' +
+    return '<p class="wg-label">' + ask(ex.words[0], 'pairs') + '</p><div class="wg-pairs">' +
       '<div class="col">' + ex.left.map(function (p, i) { return '<button type="button" class="wg-pair" data-g="pair" data-side="l" data-id="' + p.id + '" style="--k:' + i + '">' + esc(p.w) + '</button>'; }).join('') + '</div>' +
       '<div class="col">' + ex.right.map(function (p, i) { return '<button type="button" class="wg-pair long" data-g="pair" data-side="r" data-id="' + p.id + '" style="--k:' + (i + 1) + '">' + esc(p.d) + '</button>'; }).join('') + '</div></div>';
   }

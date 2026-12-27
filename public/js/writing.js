@@ -88,7 +88,7 @@ export function writingHubView(bookId) {
     const l = last(t.id), b = best(t.id), draft = !l && words(store.note(t.noteKey)) > 0;
     const status = l ? '<span class="wr-st wr-st-' + tone(b) + '"><b>' + fmt(b) + '</b>/10</span>'
       : draft ? '<span class="wr-st wr-st-draft">' + icon('pen') + 'Brouillon</span>' : '<span class="wr-st wr-st-new">Nouveau</span>';
-    return '<a class="wr-topic reveal" href="#/ecrit/' + t.id + '" data-src="' + t.src + '">' +
+    return '<a class="wr-topic" href="#/ecrit/' + t.id + '" data-src="' + t.src + '">' +
       '<span class="wr-tag ' + SRC[t.src][1] + '">' + esc(t.label) + '</span>' +
       '<span class="wr-q">' + esc(t.sujet) + '</span>' + status + '</a>';
   }).join('');
@@ -120,7 +120,7 @@ export function writingHubView(bookId) {
       '<section class="wr-hero">' +
         '<div class="wr-hero-text"><span class="kicker">' + icon('pen') + ' Partie II de l’examen · 10 points</span>' +
           '<h1>Production écrite</h1><p class="ar-title" lang="ar">الإنتاج الكتابي</p>' +
-          '<p class="wr-hero-sub">Choisis un sujet, prépare ton plan, rédige, puis reçois ta note sur 10 avec tes erreurs corrigées.</p>' +
+          '<p class="wr-hero-sub">Choisis un sujet, prépare ton plan, rédige, puis fais noter ton texte sur 10 : par l’IA, ou toi-même avec la grille officielle.</p>' +
           '<div class="wr-hero-stats">' +
             '<span><b data-count="' + st.attempts + '">' + st.attempts + '</b>textes corrigés</span>' +
             '<span><b>' + (st.best === null ? '–' : fmt(st.best)) + '</b>meilleure note</span>' +
@@ -131,7 +131,7 @@ export function writingHubView(bookId) {
       '<div class="card">' + grid + '</div>',
       section('methode', 'compass', 'La méthode en 4 étapes'),
       '<ol class="wr-steps">' + steps + '</ol>',
-      '<details class="card"><summary>' + icon('link') + ' Les connecteurs logiques</summary>' + conn + '</details>',
+      '<details class="card wr-conn"><summary>' + icon('link') + ' Les connecteurs logiques</summary>' + conn + '</details>',
       section('sujets', 'pen', book ? 'Les sujets · ' + book.title : 'Les sujets', all.length + ' sujets, dont ' + counts.reel + ' tombés aux examens régionaux.'),
       bookChips('ecrit', book ? book.id : null),
       all.length ? '' : soonCard(book, 'Sujets de production écrite'),
