@@ -4036,3 +4036,76 @@ html[data-theme="dark"] .cm-n.main .cm-i, html[data-theme="dark"] .cm-n.on .cm-i
 html[data-theme="dark"] .rm-on { background: rgba(35,163,90,.16); color: #8fe0b1; }
 html[data-theme="dark"] .rm-note { background: rgba(240,181,90,.12); color: #f3d39b; }
 .seg.rm-hours { border-radius: 16px; }
+
+/* ---------------------------------------------------------------- end-of-chapter navigation cards (pager() in app.js) */
+.pager.pg { display: flex; flex-direction: column-reverse; justify-content: flex-start; margin: 28px 0 0; }
+.pg-card { position: relative; overflow: hidden; display: flex; align-items: center; min-width: 0; margin-top: 10px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); text-decoration: none;
+  box-shadow: var(--shadow); transition: transform .2s ease, box-shadow .2s ease; }
+.pg-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.pg-card:active { transform: scale(.985); }
+.pg-pic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 58px; margin-right: 12px;
+  border-radius: 14px; background: var(--surface-2); color: var(--bk, var(--primary)); overflow: hidden; }
+.pg-pic .vignette { width: 42px; height: 50px; }
+.pg-pic svg.i { width: 24px; height: 24px; }
+.pg-x { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pg-k { font-size: .7em; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pg-x b { margin-top: 3px; font-size: 1em; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pg-x small { display: inline-flex; align-items: center; margin-top: 4px; color: var(--muted); font-size: .8em; font-weight: 600; }
+.pg-x small svg { width: 14px; height: 14px; margin-right: 4px; color: #23845a; }
+.pg-go { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--surface-2); color: var(--bk, var(--primary)); order: 3; margin-left: 10px; }
+.pg-go svg { width: 18px; height: 18px; transition: transform .2s ease; }
+.pg-prev .pg-go { order: 0; margin: 0 12px 0 0; }
+.pg-prev .pg-go svg { transform: rotate(180deg); }
+.pg-prev:hover .pg-go svg { transform: rotate(180deg) translateX(3px); }
+/* the next step: in the work's colour */
+.pg-next { border-color: transparent; color: #fff; background-color: var(--bk, #1d4e89);
+  background-image: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%, rgba(0,0,0,.22)); }
+.pg-next::after { content: ""; position: absolute; right: -36px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.08); pointer-events: none; }
+.pg-next .pg-k, .pg-next .pg-x small { color: rgba(255,255,255,.8); }
+.pg-next .pg-x small svg { color: #9be3b8; }
+.pg-next .pg-pic { background: rgba(255,255,255,.14); color: #ffd28a; }
+.pg-next .pg-go { background: #fff; color: var(--bk, #1d4e89); }
+.pg-next:hover .pg-go svg { transform: translateX(3px); }
+@media (min-width: 640px) {
+  .pager.pg { flex-direction: row; margin: 28px -6px 0; }
+  .pg-card { flex: 1 1 0; margin: 0 6px; padding: 14px 16px; }
+  .pg-next { flex-grow: 1.35; }
+}
+html.no-anim .pg-card, html.no-anim .pg-go svg { transition: none; }
+html.no-anim .pg-card:hover { transform: none; }
+@media (prefers-reduced-motion: reduce) { .pg-card, .pg-go svg { transition: none; } .pg-card:hover { transform: none; } }
+html[data-theme="dark"] .pg-next .pg-go { background: rgba(255,255,255,.92); }
+html[data-theme="dark"] .pg-x small svg { color: #8fe0b1; }
+
+/* ---------------------------------------------------------------- public home: animated feature cards (animateFeats() in app.js) */
+.lp-feat { position: relative; overflow: hidden; }
+.lp-feats.lp-wait .lp-feat { opacity: 0; transform: translateY(28px) scale(.97); }
+.lp-feats.lp-go .lp-feat { animation: lpRise .7s cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(var(--k, 0) * 90ms); }
+.lp-feats.lp-go .lp-fico { animation: lpPop .6s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(var(--k, 0) * 90ms + 280ms); }
+@keyframes lpRise { from { opacity: 0; transform: translateY(28px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes lpPop { from { opacity: 0; transform: scale(.4) rotate(-14deg); } to { opacity: 1; transform: none; } }
+/* hover: a light sweeps across the card, the icon lifts and fills, the lock wiggles */
+.lp-feat::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 55%; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0)); transform: translateX(-130%); }
+.lp-feat:hover::before { animation: lpSheen .9s ease; }
+@keyframes lpSheen { 0% { opacity: 1; transform: translateX(-130%); } 100% { opacity: 1; transform: translateX(260%); } }
+.lp-fico { position: relative; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.lp-fico::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--primary); opacity: 0; transition: opacity .25s ease; }
+.lp-fico svg { position: relative; z-index: 1; }
+.lp-feat:hover .lp-fico { transform: translateY(-3px) rotate(-6deg) scale(1.08); }
+.lp-feat:hover .lp-fico::after { opacity: 1; }
+.lp-feat:hover .lp-fico svg { color: #fff; }
+.lp-lock svg { transform-origin: 50% 20%; }
+.lp-feat:hover .lp-lock svg { animation: lpWiggle .55s ease; }
+@keyframes lpWiggle { 0%, 100% { transform: none; } 25% { transform: rotate(-14deg); } 50% { transform: rotate(11deg); } 75% { transform: rotate(-6deg); } }
+html[data-theme="dark"] .lp-feat::before { background: linear-gradient(105deg, rgba(255,255,255,0), rgba(255,255,255,.09), rgba(255,255,255,0)); }
+html.no-anim .lp-feat, html.no-anim .lp-fico, html.no-anim .lp-feat::before, html.no-anim .lp-lock svg { animation: none !important; transition: none; }
+html.no-anim .lp-feat:hover .lp-fico { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-feats .lp-feat, .lp-feats .lp-fico, .lp-feat::before, .lp-lock svg { animation: none !important; transition: none; }
+  .lp-feats.lp-wait .lp-feat { opacity: 1; transform: none; }
+  .lp-feat:hover .lp-fico { transform: none; }
+}
+html[data-theme="dark"] .pg-prev .pg-pic, html[data-theme="dark"] .pg-prev .pg-go { color: #f0b55a; }

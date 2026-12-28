@@ -746,6 +746,21 @@ function answerTrial(btn) {
 // ---------------------------------------------------------------- public home page (a visitor without an account)
 // What Miftah is, the three works, what is inside, how to start. Every link to the content opens the sign-in page,
 // which remembers the page asked for and opens it once the student is signed in.
+// public home: the feature cards rise one after the other when they come into view, then their icon pops
+function animateFeats() {
+  const box = app.querySelector('.lp-feats');
+  const still = !store.settings().anim || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!box || still || !('IntersectionObserver' in window)) return;
+  if (box.getBoundingClientRect().top < window.innerHeight - 40) { box.classList.add('lp-go'); return; }
+  box.classList.add('lp-wait');
+  const io = new IntersectionObserver(function (en) {
+    if (!en[0].isIntersecting) return;
+    box.classList.remove('lp-wait'); box.classList.add('lp-go');
+    io.disconnect();
+  }, { rootMargin: '0px 0px -60px 0px', threshold: 0.08 });
+  io.observe(box);
+}
+
 function landingView() {
   const bk = BOOKS[0];
   const real = examCounts().real, mocks = examCounts().mocks;
@@ -789,8 +804,8 @@ function landingView() {
     ['pen', 'Production écrite', 'Le plan guidé, puis une note sur 10 avec la grille officielle. Tu peux même prendre ta copie en photo.', '#/ecrit'],
     ['message', 'Un prof IA', 'Pose tes questions sur un chapitre à toute heure, et retrouve tes fautes avec des exercices pour les corriger.', '#/fautes'],
     ['video', 'Cours en direct', 'Ton professeur fait sa séance en vidéo ; tu écris tes questions pendant la séance et il y répond.', '#/direct']
-  ].map(function (f) {
-    return '<a class="lp-feat" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
+  ].map(function (f, i) {
+    return '<a class="lp-feat" style="--k:' + i + '" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
   }).join('');
 
   const steps = [
@@ -812,7 +827,7 @@ function landingView() {
       '<div class="hh-cta"><a class="btn btn-gold btn-lg" href="#/compte/creer">' + icon('user') + ' Créer mon compte gratuit</a>' +
       '<a class="btn btn-ghost btn-lg" href="#/connexion">J’ai déjà un compte</a></div></section>'
   ]);
-  return { title: 'Accueil', html: html };
+  return { title: 'Accueil', html: html, after: animateFeats };
 }
 
 function homeView() {
@@ -1320,10 +1335,11 @@ function chapterView(id, nStr) {
       '<div class="step-panels" id="step-panels">' + panels + '</div>',
       section('assistant', 'chat', 'Pose ta question', 'Tu n’as pas compris quelque chose ? Ton prof IA te répond tout de suite.'),
       chatHtml(key, b.id, n),
-      '<div class="pager">' +
-        (prev ? '<a class="btn btn-ghost" href="#/livre/' + b.id + '/chapitre/' + prev.n + '">‹ ' + b.unitLabel + ' ' + prev.n + '</a>' : '<a class="btn btn-ghost" href="#/livre/' + b.id + '">‹ Sommaire</a>') +
-        (next ? '<a class="btn" href="#/livre/' + b.id + '/chapitre/' + next.n + '">' + b.unitLabel + ' ' + next.n + ' ›</a>' : '<a class="btn" href="#/examen">Examens ›</a>') +
-      '</div>'
+      pager(b,
+        prev ? unitCard(b, prev, 'prev', '#/livre/' + b.id + '/chapitre/' + prev.n, 'Précédent')
+          : linkCard(b, 'prev', '#/livre/' + b.id, 'list', 'Retour', 'Le sommaire', esc(b.title)),
+        next ? unitCard(b, next, 'next', '#/livre/' + b.id + '/chapitre/' + next.n, 'Suivant')
+          : linkCard(b, 'next', '#/livre/' + b.id + '/examens', 'exam', 'Œuvre terminée', 'Les examens', 'Entraîne-toi sur toute l’œuvre'))
     ]),
     // the original text helps the AI teacher: load it in the background
     after: function () {
@@ -1449,10 +1465,10 @@ function readerView(id, nStr) {
       arHelp,
       '<article class="card reader' + (b.fullText ? ' reader-orig' : '') + '" lang="fr">' + paras + '</article>',
       source,
-      '<div class="pager">' +
-        '<a class="btn btn-ghost" href="#/livre/' + b.id + '/chapitre/' + n + '">‹ Les étapes ' + (b.unitLabel === 'Partie' ? 'de la partie' : 'du chapitre') + '</a>' +
-        (next ? '<a class="btn" href="#/livre/' + b.id + '/chapitre/' + next.n + '/lire">' + b.unitLabel + ' ' + next.n + ' ›</a>' : '<a class="btn" href="#/livre/' + b.id + '">Sommaire ›</a>') +
-      '</div>'
+      pager(b,
+        linkCard(b, 'prev', '#/livre/' + b.id + '/chapitre/' + n, 'route', 'Retour', 'Les étapes ' + (b.unitLabel === 'Partie' ? 'de la partie' : 'du chapitre'), 'Comprendre, mots, quiz, examen'),
+        next ? unitCard(b, next, 'next', '#/livre/' + b.id + '/chapitre/' + next.n + '/lire', 'À lire ensuite')
+          : linkCard(b, 'next', '#/livre/' + b.id, 'list', 'Œuvre terminée', 'Le sommaire', esc(b.title)))
     ]) + player,
     after: function () { if (ok) setupReader(items, n, b.id); }
   };
@@ -2500,6 +2516,24 @@ function seg(key, options) {
     const on = String(cur) === String(o[0]);
     return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-action="set" data-key="' + key + '" data-value="' + o[0] + '">' + o[1] + '</button>';
   }).join('') + '</div>';
+}
+
+// ---------------------------------------------------------------- end of a chapter: where you come from, where you go next
+function pager(b, left, right) {
+  return '<nav class="pager pg" style="--bk:' + b.color + '" aria-label="' + (b.unitLabel === 'Partie' ? 'Parties' : 'Chapitres') + '">' + left + right + '</nav>';
+}
+function pagerCard(side, href, pic, kicker, title, sub) {
+  return '<a class="pg-card pg-' + side + '" href="' + href + '"><span class="pg-go">' + icon('arrow') + '</span>' +
+    '<span class="pg-pic">' + pic + '</span><span class="pg-x"><span class="pg-k">' + kicker + '</span><b>' + title + '</b>' +
+    (sub ? '<small>' + sub + '</small>' : '') + '</span></a>';
+}
+function unitCard(b, c, side, href, word) {
+  const read = store.isRead(b.id, c.n);
+  return pagerCard(side, href, vignette(c.n, 'pg-vig', b.id), word + ' · ' + b.unitLabel + ' ' + c.n, esc(c.title),
+    read ? icon('check') + ' Déjà lu' : (side === 'next' ? '≈ 10 min · résumé, mots, quiz' : ''));
+}
+function linkCard(b, side, href, ico, kicker, title, sub) {
+  return pagerCard(side, href, icon(ico), kicker, title, sub);
 }
 
 function settingsView() {
