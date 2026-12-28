@@ -171,3 +171,33 @@ CREATE TABLE IF NOT EXISTS live_joins (
   last INTEGER NOT NULL,
   PRIMARY KEY (live_id, user_id)
 );
+
+-- class challenges (défis): 5 questions on a chapter, shared by code or to the student's class
+CREATE TABLE IF NOT EXISTS duels (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  owner_id INTEGER NOT NULL,
+  class_id INTEGER,
+  book TEXT NOT NULL,
+  ch INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  items TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS duels_owner ON duels(owner_id);
+CREATE INDEX IF NOT EXISTS duels_class ON duels(class_id);
+CREATE TABLE IF NOT EXISTS duel_plays (
+  duel_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  score INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  ms INTEGER NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (duel_id, user_id)
+);
+-- how a student appears to other students in challenges: hide_name = 1 shows only "Élève anonyme" and the class
+CREATE TABLE IF NOT EXISTS privacy (
+  user_id INTEGER PRIMARY KEY,
+  hide_name INTEGER NOT NULL DEFAULT 0,
+  updated INTEGER NOT NULL
+);

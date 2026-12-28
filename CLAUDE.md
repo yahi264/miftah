@@ -119,14 +119,14 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `#/reinitialiser/:token`, `homeExtras()` on the home page, `protectStorage()`), `teach.js` (`#/prof`, `#/prof/classe/:id`,
     `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
   - Sign-in is required: `gate()` in `app.js` sends a visitor without `store.account()` to `#/connexion` (only the public home page
-    `landingView()` on `#/` (presentation, the 3 works, features marked « Avec un compte », steps, teacher card), the sign-in pages,
-    `#/compte/creer/prof` (Professeur pre-selected), `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
+    `landingView()` on `#/` (presentation, a trial exam question `TRY_QS` / `answerTrial()`, the 3 works, features marked « Avec un compte »,
+    steps), the sign-in pages, `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
     working offline. Pages in `auth.js`: `#/connexion`, `#/compte/creer` (Google button, strength meter, consent box),
     `#/mot-de-passe-oublie`, `#/verifier` (6-digit code). E-mails: `server/api/mail.mjs` (Resend HTTP API, `RESEND_API_KEY` +
     `MAIL_FROM` on a verified domain; off without them, `MAIL_LOG=1` prints them in the terminal for tests). Each sign-in is kept in
     the `logins` table (method and time, no IP): admin page « Dernières connexions », history per user, verified tags.
   - Roles `eleve` / `prof` / `admin`. Teacher and admin pages say « vous », student pages « tu ».
-  - Sign-up asks Prénom + Nom and Élève / Professeur (a teacher gets `prof_request`, the admin accepts it). A student then finishes
+  - Sign-up asks Prénom + Nom only (no Élève / Professeur choice for now: the admin makes a teacher from `#/admin`). A student then finishes
     `#/inscription`: région, ville, lycée, filière are required (`profileComplete()`; `gate()` sends an incomplete student there).
     `sendInfo()` posts them to `POST /api/me/info` (table `student_info`): the admin and the student's teachers see them, never the photo.
   - `session.js`: the account menu of `#me-btn` (profile, account, teacher/admin pages, Réglages, « Se déconnecter »), `askSignOut()`,
@@ -139,6 +139,17 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     session before the first render (2.5 s at most). The sign-in page says why (`idle`, `expired`, `kept`). A new service worker
     reloads open pages when the student is not busy. `guarded()` asks the server again before refusing a page.
   - Top bar: the avatar button `#me-btn`. Under 360px, or under 400px with the back button, only the brand logo shows.
+- Floating « Prof IA » button on every page: `assistant.js` (`initAssistant()`, `refreshAssistant(path)`; chat key `assistant`, task `ask`
+  without a chapter = general prompt on the 3 works in `server/ai.js`). A visitor sees it locked (« Crée ton compte »); `/api/ai` answers
+  401 `sign_in` without an account session (worker/ai.mjs and server.js). Links inside a dialog use `dialogGo(href)` (ui.js), not `dialogDone()`.
+- Bell `#bell-btn` (`notifs.js`): advice and proposals built on the phone (streak, words due, weak type, J-x, works not started, daily tip),
+  admin announcements and class challenges not played (`setRemote`); seen ids in `settings.notifSeen`.
+- Character map on the book page: `charmap.js` (`MAPS[book]` nodes + links with kinds famille / amour / conflit / pouvoir / lien).
+- Exam-eve sheet `#/livre/:id/fiche` (`revsheet.js`, print styles at the end of style.css); quotes only from Le Dernier Jour (`QUOTES`, checked in dernier-texte.js).
+- Défis `#/defis`, `#/defi/:code` (`duels.js`): 3-6 quiz questions of a chapter, shared by code or posted to the student's Miftah class.
+  Server: tables `duels`, `duel_plays` (first try counts, scored on the server, answers hidden until played), `privacy` (`hide_name`):
+  other students see « Prénom N. » or « Élève anonyme », with only the class (or filière); never e-mail, school or city. Route params named
+  `:code` are letters and digits (router in index.mjs).
 - AI coach: `public/js/coach.js`.
   - Chapter AI teacher chat: `chatHtml`/`sendChat`. The last exchanges are sent as `history`, and the server sends follow-ups back as `suivantes`.
   - Photo of a handwritten copy: `pickPhoto`, task `ocr`. The image is shrunk in the browser and copied without corrections.

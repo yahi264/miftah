@@ -2,6 +2,11 @@
 import { BOOKS, getBook } from './data/books.js';
 import { EXTRA, loadBooks, isLoaded, onLoaded, allBookIds } from './data/load.js';
 import { EXAM_BOOK } from './data/index.js';
+import { initAssistant, refreshAssistant } from './assistant.js';
+import { charMap, bindCharMap } from './charmap.js';
+import { revSheetView } from './revsheet.js';
+import { duelsView, duelView } from './duels.js';
+import { initNotifs, refreshNotifs } from './notifs.js';
 import { aboutView, privacyView, pageFoot } from './pages.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
@@ -121,7 +126,10 @@ document.getElementById('theme-btn').addEventListener('click', function () {
 const routes = [
   [/^\/$/, homeView, 'home'],
   [/^\/oeuvres$/, worksView, 'book'],
+  [/^\/defis$/, duelsView, 'home'],
+  [/^\/defi\/([A-Za-z0-9]{4,8})$/, duelView, 'home'],
   [/^\/livre\/([\w-]+)$/, bookView, 'book'],
+  [/^\/livre\/([\w-]+)\/fiche$/, revSheetView, 'book'],
   [/^\/livre\/([\w-]+)\/cours$/, coursView, 'cours'],
   [/^\/livre\/([\w-]+)\/examens$/, examHubView, 'exam'],
   [/^\/livre\/([\w-]+)\/ecrit$/, writingHubView, 'ecrit'],
@@ -141,7 +149,6 @@ const routes = [
   [/^\/compte$/, accountView, 'compte'],
   [/^\/connexion$/, function () { return authView('login'); }, 'compte'],
   [/^\/compte\/creer$/, function () { return authView('signup'); }, 'compte'],
-  [/^\/compte\/creer\/prof$/, function () { return authView('signup', 'prof'); }, 'compte'],
   [/^\/mot-de-passe-oublie$/, forgotView, 'compte'],
   [/^\/verifier$/, verifyView, 'compte'],
   [/^\/reinitialiser\/([\w-]+)$/, resetView, 'compte'],
@@ -167,14 +174,14 @@ const routes = [
 let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
-const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
+const ALL_WORKS = /^\/(defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 // without an account: the public home page, the sign-in pages and the legal pages
-const OPEN = /^\/(|connexion|compte\/creer|compte\/creer\/prof|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
+const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
 const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
 function gate(path) {
   const acc = store.account();
   if (acc) {
-    if (/^\/(connexion|compte\/creer|compte\/creer\/prof|mot-de-passe-oublie)$/.test(path)) return '/';
+    if (/^\/(connexion|compte\/creer|mot-de-passe-oublie)$/.test(path)) return '/';
     // a student finishes the sign-up (name, region, city, school, field of study) before using the site
     if (acc.role === 'eleve' && !acc.profRequest && acc.base !== -1 && !profileComplete(store.profile()) && !PROFILE_FREE.test(path)) return '/inscription';
     return null;
@@ -194,6 +201,8 @@ function render() {
   const to = gate(path);
   if (to) { location.replace('#' + to); return; }
   document.body.classList.toggle('auth-only', !store.account());
+  refreshAssistant(path);
+  refreshNotifs();
   leaveProfilePages(path);
   navBook = bookForPath(path);
   const need = worksFor(path, navBook).filter(function (id) { return !isLoaded(id); });
@@ -683,7 +692,7 @@ function quickAccess() {
   return '<div class="tools hq-tools">' + [
     ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
     ['layers', 'Banque de questions', '#/examen/banque'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
-    ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
+    ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
   ].map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
 }
 function worksView() {
@@ -695,6 +704,41 @@ function worksView() {
       worksGrid()
     ])
   };
+}
+
+// ---------------------------------------------------------------- the trial question of the public home page
+// Three exam-style questions a visitor can answer before having an account (a different one each day).
+const TRY_QS = [
+  { k: 'Figure de style', q: '« La maison dormait encore quand l’enfant se leva. » Quelle figure de style reconnais-tu ?',
+    o: ['Une comparaison', 'Une personnification', 'Une hyperbole', 'Une antithèse'], r: 1,
+    why: 'La maison « dort » : on donne à un objet une action humaine. C’est une personnification. À l’examen, nomme la figure, cite-la, puis donne son effet : elle rend le lieu vivant.' },
+  { k: 'Fiche de l’œuvre', q: 'Antigone de Jean Anouilh est…',
+    o: ['un roman autobiographique', 'une tragédie moderne jouée en 1944', 'un roman à thèse de 1829', 'un recueil de poèmes'], r: 1,
+    why: 'Antigone est une tragédie moderne, jouée à Paris en 1944, sous l’Occupation. La fiche d’identité (auteur, genre, date) est presque toujours la 1re question de l’examen.' },
+  { k: 'Comprendre l’œuvre', q: 'Dans Le Dernier Jour d’un condamné, Victor Hugo veut surtout…',
+    o: ['raconter une histoire d’amour', 'décrire Paris au XIXe siècle', 'dénoncer la peine de mort', 'faire rire le lecteur'], r: 2,
+    why: 'C’est un roman à thèse : en faisant vivre au lecteur les dernières semaines d’un condamné, Hugo dénonce la peine de mort. Le crime n’est jamais dit, pour que chacun se sente concerné.' }
+];
+function trialHtml() {
+  const i = Math.floor(Date.now() / 86400000) % TRY_QS.length, t = TRY_QS[i];
+  return '<section class="card lp-try" id="lp-try"><div class="lp-try-head"><span class="lp-fico">' + icon('target') + '</span><span><small>Essaie maintenant · ' + t.k + '</small>' +
+    '<b>Une vraie question d’examen</b></span></div><p class="lp-q">' + t.q + '</p><div class="lp-opts">' +
+    t.o.map(function (o, j) { return '<button type="button" class="lp-opt" data-action="lp-try" data-q="' + i + '" data-o="' + j + '"><span>' + 'ABCD'.charAt(j) + '</span>' + o + '</button>'; }).join('') +
+    '</div><div class="lp-why" id="lp-why" hidden></div></section>';
+}
+function answerTrial(btn) {
+  const box = document.getElementById('lp-try');
+  if (!box || box.classList.contains('done')) return;
+  const t = TRY_QS[+btn.getAttribute('data-q')], o = +btn.getAttribute('data-o'), ok = o === t.r;
+  box.classList.add('done');
+  const all = box.querySelectorAll('.lp-opt');
+  for (let k = 0; k < all.length; k++) { all[k].disabled = true; if (k === t.r) all[k].classList.add('ok'); }
+  if (!ok) btn.classList.add('ko');
+  const why = document.getElementById('lp-why');
+  why.innerHTML = '<p class="lp-verdict ' + (ok ? 'ok' : 'ko') + '">' + icon(ok ? 'check-circle' : 'refresh') + (ok ? ' Bravo, c’est juste !' : ' Pas tout à fait…') + '</p><p>' + t.why + '</p>' +
+    '<p class="lp-more">Dans Miftah, chaque question est corrigée comme celle-ci, avec le prof IA pour t’expliquer.</p>' +
+    '<a class="btn btn-gold" href="#/compte/creer">' + icon('user') + ' Crée ton compte pour continuer</a>';
+  why.hidden = false;
 }
 
 // ---------------------------------------------------------------- public home page (a visitor without an account)
@@ -758,12 +802,10 @@ function landingView() {
   const html = view([
     hero,
     nums,
+    trialHtml(),
     section('lp-oeuvres', 'library', 'Les trois œuvres du programme', 'Tout ce qu’il faut savoir sur chaque œuvre, avec nos propres mots.') + covers,
     section('lp-dedans', 'layers', 'Ce que tu trouves dans Miftah', 'Crée ton compte pour tout ouvrir : c’est gratuit.') + '<div class="lp-feats">' + feats + '</div>',
     section('lp-comment', 'route', 'Comment ça marche') + '<ol class="lp-steps">' + steps + '</ol>',
-    '<section class="card lp-prof"><span class="lp-fico">' + icon('board') + '</span><div><h2>Vous êtes professeur ?</h2>' +
-      '<p>Créez vos classes, donnez des devoirs, suivez le travail de vos élèves et animez vos séances en direct en lisant leurs questions.</p>' +
-      '<a class="btn" href="#/compte/creer/prof">' + icon('board') + ' Créer un compte professeur</a></div></section>',
     '<section class="lp-end"><h2>Prêt pour l’examen régional ?</h2><p>Rejoins Miftah et commence par le premier chapitre aujourd’hui.</p>' +
       '<div class="hh-cta"><a class="btn btn-gold btn-lg" href="#/compte/creer">' + icon('user') + ' Créer mon compte gratuit</a>' +
       '<a class="btn btn-ghost btn-lg" href="#/connexion">J’ai déjà un compte</a></div></section>'
@@ -858,6 +900,10 @@ function homeView() {
       '<div id="install-slot">' + installCard(false) + '</div>',
       // a signed-in student sees all of Miftah at once: the three works, then every page
       signed ? section('mes-oeuvres', 'library', 'Mes trois œuvres', 'Reprends chaque œuvre là où tu t’es arrêté.') + worksGrid() : '',
+      signed ? '<div class="hp-row"><a class="hp-card hp-duel" href="#/defis"><span class="hp-ico">' + icon('duel') + '</span><span class="hp-x"><b>Défie tes camarades</b>' +
+        '<small>5 questions sur un chapitre, un code à partager, un classement.</small></span>' + icon('arrow') + '</a>' +
+        '<a class="hp-card hp-sheet" href="#/livre/' + bk.id + '/fiche"><span class="hp-ico">' + icon('print') + '</span><span class="hp-x"><b>Fiche veille d’examen</b>' +
+        '<small>' + esc(bk.title) + ' sur une page, à imprimer.</small></span>' + icon('arrow') + '</a></div>' : '',
       signed ? section('acces', 'sparkles', 'Tout Miftah', 'Les cours, les examens et les outils de toutes les œuvres.') + quickAccess() : '',
       signed ? liveBanner() : '',
       signed ? '<a class="exam-banner" href="#/examen"><span class="eb-ico">' + icon('timer') + '</span><span class="eb-text">' +
@@ -1056,18 +1102,20 @@ function bookView(id) {
       b.available ? timeline : '',
       '<div class="card"><p>' + b.short + '</p>' + (showAr() && b.shortAr ? '<div class="ar" dir="rtl" lang="ar">' + b.shortAr + '</div>' : '') + '</div>',
       section('fiche', 'id', 'Fiche d’identité', 'La 1re question de l’examen : sache-la par cœur !'),
+      b.available ? '<a class="rs-cta" href="#/livre/' + b.id + '/fiche"><span class="rs-ctaico">' + icon('print') + '</span><span><b>Fiche veille d’examen</b><small>Tout ' + esc(b.title) + ' sur une page, à imprimer ou en PDF</small></span>' + icon('arrow') + '</a>' : '',
       '<div class="card fiche-card">' + fiche + memoCta(b.id + '-fiche', 'Mémorise la fiche en jouant') + memoCta('memo-mix', 'Le grand mélange : ne confonds plus les œuvres') + '</div>',
       intro ? section('comprendre', 'bulb', 'Comprendre l’œuvre') : '',
       intro ? '<div>' + intro + '</div>' : '',
       house,
       persos ? section('personnages', 'users', 'Les personnages') : '',
-      persos ? '<div>' + persos + memoCta(b.id + '-persos', 'Jeu : reconnais les personnages', true) + '</div>' : '',
+      persos ? '<div>' + charMap(b) + persos + memoCta(b.id + '-persos', 'Jeu : reconnais les personnages', true) + '</div>' : '',
       themes ? section('themes', 'layers', 'Les grands thèmes') : '',
       themes ? '<div>' + themes + memoCta(b.id + '-themes', 'Jeu : retiens les thèmes', true) + '</div>' : '',
       section('chapitres', 'book-open', b.unitLabel === 'Chapitre' ? 'Les chapitres' : 'Le découpage'),
       chapters
     ]),
     after: function () {
+      bindCharMap(app, b);
       const f = app.querySelector('.house .floor[data-f="2"]'); if (f) f.classList.add('on');
       // the frise opens on the current chapter
       const tl = document.getElementById('timeline'), h = tl && tl.querySelector('.here');
@@ -2890,6 +2938,8 @@ app.addEventListener('click', async function (ev) {
   }
 
   else if (action === 'retry-load') render();
+  else if (action === 'print') window.print();
+  else if (action === 'lp-try') answerTrial(el);
   else if (action === 'self-q') {
     const v = parseFloat(el.getAttribute('data-v'));
     store.recordQType(el.getAttribute('data-qt'), v);
@@ -3068,6 +3118,8 @@ initSync(function () {
 protectStorage();
 initAccountMenu();
 initIdle();
+initAssistant();
+initNotifs();
 // accounts made before the school details were kept online: send them once
 if (store.account() && profileComplete(store.profile()) && !store.settings().infoSent) { sendInfo(store.profile()); store.setSetting('infoSent', true); }
 if (DESKTOP.matches && store.settings().notesOpen) openNotes(true);

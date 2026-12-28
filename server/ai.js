@@ -192,6 +192,20 @@ function buildPrompt(p) {
     ].join('\n\n');
   }
   const hist = (p.history || []).map(function (h) { return 'Élève : ' + h.q + '\nProfesseur : ' + h.a; }).join('\n\n');
+  // the floating assistant: no chapter, the whole programme
+  if (!p.chapter) {
+    return [
+      'Ce que tu sais du programme (nos fiches sur les trois œuvres) : ' + (p.context || ''),
+      hist ? 'Conversation jusqu’ici :\n' + hist : '',
+      '<question_eleve>\n' + p.question + '\n</question_eleve>',
+      'Tu es le professeur de l’élève sur Miftah. Il peut te demander n’importe quoi sur La Boîte à merveilles, Le Dernier Jour d’un condamné, Antigone, ' +
+        'les cours de langue (figures de style, énonciation, registres, connecteurs…) ou la méthode de l’examen régional et de la production écrite. ' +
+        'Réponds simplement, en 3 à 7 phrases, avec un exemple si c’est utile. Ne cite jamais de longs passages des œuvres. Si tu n’es pas sûr, dis-le au lieu d’inventer. ' +
+        'Si la question n’a rien à voir avec le français, ramène-le gentiment au programme.',
+      'Format JSON : {"answer": "...", "suivantes": ["2 ou 3 questions courtes que l’élève pourrait poser ensuite"], "explicationAr": ...}',
+      p.arabic ? 'Ajoute "explicationAr": la même explication en arabe simple.' : 'Mets "explicationAr" à null.'
+    ].filter(Boolean).join('\n\n');
+  }
   return [
     'Œuvre : ' + (p.book || '') + ' — Chapitre ' + (p.chapter || '') + ' : ' + (p.chapterTitle || ''),
     'Ce que tu sais du chapitre (résumé et scènes) : ' + (p.context || ''),

@@ -63,8 +63,11 @@ export async function handleAI(request, env) {
   const provider = ai.getProvider();
   if (!provider) return json(503, { ok: false, error: 'ai_not_configured' });
 
-  const sid = await studentId(request, env);
-  if (!sid) return json(429, { ok: false, error: 'no_student_id', quota: await status(env, null) });
+  // the AI is for students with an account
+  let aid = null;
+  if (request.headers.get('cookie')) { try { aid = await accountId(request, env); } catch (e) { aid = null; } }
+  if (!aid) return json(401, { ok: false, error: 'sign_in' });
+  const sid = aid;
   const c = COST[check.payload.task] || 1;
   const limit = num(env.AI_DAILY_LIMIT, 30), ipLimit = num(env.AI_DAILY_LIMIT_IP, 400);
   if (await used(env.DB, sid) + c > limit || await used(env.DB, 'ip:' + ip) + c > ipLimit) {

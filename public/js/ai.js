@@ -52,6 +52,7 @@ export function reasonText(reason) {
   if (reason === 'daily_limit') return 'tu as utilisé toutes tes corrections IA d’aujourd’hui, elles reviennent demain';
   if (reason === 'ai_busy' || reason === 'rate_limited') return 'l’assistant IA est très demandé en ce moment, réessaie dans un moment';
   if (reason === 'offline') return 'pas de connexion internet';
+  if (reason === 'sign_in') return 'connecte-toi à ton compte pour utiliser le prof IA';
   if (reason === 'ai_failed') return 'l’assistant IA n’a pas répondu';
   if (reason === 'ai_no_vision') return 'aucune IA capable de lire une photo n’est branchée';
   return 'l’assistant IA n’est pas encore connecté';

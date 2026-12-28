@@ -92,6 +92,13 @@ export function dialogDone() {
   dlgClose = null;
   if (dlgPushed) { dlgPushed = false; if (history.state && history.state.dlg) history.back(); }
 }
+// a link inside an open dialog: replace the dialog's history step with the new page (going back first would cancel the link)
+export function dialogGo(href) {
+  dlgClose = null;
+  if (dlgPushed) { dlgPushed = false; location.replace(href); } else location.hash = href;
+}
+// the page changed while a dialog was open: forget it without going back
+export function dialogForget() { dlgClose = null; dlgPushed = false; }
 window.addEventListener('popstate', function () {
   if (!dlgPushed || (history.state && history.state.dlg)) return;
   dlgPushed = false;

@@ -118,9 +118,8 @@ function noServer(cfg) {
 }
 
 // ---------------------------------------------------------------- #/connexion and #/compte/creer
-export function authView(mode, who) {
+export function authView(mode) {
   const signup = mode === 'signup';
-  const asProf = who === 'prof';
   return {
     title: signup ? 'Créer mon compte' : 'Se connecter',
     html: shell('<div id="au-box">' + loading() + '</div>', perks()),
@@ -138,7 +137,7 @@ export function authView(mode, who) {
           kept: [icon('offline'), 'Tu es déconnecté. Ton dernier travail n’a pas pu être envoyé (pas d’Internet) : il reste sur cet appareil et sera envoyé quand tu te reconnecteras ici.']
         };
         box.innerHTML = (NOTE[why] ? '<p class="au-notice" role="status">' + NOTE[why][0] + '<span>' + NOTE[why][1] + '</span></p>' : '') +
-          formHtml(signup, cfg, asProf);
+          formHtml(signup, cfg);
         const g = box.querySelector('#au-google');
         if (g) googleButton(g, cfg, signup);
         bindForm(box, signup, cfg);
@@ -149,16 +148,13 @@ export function authView(mode, who) {
   };
 }
 
-function formHtml(signup, cfg, asProf) {
+function formHtml(signup, cfg) {
   return '<div class="card au-card">' +
     '<h1>' + (signup ? 'Crée ton compte' : 'Connecte-toi') + '</h1>' +
     '<p class="muted au-lead">' + (signup ? 'En 30 secondes. Ta progression est gardée dans ton compte.' : 'Retrouve ta progression, tes classes et ton prof IA.') + '</p>' +
     (cfg.google ? '<div id="au-google" class="ac-google"></div><p class="ac-or"><span>ou avec ton e-mail</span></p>' : '') +
     '<form class="ac-form" data-form="' + (signup ? 'signup' : 'login') + '" novalidate>' +
-      (signup ? '<div class="au-who" role="radiogroup" aria-label="Je suis"><span>Je suis</span>' +
-          '<label class="au-chip"><input type="radio" name="who" value="eleve"' + (asProf ? '' : ' checked') + '><span>' + icon('cap') + ' Élève</span></label>' +
-          '<label class="au-chip"><input type="radio" name="who" value="prof"' + (asProf ? ' checked' : '') + '><span>' + icon('board') + ' Professeur</span></label></div>' +
-        '<div class="au-two">' + field('first', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 30) + field('last', 'Nom', 'text', 'family-name', 'Ex. : Benali', 30) + '</div>' : '') +
+      (signup ? '<div class="au-two">' + field('first', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 30) + field('last', 'Nom', 'text', 'family-name', 'Ex. : Benali', 30) + '</div>' : '') +
       field('email', 'Adresse e-mail', 'email', signup ? 'email' : 'username', 'toi@exemple.com', 200) +
       pwField('password', 'Mot de passe', signup ? 'new-password' : 'current-password') +
       (signup ? '<div class="au-meter" aria-live="polite"><span class="au-bar"><i></i></span><b class="au-level"></b></div>' +
@@ -215,8 +211,6 @@ function bindForm(box, signup, cfg) {
     const body = { email: formVal(form, 'email').trim(), password: formVal(form, 'password') };
     if (signup) {
       body.firstName = formVal(form, 'first').trim(); body.lastName = formVal(form, 'last').trim();
-      const w = form.querySelector('[name="who"]:checked');
-      body.asProf = !!(w && w.value === 'prof');
       if (body.firstName.length < 2) { msg('Écris ton prénom.'); return; }
       if (body.lastName.length < 2) { msg('Écris ton nom de famille.'); return; }
       if (/[<>@\d]/.test(body.firstName + body.lastName)) { msg('Le prénom et le nom ne contiennent que des lettres.'); return; }
@@ -232,15 +226,6 @@ function bindForm(box, signup, cfg) {
       if (!r.ok) {
         msg(errorText(r));
         if (r.error === 'email_taken') form.querySelector('.ac-msg').insertAdjacentHTML('beforeend', ' <a href="#/connexion">Se connecter</a>');
-        return;
-      }
-      if (signup && body.asProf) {
-        // a teacher's account starts as a student's until the admin checks it
-        signedIn(r.user).then(function () {
-          serverConfig(true);
-          toast('Compte créé. Votre demande d’accès professeur est envoyée à l’administrateur.');
-          location.hash = '#/compte';
-        });
         return;
       }
       finishSignIn(r.user, signup, cfg);

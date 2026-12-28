@@ -119,8 +119,12 @@ function handleAI(req, res) {
 
     // daily budget of this student (counted only when the AI really answers); a signed-in student is counted by account
     let sid = quota.cleanId(req.headers['x-miftah-id']);
-    if (api && req.headers.cookie) {
-      try { const aid = await api.accountId(new Request('http://localhost/', { headers: { cookie: req.headers.cookie } }), apiEnv); if (aid) sid = aid; } catch (e) { /* keep the phone id */ }
+    if (api) {
+      // with accounts on, the AI is for students with an account
+      let aid = null;
+      if (req.headers.cookie) { try { aid = await api.accountId(new Request('http://localhost/', { headers: { cookie: req.headers.cookie } }), apiEnv); } catch (e) { aid = null; } }
+      if (!aid) return sendJson(res, 401, { ok: false, error: 'sign_in' });
+      sid = aid;
     }
     const q = quota.check(sid, ip, check.payload.task);
     if (!q.ok) return sendJson(res, 429, { ok: false, error: q.error, quota: quota.status(sid) });

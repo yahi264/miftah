@@ -74,7 +74,8 @@ function need(ctx, role) {
 const ROUTES = [];
 function on(method, path, role, fn) {
   const keys = [];
-  const re = new RegExp('^' + path.replace(/:(\w+)/g, function (m, k) { keys.push(k); return '(\\d{1,12})'; }) + '$');
+  // :code is a short letters-and-digits code (challenges); every other parameter is a number
+  const re = new RegExp('^' + path.replace(/:(\w+)/g, function (m, k) { keys.push(k); return k === 'code' ? '([A-Za-z0-9]{4,12})' : '(\\d{1,12})'; }) + '$');
   ROUTES.push({ method: method, re: re, keys: keys, role: role, fn: fn });
 }
 function match(method, path) {
@@ -83,7 +84,7 @@ function match(method, path) {
     const m = path.match(r.re);
     if (!m) continue;
     const params = {};
-    r.keys.forEach(function (k, i) { params[k] = parseInt(m[i + 1], 10); });
+    r.keys.forEach(function (k, i) { params[k] = k === 'code' ? m[i + 1] : parseInt(m[i + 1], 10); });
     return { fn: r.fn, role: r.role, params: params };
   }
   return null;
@@ -376,6 +377,9 @@ async function deleteUser(db, id) {
     db.prepare('DELETE FROM live_comments WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM live_joins WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM student_info WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM duel_plays WHERE user_id = ? OR duel_id IN (SELECT id FROM duels WHERE owner_id = ?)').bind(id, id),
+    db.prepare('DELETE FROM duels WHERE owner_id = ?').bind(id),
+    db.prepare('DELETE FROM privacy WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM members WHERE user_id = ?').bind(id),
@@ -608,6 +612,106 @@ function liveCleanup(db, where, v) {
 }
 
 // the student's school details, given at sign-up
+// ---------------------------------------------------------------- class challenges (défis)
+// What other students see of a player: "Prénom N.", or "Élève anonyme" if they chose to hide their name,
+// always with their class (the Miftah class they share, else their filière). Never the e-mail, the school or the city.
+async function publicName(db, uid, classId) {
+  const u = await db.prepare('SELECT u.name, i.first_name, i.last_name, i.filiere, p.hide_name FROM users u LEFT JOIN student_info i ON i.user_id = u.id LEFT JOIN privacy p ON p.user_id = u.id WHERE u.id = ?').bind(uid).first();
+  if (!u) return { name: 'Élève', cls: '' };
+  let cls = '';
+  if (classId) { const c = await db.prepare('SELECT c.name FROM classes c JOIN members m ON m.class_id = c.id WHERE c.id = ? AND m.user_id = ?').bind(classId, uid).first(); if (c) cls = c.name; }
+  return { name: u.hide_name ? 'Élève anonyme' : shortName(u.first_name, u.last_name, u.name), hidden: !!u.hide_name, cls: cls, filiere: u.filiere || '' };
+}
+function cleanItems(list) {
+  if (!Array.isArray(list) || list.length < 3 || list.length > 6) fail(400, 'bad_items');
+  return list.map(function (it) {
+    const q = str(it && it.q, 300), o = Array.isArray(it && it.o) ? it.o.slice(0, 4).map(function (x) { return str(x, 150); }) : [];
+    const r = parseInt(it && it.r, 10);
+    if (q.length < 5 || o.length < 2 || o.some(function (x) { return !x; }) || !(r >= 0 && r < o.length)) fail(400, 'bad_items');
+    return { q: q, o: o, r: r, why: str(it && it.why, 300) };
+  });
+}
+async function duelBoard(db, d, me) {
+  const rows = (await db.prepare('SELECT user_id, score, total, ms FROM duel_plays WHERE duel_id = ? ORDER BY score DESC, ms ASC LIMIT 30').bind(d.id).all()).results;
+  const out = [];
+  for (const r of rows) { const n = await publicName(db, r.user_id, d.class_id); out.push({ name: n.name, cls: n.cls, filiere: n.filiere, score: r.score, total: r.total, s: Math.round(r.ms / 1000), me: r.user_id === me }); }
+  return out;
+}
+async function duelByCode(db, code) {
+  code = str(code, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const d = code ? await db.prepare('SELECT * FROM duels WHERE code = ?').bind(code).first() : null;
+  if (!d) fail(404, 'not_found');
+  return d;
+}
+
+on('GET', '/api/me/privacy', 'eleve', async function (ctx) {
+  const r = await ctx.env.DB.prepare('SELECT hide_name FROM privacy WHERE user_id = ?').bind(ctx.user.id).first();
+  return { hideName: !!(r && r.hide_name), as: await publicName(ctx.env.DB, ctx.user.id, null) };
+});
+on('POST', '/api/me/privacy', 'eleve', async function (ctx) {
+  const h = ctx.body.hideName ? 1 : 0;
+  await ctx.env.DB.prepare('INSERT INTO privacy (user_id, hide_name, updated) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET hide_name = excluded.hide_name, updated = excluded.updated').bind(ctx.user.id, h, ctx.now).run();
+  return { hideName: !!h, as: await publicName(ctx.env.DB, ctx.user.id, null) };
+});
+
+on('POST', '/api/duels', 'eleve', async function (ctx) {
+  await limit(ctx, 'duel:' + ctx.user.id, 15, 24 * 3600000);
+  const db = ctx.env.DB, b = ctx.body;
+  const book = str(b.book, 20), title = str(b.title, 120), ch = parseInt(b.ch, 10);
+  if (['boite', 'dernier-jour', 'antigone'].indexOf(book) === -1 || !(ch >= 1 && ch <= 60) || title.length < 3) fail(400, 'bad_duel');
+  const items = cleanItems(b.items);
+  let classId = null;
+  if (b.classId) {
+    const m = await db.prepare('SELECT class_id FROM members WHERE class_id = ? AND user_id = ?').bind(parseInt(b.classId, 10) || 0, ctx.user.id).first();
+    if (!m) fail(403, 'not_member');
+    classId = m.class_id;
+  }
+  let code = '';
+  for (let i = 0; i < 8 && !code; i++) { const c = randomCode(6); if (!(await db.prepare('SELECT 1 AS x FROM duels WHERE code = ?').bind(c).first())) code = c; }
+  await db.prepare('INSERT INTO duels (code, owner_id, class_id, book, ch, title, items, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(code, ctx.user.id, classId, book, ch, title, JSON.stringify(items), ctx.now).run();
+  return { code: code };
+});
+
+on('GET', '/api/duels/:code', 'eleve', async function (ctx, p) {
+  const db = ctx.env.DB, d = await duelByCode(db, p.code);
+  const mine = await db.prepare('SELECT score, total FROM duel_plays WHERE duel_id = ? AND user_id = ?').bind(d.id, ctx.user.id).first();
+  const items = JSON.parse(d.items);
+  return { duel: { code: d.code, title: d.title, book: d.book, ch: d.ch, by: await publicName(db, d.owner_id, d.class_id), mine: d.owner_id === ctx.user.id, created: d.created,
+    // the right answers only once the student has played
+    items: items.map(function (it) { return mine ? it : { q: it.q, o: it.o }; }), played: mine || null }, board: await duelBoard(db, d, ctx.user.id) };
+});
+
+on('POST', '/api/duels/:code/play', 'eleve', async function (ctx, p) {
+  await limit(ctx, 'play:' + ctx.user.id, 120, 3600000);
+  const db = ctx.env.DB, d = await duelByCode(db, p.code);
+  const items = JSON.parse(d.items), ans = Array.isArray(ctx.body.answers) ? ctx.body.answers : [];
+  const before = await db.prepare('SELECT score, total FROM duel_plays WHERE duel_id = ? AND user_id = ?').bind(d.id, ctx.user.id).first();
+  let score = 0;
+  items.forEach(function (it, i) { if (parseInt(ans[i], 10) === it.r) score++; });
+  const ms = Math.max(1000, Math.min(3600000, parseInt(ctx.body.ms, 10) || 0));
+  // the first try counts on the board
+  if (!before) await db.prepare('INSERT INTO duel_plays (duel_id, user_id, score, total, ms, created) VALUES (?, ?, ?, ?, ?, ?)').bind(d.id, ctx.user.id, score, items.length, ms, ctx.now).run();
+  return { score: score, total: items.length, first: !before, items: items, board: await duelBoard(db, d, ctx.user.id) };
+});
+
+on('GET', '/api/my/duels', 'eleve', async function (ctx) {
+  const db = ctx.env.DB, uid = ctx.user.id;
+  const cls = (await db.prepare('SELECT class_id FROM members WHERE user_id = ?').bind(uid).all()).results.map(function (r) { return r.class_id; });
+  const pick = 'SELECT d.id, d.code, d.title, d.book, d.ch, d.class_id, d.owner_id, d.created, (SELECT COUNT(*) FROM duel_plays x WHERE x.duel_id = d.id) AS players, ' +
+    '(SELECT score FROM duel_plays y WHERE y.duel_id = d.id AND y.user_id = ?) AS myscore FROM duels d ';
+  const mine = (await db.prepare(pick + 'WHERE d.owner_id = ? ORDER BY d.id DESC LIMIT 20').bind(uid, uid).all()).results;
+  const played = (await db.prepare(pick + 'WHERE d.owner_id != ? AND d.id IN (SELECT duel_id FROM duel_plays WHERE user_id = ?) ORDER BY d.id DESC LIMIT 20').bind(uid, uid, uid).all()).results;
+  let klass = [];
+  if (cls.length) {
+    klass = (await db.prepare(pick + 'WHERE d.owner_id != ? AND d.class_id IN (' + cls.map(function () { return '?'; }).join(',') + ') AND d.created > ? ORDER BY d.id DESC LIMIT 20')
+      .bind(uid, uid, ...cls, ctx.now - 30 * 86400000).all()).results;
+  }
+  const named = async function (list) { for (const d of list) { d.by = (await publicName(db, d.owner_id, d.class_id)).name; delete d.owner_id; delete d.id; } return list; };
+  return { mine: await named(mine), played: await named(played), classe: await named(klass),
+    classes: (await classesOf(db, uid)).map(function (c) { return { id: c.id, name: c.name }; }) };
+});
+
 on('POST', '/api/me/info', 'eleve', async function (ctx) {
   const b = ctx.body;
   const first = cleanName(b.firstName).slice(0, 30), last = cleanName(b.lastName).slice(0, 30);
