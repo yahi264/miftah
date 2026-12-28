@@ -131,7 +131,12 @@ export function authView(mode) {
         if (!box.isConnected) return;
         if (cfg.user) { finishSignIn(cfg.user, false, cfg); return; }   // the cookie is still valid
         if (!cfg.accounts) { box.innerHTML = noServer(cfg); return; }
-        box.innerHTML = (why === 'idle' ? '<p class="au-notice" role="status">' + icon('clock') + '<span>Tu as été déconnecté après ' + IDLE_MIN + ' minutes sans activité. Ta progression est enregistrée : reconnecte-toi pour continuer.</span></p>' : '') +
+        const NOTE = {
+          idle: [icon('clock'), 'Tu as été déconnecté après ' + IDLE_MIN + ' minutes sans activité. Ta progression est enregistrée : reconnecte-toi pour continuer.'],
+          expired: [icon('lock'), 'Ta session est terminée (' + IDLE_MIN + ' minutes sans activité, ou déconnexion depuis un autre appareil). Reconnecte-toi : ton travail est gardé.'],
+          kept: [icon('offline'), 'Tu es déconnecté. Ton dernier travail n’a pas pu être envoyé (pas d’Internet) : il reste sur cet appareil et sera envoyé quand tu te reconnecteras ici.']
+        };
+        box.innerHTML = (NOTE[why] ? '<p class="au-notice" role="status">' + NOTE[why][0] + '<span>' + NOTE[why][1] + '</span></p>' : '') +
           formHtml(signup, cfg);
         const g = box.querySelector('#au-google');
         if (g) googleButton(g, cfg, signup);

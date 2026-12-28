@@ -19,7 +19,8 @@ import { liveView, liveBanner, isLiveNow } from './live.js';
 import { accountView, resetView, homeExtras, protectStorage } from './account.js';
 import { teachView, classView } from './teach.js';
 import { adminView, adminUserView } from './admin.js';
-import { initSync } from './sync.js';
+import { initSync, sessionEnded, refreshUser } from './sync.js';
+import { serverConfig } from './api.js';
 import { authView, forgotView, verifyView, rememberNext } from './auth.js';
 import { initAccountMenu, initIdle } from './session.js';
 import { liveRoomView } from './liveroom.js';
@@ -703,7 +704,7 @@ function homeView() {
           '<a class="btn btn-gold btn-lg" href="#/livre/' + bk.id + '/chapitre/' + goCh.n + '">' + icon('play') + ' ' + (resumeCh ? 'Continuer' : 'Commencer') + ' : ' + bk.unitLabel.toLowerCase() + ' ' + goCh.n + ' · 10 min</a>' +
           '<a class="btn btn-glass" href="#/inscription">' + icon('user') + ' Créer mon profil</a>' +
         '</div>' +
-        '<p class="hh-free">' + icon('check') + ' Gratuit, sans compte : tout est enregistré sur ton téléphone.</p>' +
+        '<p class="hh-free">' + icon('check') + ' Gratuit pour tous les élèves de 1re année Bac. Ta progression est enregistrée dans ton compte.</p>' +
       '</div>' +
       heroStage(bk, goCh.n) +
     '</section>';
@@ -2905,7 +2906,23 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && do
 // ---------------------------------------------------------------- start
 applySettings();
 window.addEventListener('hashchange', render);
-render();
+// before showing the content, ask the server that the session is still open (at most 2.5 s: offline, the phone decides)
+(function boot() {
+  const acc = store.account();
+  if (!acc || navigator.onLine === false) { render(); return; }
+  let done = false;
+  const go = function () { if (!done) { done = true; render(); } };
+  const slow = setTimeout(go, 2500);
+  serverConfig(true).then(function (cfg) {
+    clearTimeout(slow);
+    const now = store.account();
+    if (cfg.accounts && now) {
+      if (!cfg.user || cfg.user.id !== now.id) sessionEnded();
+      else refreshUser(cfg.user);
+    }
+    if (done) render(); else go();
+  });
+})();
 // the account's copy of the progress: when another phone added work, show it (unless the student is typing or in an exam)
 initSync(function () {
   const a = document.activeElement;
@@ -2919,6 +2936,26 @@ initIdle();
 if (store.account() && profileComplete(store.profile()) && !store.settings().infoSent) { sendInfo(store.profile()); store.setSetting('infoSent', true); }
 if (DESKTOP.matches && store.settings().notesOpen) openNotes(true);
 
+// a new version of the site: a page left open takes it at once (when the student is not typing, in an exam or listening)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  let hadWorker = !!navigator.serviceWorker.controller, reloading = false;
+  const safeReload = function () {
+    const a = document.activeElement;
+    const busy = document.body.classList.contains('exam-live') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) ||
+      (window.speechSynthesis && window.speechSynthesis.speaking) || document.querySelector('.cm-modal');
+    if (busy) { setTimeout(safeReload, 20000); return; }
+    if (!reloading) { reloading = true; location.reload(); }
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadWorker) { hadWorker = true; return; }   // first visit: nothing to refresh
+    safeReload();
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      // look for a new version when the student comes back to the page, and every 30 minutes
+      const check = function () { if (navigator.onLine !== false) reg.update().catch(function () {}); };
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+      setInterval(check, 30 * 60000);
+    }).catch(function () {});
+  });
 }

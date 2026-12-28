@@ -5,7 +5,7 @@
 
 import * as store from './store.js';
 import { api, serverConfig } from './api.js';
-import { syncNow } from './sync.js';
+import { syncNow, unsentWork, keepFor, sessionEnded } from './sync.js';
 import { esc, dialogOpen, dialogDone } from './ui.js';
 import { icon } from './icons.js';
 import { myAvatar } from './profile.js';
@@ -20,17 +20,24 @@ function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else lo
 
 // ---------------------------------------------------------------- signing out
 let leaving = false;
-// opts: { wipe: true } also clears this phone (shared phone), { reason: 'idle' } shows why on the sign-in page
+// Like school platforms on shared computers, signing out always clears this phone once the work is in the account,
+// so the next person never sees it. If the last work could not be sent (no Internet), it stays here for this student
+// only: it is sent when they sign in again on this phone, and wiped if someone else signs in.
+// opts: { reason: 'idle' } shows why on the sign-in page
 export function signOut(opts) {
   opts = opts || {};
   if (leaving) return Promise.resolve();
   leaving = true;
   closeMenu(); closeWarning();
+  const acc = store.account();
   const done = function (serverOk) {
     // offline: the server session is closed the next time the sign-in page opens
     lsSet(OUT, serverOk ? null : '1');
-    store.quiet(function () { store.setAccount(null); if (opts.wipe) store.wipeLocal(); });
-    try { if (opts.reason) sessionStorage.setItem(WHY, opts.reason); } catch (e) { /* private mode */ }
+    const kept = acc && unsentWork();
+    if (kept) keepFor(acc.id);
+    store.quiet(function () { store.setAccount(null); if (!kept) store.wipeLocal(); });
+    const why = kept ? 'kept' : opts.reason;
+    try { if (why) sessionStorage.setItem(WHY, why); } catch (e) { /* private mode */ }
     lsSet(KEY, null);
     serverConfig(true);
     leaving = false;
@@ -65,8 +72,8 @@ export function askSignOut() {
   m.setAttribute('aria-modal', 'true');
   m.setAttribute('aria-labelledby', 'so-h');
   m.innerHTML = '<div class="cm-box so-box"><span class="so-ico">' + icon('logout') + '</span><h2 id="so-h">Se déconnecter ?</h2>' +
-    '<p class="muted">Ta progression est enregistrée dans ton compte : tu la retrouves en te reconnectant, ici ou sur un autre appareil.</p>' +
-    '<label class="au-check"><input type="checkbox" name="wipe"> <span><b>Téléphone partagé ?</b> Efface aussi ma progression de cet appareil.</span></label>' +
+    '<p class="muted">Ta progression est enregistrée dans ton compte, puis effacée de cet appareil : la prochaine personne qui l’utilise ne la verra pas. Tu la retrouves en te reconnectant, ici ou sur un autre appareil.</p>' +
+    (navigator.onLine === false ? '<p class="so-warn">' + icon('offline') + '<span>Pas d’Internet : ton dernier travail restera sur cet appareil et sera envoyé quand tu te reconnecteras ici.</span></p>' : '') +
     '<div class="so-actions"><button type="button" class="btn btn-ghost" data-so="cancel">Annuler</button>' +
     '<button type="button" class="btn btn-accent" data-so="go">' + icon('logout') + ' Se déconnecter</button></div></div>';
   const close = function () { if (m.parentNode) m.parentNode.removeChild(m); document.removeEventListener('keydown', onKey); };
@@ -76,9 +83,8 @@ export function askSignOut() {
     if (e.target === m || (b && b.getAttribute('data-so') === 'cancel')) { close(); dialogDone(); return; }
     if (b && b.getAttribute('data-so') === 'go') {
       b.classList.add('is-busy'); b.disabled = true;
-      const wipe = m.querySelector('[name="wipe"]').checked;
       close(); dialogDone();
-      signOut({ wipe: wipe });
+      signOut({});
     }
   });
   document.addEventListener('keydown', onKey);
@@ -146,11 +152,17 @@ export function initAccountMenu() {
 
 // ---------------------------------------------------------------- automatic sign-out after IDLE_MIN minutes
 let lastMark = 0, warnEl = null, warnTimer = null;
+let lastPing = Date.now();
 function mark() {
   const n = Date.now();
   if (n - lastMark < 10000) return;
   lastMark = n;
   lsSet(KEY, String(n));
+  // the server keeps its own 40-minute limit: tell it the student is still working, and learn if it ended the session
+  if (store.account() && navigator.onLine !== false && n - lastPing > 4 * 60000) {
+    lastPing = n;
+    serverConfig(true).then(function (cfg) { if (cfg.accounts && !cfg.user && store.account() && !leaving) sessionEnded(); });
+  }
 }
 function lastActive() { return Math.max(parseInt(lsGet(KEY), 10) || 0, lastMark); }
 // a timed exam, audio reading or a video counts as activity

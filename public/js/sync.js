@@ -6,7 +6,14 @@ import * as store from './store.js';
 import { api } from './api.js';
 import { cleanProfile } from './profile.js';
 
-let timer = null, busy = false, again = false, onChangeFn = null, lastPull = 0;
+let timer = null, busy = false, again = false, onChangeFn = null, lastPull = 0, dirty = false;
+// whose work is left on this phone after a sign-out that could not send everything (offline, session ended):
+// it is sent when the same student signs in again here, and wiped if someone else signs in
+const OWNER = 'miftah:owner';
+function lsOwner(v) { try { if (v === undefined) return localStorage.getItem(OWNER); if (v === null) localStorage.removeItem(OWNER); else localStorage.setItem(OWNER, v); } catch (e) { return null; } return null; }
+// true when this phone has work the account does not have yet
+export function unsentWork() { return dirty || !!timer; }
+export function keepFor(id) { lsOwner(String(id)); }
 
 function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
@@ -123,7 +130,7 @@ function push() {
   busy = true;
   const done = function () { busy = false; if (again) { again = false; schedule(1500); } };
   return api('PUT', '/api/sync', { data: store.exportData(), base: acc.base || 0 }).then(function (r) {
-    if (r.ok) setAcc({ base: r.updated, synced: Date.now() });
+    if (r.ok) { setAcc({ base: r.updated, synced: Date.now() }); if (!again) dirty = false; }
     else if (r.status === 409) { busy = false; return pull().then(function () { again = false; return push(); }); }
     else if (r.status === 401) signedOut();
     done();
@@ -132,18 +139,30 @@ function push() {
 
 export function schedule(ms) {
   if (!store.account()) return;
+  dirty = true;
   clearTimeout(timer);
-  timer = setTimeout(push, ms === undefined ? 4000 : ms);
+  timer = setTimeout(function () { timer = null; push(); }, ms === undefined ? 4000 : ms);
 }
-export function syncNow() { clearTimeout(timer); return pull().then(function () { return push(); }); }
+export function syncNow() { clearTimeout(timer); timer = null; return pull().then(function () { return push(); }); }
 
-function signedOut() {
+// the server ended the session (40 min without action, signed out elsewhere, account suspended): sign out here too,
+// keeping this phone's last work for the same student
+export function sessionEnded() {
+  const acc = store.account();
+  if (!acc) return;
+  if (dirty) keepFor(acc.id); else store.quiet(function () { store.wipeLocal(); });
   store.quiet(function () { store.setAccount(null); });
+  try { sessionStorage.setItem('miftah:why', 'expired'); } catch (e) { /* private mode */ }
   if (onChangeFn) onChangeFn();
 }
+function signedOut() { sessionEnded(); }
 
 // after signing in: remember the account, then bring both copies together
 export function signedIn(user) {
+  // work left by another student on this phone is never merged into this account
+  const owner = lsOwner();
+  if (owner && owner !== String(user.id)) store.quiet(function () { store.wipeLocal(); });
+  lsOwner(null);
   const prev = store.account();
   store.quiet(function () {
     store.setAccount({ id: user.id, email: user.email, name: user.name, role: user.role, profRequest: !!user.profRequest, base: prev && prev.id === user.id ? prev.base : -1, synced: prev && prev.id === user.id ? prev.synced : 0 });
@@ -162,6 +181,6 @@ export function initSync(onChange) {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && store.account() && Date.now() - lastPull > 60000) pull();
     // leaving the page: send what is waiting now
-    if (document.visibilityState === 'hidden' && timer && store.account()) { clearTimeout(timer); push(); }
+    if (document.visibilityState === 'hidden' && timer && store.account()) { clearTimeout(timer); timer = null; push(); }
   });
 }

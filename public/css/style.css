@@ -3667,3 +3667,7 @@ html[data-theme="dark"] .lr-tag.ok { background: rgba(35,132,90,.2); color: #6fd
 .lr-who b, .lr-who a { order: 0; }
 .lr-who time { order: 1; }
 .lr-from { order: 2; }
+.so-warn { display: flex; align-items: flex-start; text-align: left; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--gold-soft); font-size: .88em; line-height: 1.4; }
+.so-warn svg { flex: none; width: 18px; height: 18px; margin: 1px 8px 0 0; color: #a0650f; }
+html[data-theme="dark"] .so-warn { background: rgba(233,162,59,.14); }
+html[data-theme="dark"] .so-warn svg { color: #f0b55a; }

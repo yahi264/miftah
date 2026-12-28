@@ -10,6 +10,9 @@ import { mailOn, sendMail } from './mail.mjs';
 
 const COOKIE = 'miftah_s';
 const SESSION_DAYS = 30;
+// a session ends after IDLE_MIN minutes without any request (the page sends one at most every few minutes while the
+// student is active), and in any case SESSION_DAYS after sign-in. Enforced here, not only by the page (OWASP).
+const IDLE_MS = 40 * 60000, IDLE_RENEW = 5 * 60000;
 const MAX_BODY = 768 * 1024;      // a synced progress (notes, essays… without the photo)
 const MAX_SYNC = 700 * 1024;
 const DAY = 86400000;
@@ -91,9 +94,14 @@ async function currentUser(ctx) {
   const token = parseCookies(ctx.req.headers.get('cookie'))[COOKIE];
   if (!token || token.length > 100) return null;
   const db = ctx.env.DB;
-  const row = await db.prepare('SELECT u.*, s.expires AS s_expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
-    .bind(await sha256(token)).first();
+  const hash = await sha256(token);
+  const row = await db.prepare('SELECT u.*, s.expires AS s_expires, s.created AS s_created FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
+    .bind(hash).first();
   if (!row || row.s_expires < ctx.now || row.disabled) return null;
+  // still active: push the idle deadline back (one write every few minutes at most, the free plan counts writes)
+  if (row.s_expires - ctx.now < IDLE_MS - IDLE_RENEW || row.s_expires - ctx.now > IDLE_MS) {
+    await db.prepare('UPDATE sessions SET expires = ? WHERE token_hash = ?').bind(Math.min(ctx.now + IDLE_MS, row.s_created + SESSION_DAYS * DAY), hash).run();
+  }
   if (!row.last_seen || ctx.now - row.last_seen > 10 * 60000) await db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').bind(ctx.now, row.id).run();
   return row;
 }
@@ -104,7 +112,7 @@ async function startSession(ctx, user, method) {
   await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(ctx.now).run();
   await db.prepare('INSERT INTO logins (user_id, method, created) VALUES (?, ?, ?)').bind(user.id, method || '?', ctx.now).run();
   await db.prepare('INSERT INTO sessions (token_hash, user_id, created, expires) VALUES (?, ?, ?, ?)')
-    .bind(await sha256(token), user.id, ctx.now, ctx.now + SESSION_DAYS * DAY).run();
+    .bind(await sha256(token), user.id, ctx.now, ctx.now + IDLE_MS).run();
   ctx.cookies.push(COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (secure(ctx) ? '; Secure' : ''));
 }
 function endCookie(ctx) { ctx.cookies.push(COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (secure(ctx) ? '; Secure' : '')); }

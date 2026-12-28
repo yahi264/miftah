@@ -126,10 +126,15 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   - Sign-up asks Prénom + Nom and Élève / Professeur (a teacher gets `prof_request`, the admin accepts it). A student then finishes
     `#/inscription`: région, ville, lycée, filière are required (`profileComplete()`; `gate()` sends an incomplete student there).
     `sendInfo()` posts them to `POST /api/me/info` (table `student_info`): the admin and the student's teachers see them, never the photo.
-  - `session.js`: the account menu of `#me-btn` (profile, account, teacher/admin pages, Réglages, « Se déconnecter »), `askSignOut()`
-    (option to clear a shared phone), `signOut()`; any `[data-action="sign-out"]` (sidebar, profile page) asks too. Automatic sign-out
-    after `IDLE_MIN` = 40 min without action (shared `localStorage` time `miftah:active`, warning dialog with a countdown 2 min before;
-    a timed exam or audio counts as action); the sign-in page then says why. `guarded()` asks the server again before refusing a page.
+  - `session.js`: the account menu of `#me-btn` (profile, account, teacher/admin pages, Réglages, « Se déconnecter »), `askSignOut()`,
+    `signOut()`; any `[data-action="sign-out"]` (sidebar, profile page) asks too. Signing out sends the work, then always clears the
+    phone; work that could not be sent stays for that student only (`keepFor()`, `miftah:owner`: wiped by `signedIn()` if someone
+    else signs in). Automatic sign-out after `IDLE_MIN` = 40 min without action (shared `localStorage` time `miftah:active`, warning
+    dialog with a countdown 2 min before; a timed exam or audio counts as action). The server enforces the same limit: a session's
+    `expires` is now + 40 min, pushed back on requests (`IDLE_MS` in `index.mjs`, at most 30 days); the page pings `/api/config`
+    every 4 min while active, and `sessionEnded()` (sync.js) signs out when the server says no. `boot()` in `app.js` checks the
+    session before the first render (2.5 s at most). The sign-in page says why (`idle`, `expired`, `kept`). A new service worker
+    reloads open pages when the student is not busy. `guarded()` asks the server again before refusing a page.
   - Top bar: the avatar button `#me-btn`. Under 360px, or under 400px with the back button, only the brand logo shows.
 - AI coach: `public/js/coach.js`.
   - Chapter AI teacher chat: `chatHtml`/`sendChat`. The last exchanges are sent as `history`, and the server sends follow-ups back as `suivantes`.

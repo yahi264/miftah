@@ -67,7 +67,8 @@
   méthode et heure, aucune adresse IP) et visible par l'admin.
 - Inscription complète : prénom, nom, et pour un élève région, ville, lycée, filière (table `student_info`, `POST /api/me/info`).
   Le professeur de ses classes et l'admin les voient ; l'admin peut les corriger (`PATCH /api/admin/users/:id` avec `info`).
-- Déconnexion : menu du compte et bouton « Se déconnecter » partout ; déconnexion automatique après 40 min sans action
+- Déconnexion : menu du compte et bouton « Se déconnecter » partout ; le téléphone est toujours effacé après l'envoi au compte. Le
+  serveur ferme lui-même une session après 40 min sans requête (`sessions.expires` repoussé à chaque activité) ; la page aussi
   (avertissement 2 min avant), comme les services en ligne des banques et des écoles.
 - Séance en direct : `GET /api/lives/:id`, `GET|POST /api/lives/:id/comments`, `PATCH /api/lives/:id/comments/:cid`
   (pinned, hidden, answered, remove), `POST /api/lives/:id/state` (chat, ended). Le professeur voit le nom complet et le lycée
