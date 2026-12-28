@@ -209,7 +209,7 @@ function restoreLink() {
 }
 
 function accountNote() {
-  return '<p class="pf-acc-note small">' + icon('shield') + '<span>Ton profil est enregistré <b>sur ce téléphone</b>. Bientôt, tu pourras créer ton compte en ligne pour retrouver ta progression sur n’importe quel appareil.</span></p>';
+  return '<p class="pf-acc-note small">' + icon('shield') + '<span>Ta progression est enregistrée <b>dans ton compte</b> : tu la retrouves sur n’importe quel appareil en te connectant. Ta photo, elle, reste sur ce téléphone.</span></p>';
 }
 
 // ---------------------------------------------------------------- profile page

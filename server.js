@@ -16,7 +16,8 @@ let api = null, apiEnv = null;
 Promise.all([import(pathToFileURL(path.join(__dirname, 'server/api/index.mjs')).href), import(pathToFileURL(path.join(__dirname, 'server/api/db-node.mjs')).href)])
   .then(function (m) {
     api = m[0];
-    apiEnv = { DB: m[1].openDb(process.env.MIFTAH_DB || path.join(__dirname, 'data', 'miftah.db')), GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '', ADMIN_EMAILS: process.env.ADMIN_EMAILS || '' };
+    apiEnv = { DB: m[1].openDb(process.env.MIFTAH_DB || path.join(__dirname, 'data', 'miftah.db')), GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '', ADMIN_EMAILS: process.env.ADMIN_EMAILS || '',
+      RESEND_API_KEY: process.env.RESEND_API_KEY || '', MAIL_FROM: process.env.MAIL_FROM || '', SITE_URL: process.env.SITE_URL || '', MAIL_LOG: process.env.MAIL_LOG || '' };
     console.log('Accounts: on (' + (process.env.MIFTAH_DB || 'data/miftah.db') + ')' + (apiEnv.GOOGLE_CLIENT_ID ? ', Google sign-in on' : ', Google sign-in off (set GOOGLE_CLIENT_ID in .env)'));
   }, function (e) { console.error('Accounts: off (' + (e && e.message) + '). Node 22.5 or newer is needed for node:sqlite.'); });
 

@@ -12,7 +12,7 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js"],
       "port": 3100,
-      "env": { "PORT": "3100", "MIFTAH_DB": "data/test.db", "ADMIN_EMAILS": "admin@test.ma" }
+      "env": { "PORT": "3100", "MIFTAH_DB": "data/test.db", "ADMIN_EMAILS": "admin@test.ma", "MAIL_LOG": "1" }
     }
   ]
 }

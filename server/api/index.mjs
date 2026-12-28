@@ -6,6 +6,7 @@
 
 import { HttpError, fail, json, randomToken, randomCode, sha256, hashPassword, verifyPassword, parseCookies, str, cleanEmail, cleanName, isId, unb64url, unb64urlText, enc } from './util.mjs';
 import { summarize, assignmentDone } from './summary.mjs';
+import { mailOn, sendMail } from './mail.mjs';
 
 const COOKIE = 'miftah_s';
 const SESSION_DAYS = 30;
@@ -97,10 +98,11 @@ async function currentUser(ctx) {
   return row;
 }
 function secure(ctx) { return ctx.url.protocol === 'https:' || ctx.req.headers.get('x-forwarded-proto') === 'https'; }
-async function startSession(ctx, user) {
+async function startSession(ctx, user, method) {
   const token = randomToken(32);
   const db = ctx.env.DB;
   await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(ctx.now).run();
+  await db.prepare('INSERT INTO logins (user_id, method, created) VALUES (?, ?, ?)').bind(user.id, method || '?', ctx.now).run();
   await db.prepare('INSERT INTO sessions (token_hash, user_id, created, expires) VALUES (?, ?, ?, ?)')
     .bind(await sha256(token), user.id, ctx.now, ctx.now + SESSION_DAYS * DAY).run();
   ctx.cookies.push(COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (secure(ctx) ? '; Secure' : ''));
@@ -132,7 +134,7 @@ async function promote(ctx, user) {
 }
 function publicUser(u) {
   return { id: u.id, email: u.email, name: u.name, role: u.role, google: !!u.google_sub, password: !!u.pass_hash,
-    profRequest: !!u.prof_request, created: u.created };
+    verified: !!u.verified, profRequest: !!u.prof_request, created: u.created };
 }
 async function audit(ctx, action, target) {
   await ctx.env.DB.prepare('INSERT INTO audit (actor_id, action, target, created) VALUES (?, ?, ?, ?)').bind(ctx.user.id, action, String(target || ''), ctx.now).run();
@@ -140,7 +142,7 @@ async function audit(ctx, action, target) {
 
 // ---------------------------------------------------------------- config and auth
 on('GET', '/api/config', null, async function (ctx) {
-  return { accounts: true, google: ctx.env.GOOGLE_CLIENT_ID || null, user: ctx.user ? publicUser(ctx.user) : null };
+  return { accounts: true, google: ctx.env.GOOGLE_CLIENT_ID || null, mail: mailOn(ctx.env), user: ctx.user ? publicUser(ctx.user) : null };
 });
 
 function checkPassword(p) {
@@ -162,7 +164,8 @@ on('POST', '/api/auth/register', null, async function (ctx) {
   const r = await db.prepare('INSERT INTO users (email, name, pass_hash, created, last_seen) VALUES (?, ?, ?, ?, ?)')
     .bind(email, name, await hashPassword(password), ctx.now, ctx.now).run();
   const user = await promote(ctx, await db.prepare('SELECT * FROM users WHERE id = ?').bind(r.meta.last_row_id).first());
-  await startSession(ctx, user);
+  await startSession(ctx, user, 'inscription');
+  if (mailOn(ctx.env)) { try { await sendCode(ctx, user); } catch (e) { console.error('[mail]', e && e.message); } }
   return { user: publicUser(user) };
 });
 
@@ -175,7 +178,7 @@ on('POST', '/api/auth/login', null, async function (ctx) {
   if (!user || !ok) fail(401, user && !user.pass_hash ? 'use_google' : 'bad_login');
   if (user.disabled) fail(403, 'disabled');
   await promote(ctx, user);
-  await startSession(ctx, user);
+  await startSession(ctx, user, 'mot de passe');
   return { user: publicUser(user) };
 });
 
@@ -236,7 +239,7 @@ on('POST', '/api/auth/google', null, async function (ctx) {
   }
   if (user.disabled) fail(403, 'disabled');
   await promote(ctx, user);
-  await startSession(ctx, user);
+  await startSession(ctx, user, 'google');
   return { user: publicUser(user) };
 });
 
@@ -271,8 +274,68 @@ on('POST', '/api/auth/reset', null, async function (ctx) {
   await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id).run();
   const user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
   if (!user || user.disabled) fail(403, 'disabled');
-  await startSession(ctx, user);
+  await startSession(ctx, user, 'lien');
   return { user: publicUser(user) };
+});
+
+// ---- e-mails: forgotten password and address check (off without RESEND_API_KEY / MAIL_FROM)
+function siteUrl(ctx) { return String(ctx.env.SITE_URL || ctx.url.origin).replace(/\/+$/, '') + '/'; }
+
+// always the same answer, so nobody can learn which e-mails have an account
+on('POST', '/api/auth/forgot', null, async function (ctx) {
+  if (!mailOn(ctx.env)) fail(503, 'mail_off');
+  const email = cleanEmail(ctx.body.email);
+  if (!email) fail(400, 'bad_email');
+  await limit(ctx, 'forgot:' + ctx.ip, 6, 60 * 60000);
+  await limit(ctx, 'forgotm:' + email, 3, 60 * 60000);
+  const db = ctx.env.DB;
+  const u = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (u && !u.disabled) {
+    const token = randomToken(32);
+    await db.prepare('DELETE FROM resets WHERE user_id = ?').bind(u.id).run();
+    await db.prepare('INSERT INTO resets (token_hash, user_id, expires) VALUES (?, ?, ?)').bind(await sha256(token), u.id, ctx.now + 3600000).run();
+    await sendMail(ctx.env, u.email, 'Choisis un nouveau mot de passe', [
+      'Bonjour ' + u.name + ',',
+      'Tu as demandé un nouveau mot de passe pour ton compte Miftah. Le lien ci-dessous marche pendant 1 heure, une seule fois.'
+    ], { text: 'Choisir mon mot de passe', href: siteUrl(ctx) + '#/reinitialiser/' + token });
+  }
+  return {};
+});
+
+async function sendCode(ctx, user) {
+  const digits = new Uint32Array(1);
+  crypto.getRandomValues(digits);
+  const code = String(100000 + digits[0] % 900000);
+  await ctx.env.DB.prepare('INSERT INTO codes (user_id, code_hash, expires, tries) VALUES (?, ?, ?, 0) ON CONFLICT(user_id) DO UPDATE SET code_hash = excluded.code_hash, expires = excluded.expires, tries = 0')
+    .bind(user.id, await sha256(user.id + ':' + code), ctx.now + 30 * 60000).run();
+  return sendMail(ctx.env, user.email, 'Ton code Miftah : ' + code, [
+    'Bonjour ' + user.name + ',',
+    'Voici ton code pour confirmer ton adresse e-mail. Il marche pendant 30 minutes.'
+  ], null, code);
+}
+
+on('POST', '/api/auth/verify/send', 'eleve', async function (ctx) {
+  if (!mailOn(ctx.env)) fail(503, 'mail_off');
+  if (ctx.user.verified) return { verified: true };
+  await limit(ctx, 'code:' + ctx.user.id, 4, 60 * 60000);
+  if (!(await sendCode(ctx, ctx.user))) fail(502, 'mail_failed');
+  return {};
+});
+
+on('POST', '/api/auth/verify', 'eleve', async function (ctx) {
+  if (ctx.user.verified) return { user: publicUser(ctx.user) };
+  const code = String(ctx.body.code || '').replace(/\D/g, '').slice(0, 6);
+  const db = ctx.env.DB;
+  const row = await db.prepare('SELECT * FROM codes WHERE user_id = ?').bind(ctx.user.id).first();
+  if (!row || row.expires < ctx.now || row.tries >= 5) fail(400, 'code_expired');
+  if (code.length !== 6 || (await sha256(ctx.user.id + ':' + code)) !== row.code_hash) {
+    await db.prepare('UPDATE codes SET tries = tries + 1 WHERE user_id = ?').bind(ctx.user.id).run();
+    fail(400, 'wrong_code', { left: Math.max(0, 4 - row.tries) });
+  }
+  await db.prepare('UPDATE users SET verified = 1 WHERE id = ?').bind(ctx.user.id).run();
+  await db.prepare('DELETE FROM codes WHERE user_id = ?').bind(ctx.user.id).run();
+  ctx.user.verified = 1;
+  return { user: publicUser(ctx.user) };
 });
 
 on('GET', '/api/me', 'eleve', async function (ctx) { return { user: publicUser(ctx.user) }; });
@@ -305,6 +368,8 @@ async function deleteUser(db, id) {
     db.prepare('DELETE FROM progress WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM resets WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM codes WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM logins WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM users WHERE id = ?').bind(id)
   ]);
 }
@@ -567,7 +632,13 @@ on('GET', '/api/admin/stats', 'admin', async function (ctx) {
     synced: await one('SELECT COUNT(*) AS n FROM progress'),
     classes: await one('SELECT COUNT(*) AS n FROM classes'),
     questionsOpen: await one('SELECT COUNT(*) AS n FROM questions WHERE answer IS NULL'),
-    profRequests: (await db.prepare('SELECT id, name, email, created FROM users WHERE prof_request = 1 AND role = ? ORDER BY id').bind('eleve').all()).results
+    profRequests: (await db.prepare('SELECT id, name, email, created FROM users WHERE prof_request = 1 AND role = ? ORDER BY id').bind('eleve').all()).results,
+    verified: await one('SELECT COUNT(*) AS n FROM users WHERE verified = 1'),
+    loginsDay: await one('SELECT COUNT(*) AS n FROM logins WHERE created > ?', ctx.now - DAY),
+    loginsWeek: await one('SELECT COUNT(DISTINCT user_id) AS n FROM logins WHERE created > ?', week),
+    mail: mailOn(ctx.env),
+    // the latest sign-ins on the site, newest first
+    recent: (await db.prepare('SELECT l.method, l.created, u.id, u.name, u.email, u.role, u.verified FROM logins l JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 15').all()).results
   };
 });
 
@@ -579,22 +650,25 @@ on('GET', '/api/admin/users', 'admin', async function (ctx) {
   const where = [], args = [];
   if (q) { where.push('(LOWER(email) LIKE ? OR LOWER(name) LIKE ?)'); args.push('%' + q + '%', '%' + q + '%'); }
   if (role) { where.push('role = ?'); args.push(role); }
+  if (sp.get('unverified') === '1') where.push('verified = 0');
   const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
   const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM users' + w).bind(...args).first()).n;
-  const rows = (await ctx.env.DB.prepare('SELECT id, email, name, role, disabled, prof_request, created, last_seen, google_sub IS NOT NULL AS google FROM users' + w + ' ORDER BY id DESC LIMIT 50 OFFSET ?')
+  const rows = (await ctx.env.DB.prepare('SELECT id, email, name, role, disabled, verified, prof_request, created, last_seen, google_sub IS NOT NULL AS google FROM users' + w + ' ORDER BY id DESC LIMIT 50 OFFSET ?')
     .bind(...args, page * 50).all()).results;
   return { total: total, page: page, users: rows };
 });
 
 on('GET', '/api/admin/users/:id', 'admin', async function (ctx, p) {
   const db = ctx.env.DB;
-  const u = await db.prepare('SELECT id, email, name, role, disabled, prof_request, created, last_seen, google_sub IS NOT NULL AS google, pass_hash IS NOT NULL AS password FROM users WHERE id = ?').bind(p.id).first();
+  const u = await db.prepare('SELECT id, email, name, role, disabled, verified, prof_request, created, last_seen, google_sub IS NOT NULL AS google, pass_hash IS NOT NULL AS password FROM users WHERE id = ?').bind(p.id).first();
   if (!u) fail(404, 'not_found');
   const prog = await progressOf(db, p.id);
   const classes = await classesOf(db, p.id);
   const teaches = (await db.prepare('SELECT id, name, code FROM classes WHERE teacher_id = ?').bind(p.id).all()).results;
   const sessions = (await db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires > ?').bind(p.id, ctx.now).first()).n;
-  return { user: u, summary: summarize(prog.data), synced: prog.updated, classes: classes, teaches: teaches, sessions: sessions };
+  const logins = (await db.prepare('SELECT method, created FROM logins WHERE user_id = ? ORDER BY id DESC LIMIT 10').bind(p.id).all()).results;
+  const loginCount = (await db.prepare('SELECT COUNT(*) AS n FROM logins WHERE user_id = ?').bind(p.id).first()).n;
+  return { user: u, summary: summarize(prog.data), synced: prog.updated, classes: classes, teaches: teaches, sessions: sessions, logins: logins, loginCount: loginCount };
 });
 
 on('PATCH', '/api/admin/users/:id', 'admin', async function (ctx, p) {
@@ -608,6 +682,10 @@ on('PATCH', '/api/admin/users/:id', 'admin', async function (ctx, p) {
     await audit(ctx, 'role:' + b.role, u.email);
   }
   if (b.refuseProf) { await db.prepare('UPDATE users SET prof_request = 0 WHERE id = ?').bind(u.id).run(); await audit(ctx, 'prof-refused', u.email); }
+  if (b.verified !== undefined) {
+    await db.prepare('UPDATE users SET verified = ? WHERE id = ?').bind(b.verified ? 1 : 0, u.id).run();
+    await audit(ctx, b.verified ? 'verified' : 'unverified', u.email);
+  }
   if (b.disabled !== undefined) {
     if (u.id === ctx.user.id) fail(400, 'self');
     if (b.disabled && u.role === 'admin') await lastAdminCheck(ctx, u.id);

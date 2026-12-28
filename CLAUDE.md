@@ -116,6 +116,12 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `base`, 409 = merge and resend; `store.onSave` schedules a push, `store.quiet(fn)` saves without one), `account.js` (`#/compte`,
     `#/reinitialiser/:token`, `homeExtras()` on the home page, `protectStorage()`), `teach.js` (`#/prof`, `#/prof/classe/:id`,
     `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
+  - Sign-in is required: `gate()` in `app.js` sends a visitor without `store.account()` to `#/connexion` (only the sign-in pages,
+    `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
+    working offline. Pages in `auth.js`: `#/connexion`, `#/compte/creer` (Google button, strength meter, consent box),
+    `#/mot-de-passe-oublie`, `#/verifier` (6-digit code). E-mails: `server/api/mail.mjs` (Resend HTTP API, `RESEND_API_KEY` +
+    `MAIL_FROM` on a verified domain; off without them, `MAIL_LOG=1` prints them in the terminal for tests). Each sign-in is kept in
+    the `logins` table (method and time, no IP): admin page « Dernières connexions », history per user, verified tags.
   - Roles `eleve` / `prof` / `admin`. Teacher and admin pages say « vous », student pages « tu ».
   - Top bar: the avatar button `#me-btn`. Under 360px, or under 400px with the back button, only the brand logo shows.
 - AI coach: `public/js/coach.js`.

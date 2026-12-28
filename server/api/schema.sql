@@ -116,3 +116,21 @@ CREATE TABLE IF NOT EXISTS ai_usage (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, k)
 );
+
+-- 6-digit code sent by e-mail to check the address (only when e-mails are on)
+CREATE TABLE IF NOT EXISTS codes (
+  user_id INTEGER PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires INTEGER NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0
+);
+
+-- each sign-in (for the admin: when and how; no IP kept, many students are minors)
+CREATE TABLE IF NOT EXISTS logins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  method TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS logins_user ON logins (user_id, created);
+CREATE INDEX IF NOT EXISTS logins_created ON logins (created);

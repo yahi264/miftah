@@ -60,42 +60,8 @@ function textField(name, label, type, auto, ph, max) {
   return '<label class="ac-field"><span>' + label + '</span><input class="input" type="' + type + '" name="' + name + '" autocomplete="' + auto + '" maxlength="' + max + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' required></label>';
 }
 
-// ---------------------------------------------------------------- Google sign-in (Google Identity Services)
-let gsiP = null;
-function loadGsi() {
-  if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
-  if (gsiP) return gsiP;
-  gsiP = new Promise(function (ok, ko) {
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.onload = function () { ok(); };
-    s.onerror = function () { gsiP = null; ko(); };
-    document.head.appendChild(s);
-  });
-  return gsiP;
-}
-function googleButton(el, clientId, done) {
-  loadGsi().then(function () {
-    if (!el.isConnected) return;
-    window.google.accounts.id.initialize({
-      client_id: clientId, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true,
-      callback: function (resp) {
-        el.classList.add('is-busy');
-        api('POST', '/api/auth/google', { credential: resp.credential }).then(function (r) {
-          el.classList.remove('is-busy');
-          if (!r.ok) { toast(errorText(r)); return; }
-          done(r.user);
-        }, function () { el.classList.remove('is-busy'); toast(errorText(netError())); });
-      }
-    });
-    el.innerHTML = '';
-    window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'fr', width: Math.max(220, Math.min(360, el.offsetWidth || 300)) });
-  }, function () { el.innerHTML = '<p class="small muted">Google ne répond pas pour l’instant. Utilise ton e-mail, ou réessaie plus tard.</p>'; });
-}
-
 // ---------------------------------------------------------------- #/compte
-let tab = 'login', space = null, logoutAsk = false;
+let space = null, logoutAsk = false;
 
 export function accountView() {
   return {
@@ -120,24 +86,10 @@ export function accountView() {
 function draw(root, cfg) {
   root._cfg = cfg;
   if (!cfg.accounts) { root.innerHTML = offlineHtml(cfg); return; }
-  if (!store.account()) {
-    root.innerHTML = signInHtml(cfg);
-    const g = root.querySelector('#ac-google');
-    if (g && cfg.google) googleButton(g, cfg.google, function (user) { afterSignIn(root, user); });
-    return;
-  }
+  if (!store.account()) { location.replace('#/connexion'); return; }
   document.title = 'Mon compte · Miftah — Français 1BAC';
   root.innerHTML = mineHtml(cfg);
   loadSpace(root);
-}
-
-function afterSignIn(root, user) {
-  tab = 'login';
-  toast('Bienvenue ' + user.name + ' ! Ta progression est enregistrée dans ton compte.');
-  signedIn(user).then(function () { serverConfig(true).then(function (cfg) { if (root.isConnected) draw(root, cfg); }); });
-  // a new student without a profile on this phone fills it in next
-  if (!store.profile() && user.role === 'eleve') setTimeout(function () { location.hash = '#/inscription'; }, 900);
-  else draw(root, Object.assign({}, root._cfg, { user: user }));
 }
 
 function offlineHtml(cfg) {
@@ -150,33 +102,12 @@ function offlineHtml(cfg) {
     '<button type="button" class="btn btn-ghost" data-action="pf-import">' + icon('refresh') + ' Restaurer une sauvegarde</button></div></div>';
 }
 
-function signInHtml(cfg) {
-  const signup = tab === 'signup';
-  return '<section class="ac-hero">' + icon('cloud', 'ac-hero-ico') + '<h1>' + (signup ? 'Crée ton compte' : 'Connecte-toi') + '</h1>' +
-      '<p>Ta progression est gardée en sécurité et tu la retrouves sur tous tes appareils. Rejoins aussi la classe de ton professeur.</p>' +
-      '<ul class="ac-perks"><li>' + icon('check') + ' Ne perds jamais ton travail</li><li>' + icon('check') + ' Téléphone et ordinateur</li><li>' + icon('check') + ' Devoirs et questions au prof</li></ul></section>' +
-    '<div class="card ac-box">' +
-      (cfg.google ? '<div id="ac-google" class="ac-google"></div><p class="ac-or"><span>ou avec ton e-mail</span></p>' : '') +
-      '<div class="ac-tabs" role="tablist"><button type="button" role="tab" class="' + (!signup ? 'on' : '') + '" aria-selected="' + !signup + '" data-ac="tab" data-v="login">Se connecter</button>' +
-        '<button type="button" role="tab" class="' + (signup ? 'on' : '') + '" aria-selected="' + signup + '" data-ac="tab" data-v="signup">Créer un compte</button></div>' +
-      '<form class="ac-form" data-form="' + (signup ? 'signup' : 'login') + '" novalidate>' +
-        (signup ? textField('name', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 40) : '') +
-        textField('email', 'Adresse e-mail', 'email', 'email', 'toi@exemple.com', 200) +
-        pwField('password', 'Mot de passe', signup ? 'new-password' : 'current-password') +
-        (signup ? '<p class="small muted ac-hint">Au moins 8 caractères, avec une lettre et un chiffre. N’utilise pas le mot de passe d’un autre site.</p>' : '') +
-        '<p class="ac-msg" role="alert" hidden></p>' +
-        '<button type="submit" class="btn btn-accent btn-lg ac-submit">' + (signup ? icon('user') + ' Créer mon compte' : icon('lock') + ' Se connecter') + '</button>' +
-      '</form>' +
-      (!signup ? '<details class="ac-forgot"><summary>Mot de passe oublié ?</summary><p class="small">Demande à ton professeur ou à l’administrateur de Miftah un lien pour choisir un nouveau mot de passe. Si ton compte a été créé avec Google, utilise simplement le bouton Google.</p></details>' : '') +
-    '</div>' +
-    '<p class="small muted ac-privacy">' + icon('lock') + ' Ta photo reste sur ton téléphone. Ton professeur voit seulement ton travail (chapitres, examens, mots appris), jamais tes notes personnelles. <a href="#/confidentialite">Confidentialité</a></p>';
-}
-
 function mineHtml(cfg) {
   const acc = store.account(), u = cfg.user || acc;
   const isProf = acc.role === 'prof' || acc.role === 'admin';
   return '<section class="ac-me card"><span class="ac-me-av">' + myAvatar() + '</span><span class="ac-me-txt"><b>' + esc(u.name || '') + '</b><small>' + esc(u.email || '') + '</small>' +
       '<span class="ac-role r-' + esc(acc.role) + '">' + roleName(acc.role) + '</span></span></section>' +
+    (cfg.mail && cfg.user && !cfg.user.verified ? '<a class="card ac-verify" href="#/verifier">' + icon('mail') + '<span><b>Confirme ton adresse e-mail</b><small>Un code de 6 chiffres, pour pouvoir retrouver ton compte si tu oublies ton mot de passe.</small></span>' + icon('arrow') + '</a>' : '') +
     '<div class="card ac-sync"><span class="ac-sync-ico">' + icon('cloud') + '</span><span class="ac-sync-txt"><b>Progression enregistrée dans ton compte</b>' +
       '<small id="ac-synced">Dernier envoi : ' + when(acc.synced) + '</small></span>' +
       '<button type="button" class="btn btn-soft btn-sm" data-ac="sync">' + icon('refresh') + ' Synchroniser</button></div>' +
@@ -252,8 +183,7 @@ function bind(root) {
       inp.type = show ? 'text' : 'password';
       el.setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe');
       el.classList.toggle('on', show);
-    } else if (a === 'tab') { tab = el.getAttribute('data-v'); draw(root, root._cfg); }
-    else if (a === 'sync') {
+    } else if (a === 'sync') {
       busyBtn(el, true);
       syncNow().then(function () {
         busyBtn(el, false);
@@ -277,8 +207,8 @@ function bind(root) {
         logoutAsk = false;
         store.quiet(function () { store.setAccount(null); if (wipe) store.wipeLocal(); });
         toast(wipe ? 'Déconnecté. Ce téléphone est effacé.' : 'Tu es déconnecté.');
-        location.hash = wipe ? '#/' : '#/compte';
-        if (!wipe) serverConfig(true).then(function (cfg) { if (root.isConnected) draw(root, cfg); });
+        serverConfig(true);
+        location.hash = '#/connexion';
       };
       // send what is waiting before leaving
       syncNow().then(function () { return api('POST', '/api/auth/logout', {}); }).then(finish, finish);
@@ -300,12 +230,7 @@ function bind(root) {
         then(r);
       }, function () { busyBtn(btn, false); msg(errorText(netError())); });
     };
-    if (kind === 'login' || kind === 'signup') {
-      const body = { email: formVal(form, 'email').trim(), password: formVal(form, 'password') };
-      if (kind === 'signup') body.name = formVal(form, 'name').trim();
-      if (!body.email || !body.password) { msg('Remplis ton e-mail et ton mot de passe.'); return; }
-      go('POST', kind === 'signup' ? '/api/auth/register' : '/api/auth/login', body, function (r) { afterSignIn(root, r.user); });
-    } else if (kind === 'join') {
+    if (kind === 'join') {
       const sp = root.querySelector('[data-form="join"]');
       const join = function (t) { const m = root.querySelector('[data-msg="join"]'); m.textContent = t || ''; m.hidden = !t; };
       join('');
@@ -333,7 +258,8 @@ function bind(root) {
       go('DELETE', '/api/me', { password: formVal(form, 'password'), confirm: formVal(form, 'confirm').trim() }, function () {
         store.quiet(function () { store.setAccount(null); });
         toast('Ton compte est supprimé. Ta progression reste sur ce téléphone.');
-        serverConfig(true).then(function (cfg) { draw(root, cfg); });
+        serverConfig(true);
+        location.hash = '#/connexion';
       });
     }
   });

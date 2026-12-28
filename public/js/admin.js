@@ -12,7 +12,13 @@ import { studentAvatar, normAvatar } from './art.js';
 
 const ACTION_FR = { 'role:eleve': 'rôle → élève', 'role:prof': 'rôle → professeur', 'role:admin': 'rôle → administrateur', 'prof-refused': 'demande prof refusée',
   disable: 'compte suspendu', enable: 'compte réactivé', 'reset-link': 'lien de mot de passe', 'logout-all': 'déconnecté partout', delete: 'compte supprimé',
-  announce: 'annonce publiée', 'announce-delete': 'annonce supprimée' };
+  announce: 'annonce publiée', 'announce-delete': 'annonce supprimée', verified: 'e-mail marqué vérifié', unverified: 'e-mail marqué non vérifié' };
+const METHOD_ICO = { google: 'user', 'mot de passe': 'lock', inscription: 'plus', lien: 'key' };
+function loginRow(l, withUser) {
+  return '<li>' + icon(METHOD_ICO[l.method] || 'lock') + (withUser ? '<a href="#/admin/utilisateur/' + l.id + '"><b>' + esc(l.name) + '</b></a> ' + verifiedTag(l.verified) + ' · ' : '') +
+    esc(l.method === 'inscription' ? 'création du compte' : l.method === 'lien' ? 'lien de mot de passe' : l.method) + ' <small>' + when(l.created) + '</small></li>';
+}
+function verifiedTag(v) { return v ? '<span class="ad-tag ok">' + icon('check') + ' vérifié</span>' : '<span class="ad-tag">non vérifié</span>'; }
 const ad = { q: '', role: '', page: 0 };
 
 function loading() { return '<div class="card center rd-loading"><span class="rd-spin" aria-hidden="true"></span><p>Chargement…</p></div>'; }
@@ -62,7 +68,10 @@ function drawAdmin(root) {
     root.innerHTML =
       '<section class="pf-hero ad-hero"><span class="kicker">' + icon('shield') + ' Administration</span><h1>Miftah en chiffres</h1><p>Tout le site d’un coup d’œil : comptes, activité, classes et questions.</p></section>' +
       '<div class="ad-kpis">' + kpi(s.users, 'comptes', 'users') + kpi(s.activeDay, 'actifs aujourd’hui', 'flame') + kpi(s.activeWeek, 'actifs cette semaine', 'chart') +
-        kpi(s.newWeek, 'nouveaux (7 j)', 'plus') + kpi(s.roles.prof, 'professeurs', 'cap') + kpi(s.classes, 'classes', 'board') + kpi(s.synced, 'progressions en ligne', 'cloud') + kpi(s.questionsOpen, 'questions sans réponse', 'message') + '</div>' +
+        kpi(s.newWeek, 'nouveaux (7 j)', 'plus') + kpi(s.loginsDay, 'connexions (24 h)', 'lock') + kpi(s.verified, 'e-mails vérifiés', 'mail') + kpi(s.roles.prof, 'professeurs', 'cap') + kpi(s.classes, 'classes', 'board') + kpi(s.synced, 'progressions en ligne', 'cloud') + kpi(s.questionsOpen, 'questions sans réponse', 'message') + '</div>' +
+      (!s.mail ? '<div class="card ad-note">' + icon('mail') + '<span><b>Envoi d’e-mails éteint.</b> « Mot de passe oublié » et le code de vérification seront actifs dès que la clé RESEND_API_KEY et l’adresse MAIL_FROM seront ajoutées (il faut un nom de domaine). En attendant, créez un lien de mot de passe depuis la fiche de l’élève.</span></div>' : '') +
+      section('ad-logins', 'lock', 'Dernières connexions', s.loginsWeek + ' personne' + (s.loginsWeek > 1 ? 's' : '') + ' connectée' + (s.loginsWeek > 1 ? 's' : '') + ' cette semaine.') +
+      '<div class="card">' + (s.recent && s.recent.length ? '<ul class="ad-log ad-logins">' + s.recent.map(function (l) { return loginRow(l, true); }).join('') + '</ul>' : '<p class="small muted">Aucune connexion pour l’instant.</p>') + '</div>' +
       (s.profRequests.length ? section('ad-req', 'cap', 'Demandes d’accès professeur', 'Vérifiez qu’il s’agit bien d’un professeur avant d’accepter.') +
         '<div class="card"><div class="ac-list">' + s.profRequests.map(function (u) {
           return '<div class="ac-item"><span class="ac-ico">' + icon('user') + '</span><span class="ac-itxt"><b>' + esc(u.name) + '</b><small>' + esc(u.email) + ' · inscrit ' + when(u.created) + '</small></span>' +
@@ -70,7 +79,7 @@ function drawAdmin(root) {
         }).join('') + '</div></div>' : '') +
       section('ad-users', 'users', 'Comptes', 'Cherchez un élève, un professeur ou un administrateur.') +
       '<div class="card"><form class="ac-inline ad-search" data-ad="search" novalidate><input class="input" name="q" maxlength="60" placeholder="Nom ou e-mail" value="' + esc(ad.q) + '" aria-label="Chercher">' +
-        '<select class="input" name="role" aria-label="Rôle"><option value="">Tous</option><option value="eleve"' + (ad.role === 'eleve' ? ' selected' : '') + '>Élèves</option><option value="prof"' + (ad.role === 'prof' ? ' selected' : '') + '>Professeurs</option><option value="admin"' + (ad.role === 'admin' ? ' selected' : '') + '>Admins</option></select>' +
+        '<select class="input" name="role" aria-label="Rôle"><option value="">Tous</option><option value="eleve"' + (ad.role === 'eleve' ? ' selected' : '') + '>Élèves</option><option value="prof"' + (ad.role === 'prof' ? ' selected' : '') + '>Professeurs</option><option value="admin"' + (ad.role === 'admin' ? ' selected' : '') + '>Admins</option><option value="unverified"' + (ad.role === 'unverified' ? ' selected' : '') + '>E-mail non vérifié</option></select>' +
         '<button type="submit" class="btn">' + icon('search') + '</button></form><div id="ad-userlist" class="ac-list"><p class="small muted">Chargement…</p></div></div>' +
       section('ad-ann', 'message', 'Annonces', 'Affichées en haut de la page d’accueil de tous les visiteurs (les 3 dernières actives).') +
       '<div class="card"><form class="ac-form" data-ad="announce" novalidate><textarea class="input" name="text" rows="2" maxlength="400" placeholder="Ex. : Examen blanc en direct samedi à 15h !" aria-label="Texte de l’annonce"></textarea>' +
@@ -93,7 +102,7 @@ function drawAdmin(root) {
 }
 
 function drawUsers(root, append) {
-  const qs = 'q=' + encodeURIComponent(ad.q) + '&role=' + encodeURIComponent(ad.role) + '&page=' + ad.page;
+  const qs = 'q=' + encodeURIComponent(ad.q) + (ad.role === 'unverified' ? '&unverified=1' : '&role=' + encodeURIComponent(ad.role)) + '&page=' + ad.page;
   api('GET', '/api/admin/users?' + qs).then(function (r) {
     const box = root.querySelector('#ad-userlist');
     if (!box || !r.ok) return;
@@ -101,7 +110,7 @@ function drawUsers(root, append) {
     if (old) old.parentNode.removeChild(old);
     const rows = r.users.map(function (u) {
       return '<a class="ac-item' + (u.disabled ? ' off' : '') + '" href="#/admin/utilisateur/' + u.id + '"><span class="ac-ico">' + icon(u.role === 'admin' ? 'shield' : u.role === 'prof' ? 'cap' : 'user') + '</span>' +
-        '<span class="ac-itxt"><b>' + esc(u.name) + (u.disabled ? ' · suspendu' : '') + '</b><small>' + esc(u.email) + ' · ' + roleName(u.role) + (u.google ? ' · Google' : '') + ' · vu ' + when(u.last_seen) + '</small></span>' + icon('chevron', 'pf-chev') + '</a>';
+        '<span class="ac-itxt"><b>' + esc(u.name) + (u.disabled ? ' · suspendu' : '') + '</b> ' + verifiedTag(u.verified) + '<small>' + esc(u.email) + ' · ' + roleName(u.role) + (u.google ? ' · Google' : '') + ' · vu ' + when(u.last_seen) + '</small></span>' + icon('chevron', 'pf-chev') + '</a>';
     }).join('');
     const more = (r.page + 1) * 50 < r.total ? '<button type="button" class="btn btn-ghost ad-more" data-adx="more">Voir plus (' + (r.total - (r.page + 1) * 50) + ')</button>' : '';
     const head = '<p class="small muted ad-total">' + r.total + ' compte' + (r.total > 1 ? 's' : '') + '</p>';
@@ -130,6 +139,7 @@ export function adminUserView(id) {
           patch({ role: v }, 'Rôle enregistré.');
         } else if (k === 'disable') { if (window.confirm('Suspendre ce compte ? La personne est déconnectée et ne peut plus se connecter.')) patch({ disabled: true }, 'Compte suspendu.'); }
         else if (k === 'enable') patch({ disabled: false }, 'Compte réactivé.');
+        else if (k === 'verify') patch({ verified: el.getAttribute('data-v') === '1' }, 'Enregistré.');
         else if (k === 'reset') {
           api('POST', '/api/admin/users/' + id + '/reset', {}).then(function (r) {
             if (!r.ok) { toast(errorText(r)); return; }
@@ -164,6 +174,8 @@ function drawUser(root, id) {
       '<section class="card ac-me"><span class="ac-me-av">' + (p.avatar ? studentAvatar(normAvatar(p.avatar)) : icon('user')) + '</span><span class="ac-me-txt"><b>' + esc(u.name) + '</b><small>' + esc(u.email) + '</small>' +
         '<span class="ac-role r-' + esc(u.role) + '">' + roleName(u.role) + '</span>' + (u.disabled ? ' <span class="ac-role r-off">Suspendu</span>' : '') + '</span></section>' +
       '<div class="card ad-facts"><p><b>Inscrit</b> ' + when(u.created) + '</p><p><b>Dernière visite</b> ' + when(u.last_seen) + '</p><p><b>Connexion</b> ' + [u.password ? 'mot de passe' : '', u.google ? 'Google' : ''].filter(Boolean).join(' + ') + '</p>' +
+        '<p><b>E-mail</b> ' + verifiedTag(u.verified) + ' <button type="button" class="link-btn" data-adx="verify" data-v="' + (u.verified ? '0' : '1') + '">' + (u.verified ? 'Marquer non vérifié' : 'Marquer vérifié') + '</button></p>' +
+        '<p><b>Connexions</b> ' + (r.loginCount || 0) + '</p>' +
         '<p><b>Appareils connectés</b> ' + r.sessions + '</p><p><b>Progression en ligne</b> ' + (r.synced ? 'envoyée ' + when(r.synced) : 'jamais envoyée') + '</p>' +
         (p.lycee || p.region ? '<p><b>Lycée</b> ' + esc([p.lycee, p.region].filter(Boolean).join(' · ')) + '</p>' : '') +
         (r.classes.length ? '<p><b>Classes</b> ' + r.classes.map(function (c) { return esc(c.name) + ' (' + esc(c.teacher) + ')'; }).join(', ') + '</p>' : '') +
@@ -180,6 +192,8 @@ function drawUser(root, id) {
           '<button type="button" class="btn btn-ghost" data-adx="logout">' + icon('logout') + ' Déconnecter partout</button>' +
           (me ? '' : u.disabled ? '<button type="button" class="btn btn-ghost" data-adx="enable">' + icon('check') + ' Réactiver</button>' : '<button type="button" class="btn btn-ghost" data-adx="disable">' + icon('lock') + ' Suspendre</button>') +
           (me ? '' : '<button type="button" class="btn btn-danger" data-adx="delete">' + icon('trash') + ' Supprimer le compte</button>') + '</div>' +
-        '<div id="ad-resetbox" class="ad-reset" hidden></div></div>';
+        '<div id="ad-resetbox" class="ad-reset" hidden></div></div>' +
+      section('ad-ulog', 'lock', 'Historique des connexions', 'Les 10 dernières : quand et comment (aucune adresse IP n’est gardée).') +
+      '<div class="card">' + (r.logins && r.logins.length ? '<ul class="ad-log ad-logins">' + r.logins.map(function (l) { return loginRow(l, false); }).join('') + '</ul>' : '<p class="small muted">Aucune connexion enregistrée.</p>') + '</div>';
   });
 }

@@ -20,6 +20,7 @@ import { accountView, resetView, homeExtras, protectStorage } from './account.js
 import { teachView, classView } from './teach.js';
 import { adminView, adminUserView } from './admin.js';
 import { initSync } from './sync.js';
+import { authView, forgotView, verifyView, rememberNext } from './auth.js';
 import { bookChips, soonCard } from './booknav.js';
 import { quotaHtml, refreshQuota, chatHtml, sendChat, clearChat, photoBanner, photoMoreButton, pickPhoto, usePhoto, closeModal, mistakesView, mistakeCount, startDrill, answerDrill, shareButton, shareResult, installCard, install, hideInstall, countdownHtml, examDate, prettyDate, daysLeft } from './coach.js';
 import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion } from './profile.js';
@@ -133,6 +134,10 @@ const routes = [
   [/^\/prof$/, teachView, 'prof'],
   [/^\/prof\/classe\/(\d+)$/, classView, 'prof'],
   [/^\/compte$/, accountView, 'compte'],
+  [/^\/connexion$/, function () { return authView('login'); }, 'compte'],
+  [/^\/compte\/creer$/, function () { return authView('signup'); }, 'compte'],
+  [/^\/mot-de-passe-oublie$/, forgotView, 'compte'],
+  [/^\/verifier$/, verifyView, 'compte'],
   [/^\/reinitialiser\/([\w-]+)$/, resetView, 'compte'],
   [/^\/admin$/, adminView, 'admin'],
   [/^\/admin\/utilisateur\/(\d+)$/, adminUserView, 'admin'],
@@ -157,6 +162,13 @@ let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
 const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
+const OPEN = /^\/(connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
+function gate(path) {
+  if (store.account()) return /^\/(connexion|compte\/creer|mot-de-passe-oublie)$/.test(path) ? '/' : null;
+  if (OPEN.test(path)) return null;
+  rememberNext(path);
+  return '/connexion';
+}
 function worksFor(path, book) { return ALL_WORKS.test(path) ? allBookIds() : [book]; }
 let renderToken = 0;
 onLoaded(function () { resetDecks(); });
@@ -164,7 +176,10 @@ onLoaded(function () { resetDecks(); });
 function render() {
   if (reader) { reader.stop(); reader = null; }
   const path = (location.hash || '#/').slice(1) || '/';
-  // no forced sign-up: the student can look around first, the home page and the profile button invite them to sign up
+  // an account is needed to see the content: without one, only the sign-in pages (and the legal pages) open
+  const to = gate(path);
+  if (to) { location.replace('#' + to); return; }
+  document.body.classList.toggle('auth-only', !store.account());
   leaveProfilePages(path);
   navBook = bookForPath(path);
   const need = worksFor(path, navBook).filter(function (id) { return !isLoaded(id); });
@@ -322,8 +337,9 @@ function updateNav() {
   if (me) {
     const who = firstName();
     me.innerHTML = myAvatar();
-    me.setAttribute('href', who ? '#/profil' : '#/inscription');
-    me.setAttribute('aria-label', who ? 'Mon profil (' + who + ')' : 'Créer mon profil');
+    const acc = store.account();
+    me.setAttribute('href', !acc ? '#/connexion' : who ? '#/profil' : '#/inscription');
+    me.setAttribute('aria-label', !acc ? 'Se connecter' : who ? 'Mon profil (' + who + ')' : 'Créer mon profil');
     me.classList.toggle('on', currentTab === 'profil');
   }
   const mobBook = document.getElementById('mob-book');

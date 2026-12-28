@@ -58,6 +58,13 @@
 - `GOOGLE_CLIENT_ID=...` : bouton « Continuer avec Google ». À créer sur console.cloud.google.com › API et services ›
   Identifiants › ID client OAuth › Application Web, avec l'adresse du site (et `http://localhost:3000`) dans
   « Origines JavaScript autorisées ». Sans lui, seule la connexion par e-mail est proposée.
+- `RESEND_API_KEY=...` et `MAIL_FROM=Miftah <noreply@ton-domaine.ma>` : e-mails « mot de passe oublié » (lien valable 1 h) et
+  code de vérification à 6 chiffres (30 min, 5 essais). Il faut un nom de domaine vérifié sur resend.com (gratuit jusqu'à 3000 e-mails
+  par mois). Sans eux, la page « Mot de passe oublié » demande de voir le professeur ou l'admin (lien depuis la fiche de l'élève).
+  En ligne : `npx wrangler secret put RESEND_API_KEY`, et `MAIL_FROM` / `SITE_URL` dans `[vars]` de `wrangler.toml`.
+  `MAIL_LOG=1` (sur l'ordinateur seulement) affiche les e-mails dans le terminal au lieu de les envoyer.
+- Connexion obligatoire : sans compte, seules les pages de connexion s'ouvrent. Chaque connexion est notée (table `logins` :
+  méthode et heure, aucune adresse IP) et visible par l'admin.
 - Test : `.claude/launch.json` a une configuration `miftah-test` (port 3100, base `data/test.db`, admin `admin@test.ma`).
 
 ## En ligne sur Cloudflare
