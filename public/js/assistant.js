@@ -56,12 +56,17 @@ function panelHtml() {
   }
   const list = store.chat(KEY);
   return head +
-    '<div class="ct-log as-log" id="as-log" aria-live="polite">' + (list.length ? bubbles(list) :
+    '<div class="as-body" id="as-body"><div class="ct-log as-log" id="as-log" aria-live="polite">' + (list.length ? bubbles(list) :
       '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>Salut ' + esc(firstName()) + ' ! Pose-moi une question sur La Boîte à merveilles, Le Dernier Jour d’un condamné, Antigone, un cours ou l’examen.</p></div></div>') + '</div>' +
-    '<div class="ct-chips" id="as-chips">' + chips(list.length ? [] : STARTERS) + '</div>' +
+    '<div class="ct-chips" id="as-chips">' + chips(list.length ? [] : STARTERS) + '</div></div>' +
     '<div class="ct-input"><textarea id="as-text" rows="1" maxlength="1500" placeholder="Écris ta question…" aria-label="Ta question"></textarea>' +
       '<button type="button" class="ct-send" data-as="send" aria-label="Envoyer">' + icon('send') + '</button></div>' +
     '<p class="small muted as-foot">Vérifie toujours avec ton livre et ton professeur.</p>';
+}
+// the messages and the suggestions scroll together inside the panel; the text box stays at the bottom
+function toEnd() {
+  const b = panel && panel.querySelector('#as-body');
+  if (b) b.scrollTop = b.scrollHeight;
 }
 function firstName() {
   const p = store.profile(), a = store.account();
@@ -88,8 +93,7 @@ function open() {
   requestAnimationFrame(function () { if (panel) panel.classList.add('on'); });
   const ta = panel.querySelector('#as-text');
   if (ta && window.innerWidth >= 768) ta.focus();
-  const log = panel.querySelector('#as-log');
-  if (log) log.scrollTop = log.scrollHeight;
+  toEnd();
   panel.addEventListener('click', onClick);
   panel.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') close();
@@ -118,7 +122,7 @@ async function send(question) {
   log.insertAdjacentHTML('beforeend', '<div class="ct-msg me"><p>' + br(question) + '</p></div>' +
     '<div class="ct-msg ai ct-wait"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><span class="ct-dots"><i></i><i></i><i></i></span></div></div>');
   ta.value = ''; chipBox.innerHTML = '';
-  log.scrollTop = log.scrollHeight;
+  toEnd();
   busy = true;
   const arabic = showAr() || /arabe|[\u0600-\u06FF]/i.test(question);
   const r = await askAI({ task: 'ask', book: 'Programme de français de 1re année Bac (les trois œuvres)', context: context(),
@@ -136,7 +140,7 @@ async function send(question) {
       esc(reasonText(r.reason)) + '. Réessaie dans un moment.</p></div></div>';
     ta.value = question;
   }
-  log.scrollTop = log.scrollHeight;
+  toEnd();
 }
 
 export function initAssistant() {
