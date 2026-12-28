@@ -206,9 +206,9 @@ export function signupView() {
     body = '<div class="pf-wcard pf-done"><div class="pf-donebadge">' + picture(p, 'pf-av-lg') + '<span>' + icon('check') + '</span></div>' +
       '<h1>Bienvenue, ' + esc(p.prenom) + ' !</h1><p class="muted">Ton profil est prêt. Objectif : <b>' + (parseInt(p.objectif, 10) || 14) + '/20</b>.' + ar('ملفك جاهز') + '</p>' +
       '<div class="pf-next">' +
-        '<a class="pf-nx" href="#/livre/' + bookNow().id + '/chapitre/1">' + icon('book-open') + '<span><b>Lire le chapitre 1</b><small>' + esc(bookNow().title) + '</small></span></a>' +
-        '<a class="pf-nx" href="#/mots/jour/jeu">' + icon('layers') + '<span><b>Mots du jour</b><small>5 minutes par jour</small></span></a>' +
-        '<a class="pf-nx" href="#/profil">' + icon('user') + '<span><b>Voir mon profil</b><small>Ta progression, tes notes</small></span></a>' +
+        '<a class="pf-nx" href="#/">' + icon('key') + '<span><b>Aller à mon accueil</b><small>Ton plan du jour et tout Miftah</small></span></a>' +
+        '<a class="pf-nx" href="#/oeuvres">' + icon('library') + '<span><b>Choisir une œuvre</b><small>La Boîte à merveilles, Le Dernier Jour, Antigone</small></span></a>' +
+        '<a class="pf-nx" href="#/examen">' + icon('timer') + '<span><b>Voir les examens</b><small>Examens régionaux réels et blancs</small></span></a>' +
       '</div>' + accountNote() + '</div>';
   }
   return { title: s === 0 ? 'Bienvenue' : 'Créer mon profil', html: view(['<div class="pf-wrap">' + body + '</div>']) };

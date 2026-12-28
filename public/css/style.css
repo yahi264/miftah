@@ -3723,3 +3723,30 @@ html[data-theme="dark"] .lp-sico { background: rgba(233,162,59,.14); color: #f0b
 html[data-theme="dark"] .lp-prof .lp-fico { background: rgba(35,132,90,.18); color: #6fd3a5; }
 html[data-theme="dark"] .lp-fico { background: rgba(42,107,181,.2); color: #9cc3f0; }
 html[data-theme="dark"] .lp-num b { color: #9cc3f0; }
+
+/* ---------------------------------------------------------------- the three works of a signed-in student (worksGrid in app.js) */
+.hw-grid { display: flex; flex-wrap: wrap; margin: 0 -6px; }
+.hw-card { flex: 1 1 290px; margin: 0 6px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+  border-top: 4px solid var(--c); overflow: hidden; }
+.hw-card.cur { box-shadow: var(--shadow-lift), inset 0 0 0 1.5px var(--c); }
+.hw-top { display: flex; align-items: center; padding: 14px; color: inherit; text-decoration: none; }
+.hw-cover { --bw: 70px; --bh: 102px; --bd: 10px; flex: none; margin-right: 14px; }
+.hw-cover .book-title { font-size: .56em; padding: 16px 5px 10px 9px; }
+.hw-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
+.hw-info > b { font-family: var(--font-title); font-size: 1.08em; line-height: 1.2; }
+.hw-info > small { color: var(--muted); font-size: .82em; margin: 3px 0 6px; }
+.hw-info .progress { margin: 2px 0 0; }
+.hw-tag { align-self: flex-start; font-style: normal; font-size: .7em; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--c); margin-bottom: 3px; }
+.hw-go { display: flex; align-items: center; margin-top: 4px; font-weight: 800; font-size: .9em; color: var(--c); }
+.hw-go svg { width: 16px; height: 16px; margin-right: 6px; flex: none; }
+.hw-sub { display: flex; border-top: 1px solid var(--line); }
+.hw-sub a { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 9px 2px; color: var(--muted); text-decoration: none; font-size: .76em; font-weight: 700; }
+.hw-sub a + a { border-left: 1px solid var(--line); }
+.hw-sub a:hover { color: var(--c); background: var(--surface-2); }
+.hw-sub svg { width: 18px; height: 18px; margin-bottom: 3px; }
+.hq-tools { margin-bottom: 14px; }
+@media (min-width: 900px) { .hw-card { flex-basis: 220px; } .hw-top { flex-direction: column; align-items: stretch; } .hw-cover { margin: 0 auto 12px; } }
+@media (min-width: 720px) { .hq-tools { grid-template-columns: repeat(5, 1fr); } }
+html[data-theme="dark"] .hw-go, html[data-theme="dark"] .hw-tag { color: #f0b55a; }
+html[data-theme="dark"] .hw-sub a:hover { color: #f0b55a; }

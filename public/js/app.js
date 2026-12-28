@@ -120,6 +120,7 @@ document.getElementById('theme-btn').addEventListener('click', function () {
 // ---------------------------------------------------------------- router
 const routes = [
   [/^\/$/, homeView, 'home'],
+  [/^\/oeuvres$/, worksView, 'book'],
   [/^\/livre\/([\w-]+)$/, bookView, 'book'],
   [/^\/livre\/([\w-]+)\/cours$/, coursView, 'cours'],
   [/^\/livre\/([\w-]+)\/examens$/, examHubView, 'exam'],
@@ -357,7 +358,7 @@ function updateNav() {
     me.classList.toggle('on', currentTab === 'profil');
   }
   const mobBook = document.getElementById('mob-book');
-  if (mobBook) mobBook.setAttribute('href', '#/livre/' + navBook);
+  if (mobBook) mobBook.setAttribute('href', '#/oeuvres');
   const badges = nav.querySelectorAll('.nb-mots');
   for (let k = 0; k < badges.length; k++) { badges[k].textContent = g.due; badges[k].hidden = !g.due; }
   const card = document.getElementById('side-card');
@@ -645,13 +646,63 @@ function greeting() {
   return h < 12 ? ['Bonjour', 'صباح الخير'] : h < 18 ? ['Bon après-midi', 'طاب يومك'] : ['Bonsoir', 'مساء الخير'];
 }
 
+// ---------------------------------------------------------------- the three works, for a signed-in student (home page and #/oeuvres)
+// Each work: its cover, progress, the next chapter to open, and its pages (chapters, lessons, exams, writing).
+function nextUnit(b) {
+  const last = store.last();
+  if (last && last.book === b.id && b.chapters[last.ch - 1] && !store.isRead(b.id, last.ch)) return { ch: b.chapters[last.ch - 1], resume: true };
+  for (let i = 0; i < b.chapters.length; i++) if (!store.isRead(b.id, i + 1)) return { ch: b.chapters[i], resume: false };
+  return { ch: b.chapters[0], resume: false, done: true };
+}
+// exams of all three works, counted from the index (the works themselves load only when opened)
+function examCounts() {
+  const ids = Object.keys(EXAM_BOOK), real = ids.filter(function (id) { return /^reel-/.test(id); }).length;
+  return { real: real, mocks: ids.length - real };
+}
+function worksGrid() {
+  const cur = curBook().id;
+  return '<div class="hw-grid">' + BOOKS.filter(function (b) { return b.available; }).map(function (b) {
+    const t = b.chapters.length, d = store.readCount(b.id, t), nx = nextUnit(b), U = b.unitLabel;
+    const go = nx.done ? 'Réviser : ' + U.toLowerCase() + ' 1' : (nx.resume ? 'Continuer' : d ? 'Suivant' : 'Commencer') + ' : ' + U.toLowerCase() + ' ' + nx.ch.n;
+    const sub = [['#/livre/' + b.id, 'book-open', U === 'Partie' ? 'Parties' : 'Chapitres'], ['#/livre/' + b.id + '/cours', 'cap', 'Cours'],
+      ['#/livre/' + b.id + '/examens', 'exam', 'Examens'], ['#/livre/' + b.id + '/ecrit', 'pen', 'Écrit']];
+    return '<article class="hw-card' + (b.id === cur ? ' cur' : '') + '" style="--c:' + b.color + '">' +
+      '<a class="hw-top" href="#/livre/' + b.id + '/chapitre/' + nx.ch.n + '">' +
+        '<span class="book hw-cover"><span class="book-front">' + (BOOK_ART[b.id] || '') +
+          '<span class="book-spine" aria-hidden="true"></span><span class="book-shine" aria-hidden="true"></span>' +
+          '<span class="book-title">' + esc(b.title) + '</span></span></span>' +
+        '<span class="hw-info">' + (b.id === cur ? '<em class="hw-tag">En cours</em>' : '') + '<b>' + esc(b.title) + '</b><small>' + esc(b.author) + ' · ' + b.year + '</small>' +
+          progressBar(d, t, b.color) + '<small><b>' + d + '</b> / ' + t + ' ' + (U === 'Partie' ? 'parties lues' : 'chapitres lus') + '</small>' +
+          '<span class="hw-go">' + icon('play') + '<span>' + go + '</span></span></span></a>' +
+      '<nav class="hw-sub" aria-label="' + esc(b.title) + '">' + sub.map(function (s) { return '<a href="' + s[0] + '">' + icon(s[1]) + '<span>' + s[2] + '</span></a>'; }).join('') + '</nav>' +
+    '</article>';
+  }).join('') + '</div>';
+}
+// everything a student can open, on the home page
+function quickAccess() {
+  return '<div class="tools hq-tools">' + [
+    ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
+    ['layers', 'Banque de questions', '#/examen/banque'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
+    ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
+  ].map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
+}
+function worksView() {
+  return {
+    title: 'Les œuvres',
+    html: view([
+      '<div class="card page-head"><span class="kicker">' + icon('library') + ' Programme de 1re année Bac</span><h1>Les trois œuvres</h1>' +
+        '<p class="muted">Choisis une œuvre : ses chapitres, ses cours, ses examens et sa production écrite.</p></div>',
+      worksGrid()
+    ])
+  };
+}
+
 // ---------------------------------------------------------------- public home page (a visitor without an account)
 // What Miftah is, the three works, what is inside, how to start. Every link to the content opens the sign-in page,
 // which remembers the page asked for and opens it once the student is signed in.
 function landingView() {
   const bk = BOOKS[0];
-  const real = Object.keys(EXAM_BOOK).filter(function (id) { return /^reel-/.test(id); }).length;
-  const mocks = Object.keys(EXAM_BOOK).length - real;
+  const real = examCounts().real, mocks = examCounts().mocks;
   let units = 0;
   BOOKS.forEach(function (b) { units += b.chapters.length; });
   const lock = '<span class="lp-lock">' + icon('lock') + ' Avec un compte</span>';
@@ -805,15 +856,22 @@ function homeView() {
       personalPlan(bk, goCh, !!resumeCh, signed),
       '<div id="home-extra"></div>',
       '<div id="install-slot">' + installCard(false) + '</div>',
-      signed ? parcours : works,
-      '<details class="card home-more"><summary>' + icon('sparkles') + ' Tout Miftah<small>' + (signed ? 'Les trois œuvres' : 'Ton parcours') + ', examens, cours en direct, outils</small></summary>',
-      signed ? works : parcours,
-      liveBanner(),
-      '<a class="exam-banner" href="#/examen"><span class="eb-ico">' + icon('timer') + '</span><span class="eb-text">' +
+      // a signed-in student sees all of Miftah at once: the three works, then every page
+      signed ? section('mes-oeuvres', 'library', 'Mes trois œuvres', 'Reprends chaque œuvre là où tu t’es arrêté.') + worksGrid() : '',
+      signed ? section('acces', 'sparkles', 'Tout Miftah', 'Les cours, les examens et les outils de toutes les œuvres.') + quickAccess() : '',
+      signed ? liveBanner() : '',
+      signed ? '<a class="exam-banner" href="#/examen"><span class="eb-ico">' + icon('timer') + '</span><span class="eb-text">' +
         '<span class="eb-kicker">Format régional · 2 heures</span><strong>Passe un examen</strong>' +
-        '<span>' + REELS.length + ' examens régionaux réels et ' + BLANCS.length + ' examens blancs, avec corrigés et note sur 20.</span></span>' + icon('arrow', 'eb-go') + '</a>',
-      section('outils', 'sparkles', 'Boîte à outils'),
-      '<div class="tools">' + tools + '</div></details>',
+        '<span>' + examCounts().real + ' examens régionaux réels et ' + examCounts().mocks + ' examens blancs, avec corrigés et note sur 20.</span></span>' + icon('arrow', 'eb-go') + '</a>' : '',
+      signed ? parcours : works,
+      signed ? '' : '<details class="card home-more"><summary>' + icon('sparkles') + ' Tout Miftah<small>Ton parcours, examens, cours en direct, outils</small></summary>',
+      signed ? '' : parcours,
+      signed ? '' : liveBanner(),
+      signed ? '' : '<a class="exam-banner" href="#/examen"><span class="eb-ico">' + icon('timer') + '</span><span class="eb-text">' +
+        '<span class="eb-kicker">Format régional · 2 heures</span><strong>Passe un examen</strong>' +
+        '<span>' + examCounts().real + ' examens régionaux réels et ' + examCounts().mocks + ' examens blancs, avec corrigés et note sur 20.</span></span>' + icon('arrow', 'eb-go') + '</a>',
+      signed ? '' : section('outils', 'sparkles', 'Boîte à outils'),
+      signed ? '' : '<div class="tools">' + tools + '</div></details>',
       '<p class="home-foot">' + icon('key') + ' Miftah · <span lang="ar">مفتاح</span> — fait pour les élèves marocains de 1re année Bac.</p>'
     ]),
     after: function () { homeExtras(document.getElementById('home-extra')); }

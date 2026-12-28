@@ -81,8 +81,10 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   badges (announced once, ids kept in `store.badges`). Pages: `#/progres` (mastery + badges), `#/revision` (7-day plan,
   weakest chapters first, kept in `store.revision`). Results per question type are kept in `store.qstats` (`recordQType`);
   the home page « Ton plan du jour » (`personalPlan()` in `app.js`) shows days left, the weakest type (`weakType()`) and 3-4 tasks.
-- Home page: one main action first (personal plan, « Continuer : chapitre N · 10 min »), then the journey (with a profile) or the
-  works, then everything else folded in `<details class="home-more">` « Tout Miftah ».
+- Home page: one main action first (personal plan, « Continuer : chapitre N · 10 min »). A signed-in student then gets all of Miftah,
+  not only the current work: « Mes trois œuvres » (`worksGrid()`: cover, progress, next chapter, links Chapitres / Cours / Examens /
+  Écrit of each work), « Tout Miftah » (`quickAccess()`: every shared page), the live and exam banners, then the journey. The same
+  grid is the page `#/oeuvres` (`worksView()`, the « Œuvres » tab on phones). The end of sign-up links to `#/`, `#/oeuvres`, `#/examen`.
 - Without the AI (no server on GitHub Pages, quota, offline) no mark is invented: a question gets `selfCheckHtml()` (model answer,
   checklist, Juste / En partie / À revoir, recorded in `qstats`), an essay gets the official grid to tick (`selfHtml()` in
   `writing.js`, saved with `src: 'self'`). The essay AI returns `regleAr` (rule in Arabic) for each mistake.
