@@ -8,6 +8,7 @@ import { signedIn } from './sync.js';
 import { busyBtn, formVal } from './account.js';
 import { esc, view, toast } from './ui.js';
 import { icon } from './icons.js';
+import { pendingSignOut, signOutReason, IDLE_MIN } from './session.js';
 
 // the Cloudflare address, where accounts work (GitHub Pages has no server)
 export const SITE = 'https://miftah.miftah-1bac.workers.dev';
@@ -125,11 +126,13 @@ export function authView(mode) {
     after: function () {
       const box = document.getElementById('au-box');
       bindCommon(document.getElementById('au-root'));
-      serverConfig(true).then(function (cfg) {
+      const why = signOutReason();
+      pendingSignOut().then(function () { return serverConfig(true); }).then(function (cfg) {
         if (!box.isConnected) return;
         if (cfg.user) { finishSignIn(cfg.user, false, cfg); return; }   // the cookie is still valid
         if (!cfg.accounts) { box.innerHTML = noServer(cfg); return; }
-        box.innerHTML = formHtml(signup, cfg);
+        box.innerHTML = (why === 'idle' ? '<p class="au-notice" role="status">' + icon('clock') + '<span>Tu as été déconnecté après ' + IDLE_MIN + ' minutes sans activité. Ta progression est enregistrée : reconnecte-toi pour continuer.</span></p>' : '') +
+          formHtml(signup, cfg);
         const g = box.querySelector('#au-google');
         if (g) googleButton(g, cfg, signup);
         bindForm(box, signup, cfg);
@@ -146,7 +149,10 @@ function formHtml(signup, cfg) {
     '<p class="muted au-lead">' + (signup ? 'En 30 secondes. Ta progression est gardée dans ton compte.' : 'Retrouve ta progression, tes classes et ton prof IA.') + '</p>' +
     (cfg.google ? '<div id="au-google" class="ac-google"></div><p class="ac-or"><span>ou avec ton e-mail</span></p>' : '') +
     '<form class="ac-form" data-form="' + (signup ? 'signup' : 'login') + '" novalidate>' +
-      (signup ? field('name', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 40) : '') +
+      (signup ? '<div class="au-who" role="radiogroup" aria-label="Je suis"><span>Je suis</span>' +
+          '<label class="au-chip"><input type="radio" name="who" value="eleve" checked><span>' + icon('cap') + ' Élève</span></label>' +
+          '<label class="au-chip"><input type="radio" name="who" value="prof"><span>' + icon('board') + ' Professeur</span></label></div>' +
+        '<div class="au-two">' + field('first', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 30) + field('last', 'Nom', 'text', 'family-name', 'Ex. : Benali', 30) + '</div>' : '') +
       field('email', 'Adresse e-mail', 'email', signup ? 'email' : 'username', 'toi@exemple.com', 200) +
       pwField('password', 'Mot de passe', signup ? 'new-password' : 'current-password') +
       (signup ? '<div class="au-meter" aria-live="polite"><span class="au-bar"><i></i></span><b class="au-level"></b></div>' +
@@ -201,8 +207,14 @@ function bindForm(box, signup, cfg) {
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     const body = { email: formVal(form, 'email').trim(), password: formVal(form, 'password') };
-    if (signup) body.name = formVal(form, 'name').trim();
-    if (signup && body.name.length < 2) { msg('Écris ton prénom.'); return; }
+    if (signup) {
+      body.firstName = formVal(form, 'first').trim(); body.lastName = formVal(form, 'last').trim();
+      const w = form.querySelector('[name="who"]:checked');
+      body.asProf = !!(w && w.value === 'prof');
+      if (body.firstName.length < 2) { msg('Écris ton prénom.'); return; }
+      if (body.lastName.length < 2) { msg('Écris ton nom de famille.'); return; }
+      if (/[<>@\d]/.test(body.firstName + body.lastName)) { msg('Le prénom et le nom ne contiennent que des lettres.'); return; }
+    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { msg('Vérifie ton adresse e-mail (exemple : salma@gmail.com).'); return; }
     if (!body.password) { msg('Écris ton mot de passe.'); return; }
     if (signup && strength(body.password).score < 3) { msg('Ton mot de passe doit avoir au moins 8 caractères, avec une lettre et un chiffre.'); return; }
@@ -214,6 +226,15 @@ function bindForm(box, signup, cfg) {
       if (!r.ok) {
         msg(errorText(r));
         if (r.error === 'email_taken') form.querySelector('.ac-msg').insertAdjacentHTML('beforeend', ' <a href="#/connexion">Se connecter</a>');
+        return;
+      }
+      if (signup && body.asProf) {
+        // a teacher's account starts as a student's until the admin checks it
+        signedIn(r.user).then(function () {
+          serverConfig(true);
+          toast('Compte créé. Votre demande d’accès professeur est envoyée à l’administrateur.');
+          location.hash = '#/compte';
+        });
         return;
       }
       finishSignIn(r.user, signup, cfg);

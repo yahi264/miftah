@@ -55,25 +55,34 @@ export function privacyView() {
     title: 'Confidentialité',
     html: view([
       '<div class="card page-head"><span class="kicker">' + icon('shield') + ' Tes données</span><h1>Confidentialité</h1>' +
-        '<p class="muted">En bref : pas de compte, pas de publicité, pas de pisteur. Ta progression reste sur ton téléphone.</p>' +
-        (showAr() ? '<p class="ar-block" lang="ar" dir="rtl">باختصار: لا حساب، لا إشهار، لا تتبع. تقدمك يبقى على هاتفك.</p>' : '') + '</div>',
+        '<p class="muted">En bref : un compte pour garder ta progression, le moins de données possible, pas de publicité, pas de pisteur.</p>' +
+        (showAr() ? '<p class="ar-block" lang="ar" dir="rtl">باختصار: حساب لحفظ تقدمك، بأقل قدر من المعطيات، بدون إشهار وبدون تتبع.</p>' : '') + '</div>',
       '<div class="card legal">' +
+        '<h2>Ton compte</h2>' +
+        para('Pour utiliser Miftah, tu crées un compte avec ton e-mail ou avec Google. Le serveur de Miftah garde : ton e-mail, ton prénom et ton nom, ton mot de passe <strong>chiffré</strong> (personne ne peut le lire), ton rôle (élève ou professeur), et pour un élève ta région, ta ville, ton lycée et ta filière. Il garde aussi une copie de ta progression (chapitres lus, résultats, mots, rédactions) pour la retrouver sur un autre appareil, et l’heure et la manière de chaque connexion (sans adresse IP).',
+          'لاستعمال مفتاح تنشئ حسابا ببريدك الإلكتروني أو بغوغل. يحفظ الخادم: بريدك، اسمك ونسبك، كلمة سرك مشفرة، دورك، وبالنسبة للتلميذ جهتك ومدينتك وثانويتك وشعبتك، ونسخة من تقدمك، ووقت كل دخول دون عنوان IP.') +
+        '<h2>Qui voit quoi</h2>' +
+        para('<strong>Ton professeur</strong> (si tu rejoins sa classe) voit ton nom, ton lycée, ta ville et ton travail sur Miftah (chapitres, scores), jamais tes notes personnelles ni tes discussions avec le prof IA. <strong>L’administrateur</strong> de Miftah voit les mêmes informations pour aider et corriger les erreurs. Pendant un <strong>cours en direct</strong>, le professeur voit ton nom complet et ton lycée à côté de chaque commentaire ; les autres élèves voient seulement ton prénom et l’initiale de ton nom.',
+          'أستاذك يرى اسمك وثانويتك ومدينتك وعملك على مفتاح، لا ملاحظاتك الشخصية. أثناء الحصة المباشرة يرى الأستاذ اسمك الكامل وثانويتك بجانب كل تعليق، والتلاميذ الآخرون يرون اسمك الشخصي والحرف الأول من نسبك فقط.') +
         '<h2>Ce qui reste sur ton téléphone</h2>' +
-        para('Ton profil (prénom, avatar ou photo, région, lycée, objectif), tes chapitres lus, tes notes, tes réponses, tes mots et tes résultats sont enregistrés <strong>seulement dans ce navigateur</strong> (stockage local). Miftah n’a pas de serveur de comptes : personne d’autre ne les voit. Si tu changes de téléphone ou effaces les données du navigateur, ils sont perdus, sauf si tu as fait une sauvegarde (Réglages › Sauvegarde).',
-          'ملفك الشخصي وفصولك المقروءة وملاحظاتك وأجوبتك ونتائجك محفوظة فقط في هذا المتصفح. لا أحد غيرك يراها. إذا غيرت هاتفك أو مسحت بيانات المتصفح ستضيع، إلا إذا حفظت نسخة احتياطية.') +
+        para('Ta photo de profil reste <strong>seulement sur ton téléphone</strong> : elle n’est jamais envoyée au serveur. Tes notes et ta progression sont d’abord enregistrées dans ce navigateur, puis copiées dans ton compte.',
+          'صورة ملفك تبقى فقط على هاتفك ولا تُرسل أبدا إلى الخادم.') +
+        '<h2>Déconnexion</h2>' +
+        para('Tu peux te déconnecter à tout moment (menu de ton image en haut, ou « Se déconnecter »). Pour te protéger sur un téléphone partagé, Miftah te déconnecte aussi tout seul après <strong>40 minutes sans action</strong>.',
+          'يمكنك تسجيل الخروج في أي وقت، ومفتاح يسجل خروجك تلقائيا بعد 40 دقيقة دون نشاط.') +
         '<h2>Ce qui est envoyé quand tu demandes une correction</h2>' +
         para('Quand tu appuies sur « Corriger », « Envoyer » (prof IA) ou que tu prends en photo ta copie, <strong>ta réponse, ta question ou la photo de ta copie</strong> est envoyée au serveur de Miftah, qui la transmet à un service d’intelligence artificielle (par exemple Google Gemini ou Groq) pour la corriger. Ton prénom, ton nom et ta photo de profil ne sont <strong>jamais</strong> envoyés. N’écris pas d’informations personnelles dans tes réponses.',
           'عندما تطلب تصحيحا أو تسأل الأستاذ الذكي أو تصور ورقتك، يُرسل جوابك أو سؤالك أو صورة ورقتك إلى خادم مفتاح ثم إلى خدمة ذكاء اصطناعي لتصحيحه. اسمك وصورة ملفك لا تُرسل أبدا. لا تكتب معلومات شخصية في أجوبتك.') +
         '<h2>La limite d’utilisation de l’IA</h2>' +
         para('Pour que l’IA reste gratuite pour tous, chaque téléphone a un nombre de corrections par jour. Le serveur compte les demandes avec un <strong>numéro au hasard</strong> créé par ton téléphone (il ne dit pas qui tu es) et l’adresse IP. Ces compteurs sont remis à zéro chaque jour.') +
         '<h2>Le site</h2>' +
-        para('Le site est hébergé par GitHub Pages, qui peut garder des journaux techniques (adresse IP, page demandée) pour sa sécurité. Miftah n’utilise ni publicité, ni cookies de suivi, ni outil de statistiques.') +
+        para('Le site est hébergé par Cloudflare, qui peut garder des journaux techniques (adresse IP, page demandée) pour sa sécurité. Miftah utilise un seul cookie, nécessaire pour rester connecté. Pas de publicité, pas de cookie de suivi, pas d’outil de statistiques.') +
         '<h2>Effacer tes données</h2>' +
-        para('Dans <a href="#/reglages">Réglages</a>, le bouton « Effacer ma progression et mes notes » supprime tout ce que Miftah a enregistré sur ce téléphone.',
-          'في الإعدادات، زر «مسح تقدمي وملاحظاتي» يحذف كل ما حفظه مفتاح على هذا الهاتف.') +
+        para('Dans <a href="#/compte">Mon compte</a>, « Supprimer mon compte » efface ton compte et tout ce que le serveur garde sur toi (progression, connexions, commentaires). Dans <a href="#/reglages">Réglages</a>, « Effacer ma progression et mes notes » efface ce téléphone.',
+          'في «حسابي»، زر «حذف حسابي» يمحو حسابك وكل ما يحفظه الخادم عنك. وفي الإعدادات يمكنك مسح ما على هذا الهاتف.') +
         '<h2>Tu as moins de 18 ans ?</h2>' +
-        para('Tu peux utiliser Miftah sans compte et sans donner ton nom. Parles-en à tes parents si tu as un doute, et ne partage jamais tes informations personnelles dans un message public.',
-          'يمكنك استعمال مفتاح دون حساب ودون ذكر اسمك. تحدث مع والديك إن كان لديك شك، ولا تشارك أبدا معلوماتك الشخصية في رسالة علنية.') +
+        para('Demande l’accord de tes parents avant de créer ton compte. N’écris jamais ton téléphone, ton adresse ou d’autres informations personnelles dans un commentaire ou une réponse.',
+          'اطلب موافقة والديك قبل إنشاء حسابك. لا تكتب أبدا رقم هاتفك أو عنوانك أو معلومات شخصية في تعليق أو جواب.') +
         '<h2>Contact</h2>' +
         para('Une question sur tes données ? Écris sur <a href="' + REPO + '/issues" target="_blank" rel="noopener">la page du projet</a>, sans y mettre d’informations personnelles.') +
       '</div>'

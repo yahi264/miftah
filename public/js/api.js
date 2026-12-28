@@ -36,6 +36,8 @@ const MSG = {
   use_google: 'Ce compte a été créé avec Google : utilise le bouton « Continuer avec Google ».',
   disabled: 'Ce compte est suspendu. Contacte l’administrateur de Miftah.',
   too_many: 'Trop d’essais. Attends quelques minutes puis réessaie.',
+  chat_closed: 'Les commentaires sont fermés pour l’instant.',
+  too_short: 'Écris quelque chose avant d’envoyer.',
   bad_password: 'Mot de passe actuel incorrect.',
   bad_reset: 'Ce lien n’est plus valable. Demande un nouveau lien.',
   bad_google: 'La connexion avec Google a échoué. Réessaie.',

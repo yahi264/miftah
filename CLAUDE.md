@@ -123,6 +123,13 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `MAIL_FROM` on a verified domain; off without them, `MAIL_LOG=1` prints them in the terminal for tests). Each sign-in is kept in
     the `logins` table (method and time, no IP): admin page « Dernières connexions », history per user, verified tags.
   - Roles `eleve` / `prof` / `admin`. Teacher and admin pages say « vous », student pages « tu ».
+  - Sign-up asks Prénom + Nom and Élève / Professeur (a teacher gets `prof_request`, the admin accepts it). A student then finishes
+    `#/inscription`: région, ville, lycée, filière are required (`profileComplete()`; `gate()` sends an incomplete student there).
+    `sendInfo()` posts them to `POST /api/me/info` (table `student_info`): the admin and the student's teachers see them, never the photo.
+  - `session.js`: the account menu of `#me-btn` (profile, account, teacher/admin pages, Réglages, « Se déconnecter »), `askSignOut()`
+    (option to clear a shared phone), `signOut()`; any `[data-action="sign-out"]` (sidebar, profile page) asks too. Automatic sign-out
+    after `IDLE_MIN` = 40 min without action (shared `localStorage` time `miftah:active`, warning dialog with a countdown 2 min before;
+    a timed exam or audio counts as action); the sign-in page then says why. `guarded()` asks the server again before refusing a page.
   - Top bar: the avatar button `#me-btn`. Under 360px, or under 400px with the back button, only the brand logo shows.
 - AI coach: `public/js/coach.js`.
   - Chapter AI teacher chat: `chatHtml`/`sendChat`. The last exchanges are sent as `history`, and the server sends follow-ups back as `suivantes`.
@@ -141,6 +148,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Cours en direct: `public/js/live.js` (`#/direct`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). Morocco time is
   computed from UTC with the Ramadan UTC+0 table (`GMT_PERIODS`), never from the phone's time-zone data (often outdated).
   Teachers schedule sessions with a room link in `#/prof` (listed on `#/direct` by `liveSessions()`); the home page shows `liveBanner()`.
+  The room of a session is `#/direct/seance/:id` (`liveroom.js`): the video link, and comments written during the session
+  (tables `live_comments`, `live_state`, `live_joins`; open from 30 min before to 30 min after, polled every 6-8 s while visible).
+  The teacher and the admin see each comment with the student's full name, lycée, ville, filière, and who is present; they pin,
+  mark answered, hide, delete, close the comments or end the session. Other students see « Prénom N. » only. The admin lists every
+  session in `#/admin` (« Séances en direct », `GET /api/admin/lives`) and corrects a student's school details on their page.
 - Motion: ripple on press and tilt on hover (desktop) are set up in `app.js`; both check the Animations setting and
   `prefers-reduced-motion`. Numbers with `data-count` count up after each render (`countUp`).
 - `view()` in `ui.js` adds `--i` to each block's first tag and merges it into an existing `style` attribute.

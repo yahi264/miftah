@@ -154,15 +154,17 @@ function checkPassword(p) {
 
 on('POST', '/api/auth/register', null, async function (ctx) {
   const b = ctx.body;
-  const email = cleanEmail(b.email), name = cleanName(b.name);
+  const first = cleanName(b.firstName || b.name).slice(0, 30), last = cleanName(b.lastName).slice(0, 30);
+  const email = cleanEmail(b.email), name = (first + ' ' + last).trim().slice(0, 40);
   if (!email) fail(400, 'bad_email');
-  if (name.length < 2) fail(400, 'bad_name');
+  if (first.length < 2) fail(400, 'bad_name');
   const password = checkPassword(b.password);
   await limit(ctx, 'reg:' + ctx.ip, 8, 60 * 60000);
   const db = ctx.env.DB;
   if (await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()) fail(409, 'email_taken');
-  const r = await db.prepare('INSERT INTO users (email, name, pass_hash, created, last_seen) VALUES (?, ?, ?, ?, ?)')
-    .bind(email, name, await hashPassword(password), ctx.now, ctx.now).run();
+  const r = await db.prepare('INSERT INTO users (email, name, pass_hash, prof_request, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(email, name, await hashPassword(password), b.asProf ? 1 : 0, ctx.now, ctx.now).run();
+  await db.prepare('INSERT INTO student_info (user_id, first_name, last_name, updated) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING').bind(r.meta.last_row_id, first, last, ctx.now).run();
   const user = await promote(ctx, await db.prepare('SELECT * FROM users WHERE id = ?').bind(r.meta.last_row_id).first());
   await startSession(ctx, user, 'inscription');
   if (mailOn(ctx.env)) { try { await sendCode(ctx, user); } catch (e) { console.error('[mail]', e && e.message); } }
@@ -358,9 +360,14 @@ async function deleteUser(db, id) {
   for (const c of owned) {
     await db.prepare('DELETE FROM members WHERE class_id = ?').bind(c.id).run();
     await db.prepare('DELETE FROM assignments WHERE class_id = ?').bind(c.id).run();
+    await db.batch(liveCleanup(db, 'class_id = ?', c.id));
     await db.prepare('DELETE FROM lives WHERE class_id = ?').bind(c.id).run();
   }
+  await db.batch(liveCleanup(db, 'teacher_id = ?', id));
   await db.batch([
+    db.prepare('DELETE FROM live_comments WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM live_joins WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM student_info WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM members WHERE user_id = ?').bind(id),
@@ -482,6 +489,130 @@ on('GET', '/api/lives', null, async function (ctx) {
   return { lives: mine.map(function (l) { return { id: l.id, title: l.title, starts: l.starts, minutes: l.minutes, teacher: l.teacher, link: ctx.user ? l.link : '', forClass: !!l.class_id }; }) };
 });
 
+// ---------------------------------------------------------------- live room: comments during a session
+// Comments open 30 min before the start and close 30 min after the end (or when the teacher closes them).
+// The teacher and the admin see each comment with the student's full name, school and city;
+// other students see only a first name and an initial (many users are minors).
+const LIVE_OPEN_BEFORE = 30 * 60000, LIVE_OPEN_AFTER = 30 * 60000;
+async function liveFor(ctx, id) {
+  const db = ctx.env.DB;
+  const l = await db.prepare('SELECT l.*, u.name AS teacher, c.name AS class FROM lives l JOIN users u ON u.id = l.teacher_id LEFT JOIN classes c ON c.id = l.class_id WHERE l.id = ?').bind(id).first();
+  if (!l) fail(404, 'not_found');
+  const staff = ctx.user.role === 'admin' || l.teacher_id === ctx.user.id;
+  if (!staff && l.class_id && !(await db.prepare('SELECT 1 AS x FROM members WHERE class_id = ? AND user_id = ?').bind(l.class_id, ctx.user.id).first())) fail(404, 'not_found');
+  const st = await db.prepare('SELECT chat, ended FROM live_state WHERE live_id = ?').bind(id).first();
+  const end = st && st.ended ? st.ended : l.starts + l.minutes * 60000;
+  const open = !(st && st.ended) && ctx.now >= l.starts - LIVE_OPEN_BEFORE && ctx.now <= end + LIVE_OPEN_AFTER;
+  return { l: l, staff: staff, chat: st ? !!st.chat : true, ended: st ? st.ended || null : null, open: open };
+}
+// who is in the room: written at most once a minute per student (the free plan counts writes)
+function markJoin(ctx, liveId) {
+  return ctx.env.DB.prepare('INSERT INTO live_joins (live_id, user_id, first, last) VALUES (?, ?, ?, ?) ON CONFLICT(live_id, user_id) DO UPDATE SET last = excluded.last WHERE live_joins.last < ?')
+    .bind(liveId, ctx.user.id, ctx.now, ctx.now, ctx.now - 60000).run();
+}
+function shortName(first, last, name) {
+  const f = first || String(name || '').split(' ')[0] || 'Élève';
+  const l = last || String(name || '').split(' ').slice(1).join(' ');
+  return f + (l ? ' ' + l.charAt(0).toUpperCase() + '.' : '');
+}
+
+on('GET', '/api/lives/:id', 'eleve', async function (ctx, p) {
+  const r = await liveFor(ctx, p.id), l = r.l;
+  if (!r.staff && r.open) await markJoin(ctx, l.id);
+  return { live: { id: l.id, title: l.title, starts: l.starts, minutes: l.minutes, teacher: l.teacher, link: l.link, className: l.class || '' },
+    staff: r.staff, chat: r.chat, ended: r.ended, open: r.open };
+});
+
+on('GET', '/api/lives/:id/comments', 'eleve', async function (ctx, p) {
+  const r = await liveFor(ctx, p.id), db = ctx.env.DB;
+  if (!r.staff && r.open) await markJoin(ctx, p.id);
+  const rows = (await db.prepare('SELECT m.id, m.user_id, m.text, m.created, m.pinned, m.hidden, m.answered, u.name, u.role, s.first_name, s.last_name, s.school, s.city, s.filiere FROM live_comments m JOIN users u ON u.id = m.user_id LEFT JOIN student_info s ON s.user_id = m.user_id WHERE m.live_id = ? ORDER BY m.id DESC LIMIT 300')
+    .bind(p.id).all()).results.reverse();
+  const list = rows.filter(function (m) { return r.staff || !m.hidden || m.user_id === ctx.user.id; }).map(function (m) {
+    const teacherMsg = m.role !== 'eleve';
+    const o = { id: m.id, text: m.text, created: m.created, pinned: !!m.pinned, answered: !!m.answered, hidden: !!m.hidden,
+      mine: m.user_id === ctx.user.id, staffMsg: teacherMsg,
+      who: teacherMsg ? m.name : shortName(m.first_name, m.last_name, m.name) };
+    if (r.staff && !teacherMsg) { o.userId = m.user_id; o.fullName = [m.first_name, m.last_name].filter(Boolean).join(' ') || m.name; o.school = m.school || ''; o.city = m.city || ''; o.filiere = m.filiere || ''; }
+    return o;
+  });
+  const out = { list: list, chat: r.chat, open: r.open, ended: r.ended };
+  if (r.staff) {
+    out.people = (await db.prepare('SELECT j.user_id, j.first, j.last, u.name, s.first_name, s.last_name, s.school, s.city FROM live_joins j JOIN users u ON u.id = j.user_id LEFT JOIN student_info s ON s.user_id = j.user_id WHERE j.live_id = ? ORDER BY j.first')
+      .bind(p.id).all()).results.map(function (j) {
+        return { id: j.user_id, name: [j.first_name, j.last_name].filter(Boolean).join(' ') || j.name, school: j.school || '', city: j.city || '', first: j.first, last: j.last, here: ctx.now - j.last < 3 * 60000 };
+      });
+  }
+  return out;
+});
+
+on('POST', '/api/lives/:id/comments', 'eleve', async function (ctx, p) {
+  const r = await liveFor(ctx, p.id);
+  if (!r.staff && (!r.open || !r.chat)) fail(403, 'chat_closed');
+  const text = str(ctx.body.text, 400);
+  if (text.length < 1) fail(400, 'too_short');
+  await limit(ctx, 'lc:' + ctx.user.id, 10, 60000);
+  const n = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM live_comments WHERE live_id = ?').bind(p.id).first()).n;
+  if (n >= 2000) fail(429, 'too_many');
+  const res = await ctx.env.DB.prepare('INSERT INTO live_comments (live_id, user_id, text, created) VALUES (?, ?, ?, ?)').bind(p.id, ctx.user.id, text, ctx.now).run();
+  return { id: res.meta.last_row_id };
+});
+
+on('PATCH', '/api/lives/:id/comments/:cid', 'eleve', async function (ctx, p) {
+  const r = await liveFor(ctx, p.id), b = ctx.body, db = ctx.env.DB;
+  const m = await db.prepare('SELECT id, user_id FROM live_comments WHERE id = ? AND live_id = ?').bind(p.cid, p.id).first();
+  if (!m) fail(404, 'not_found');
+  // a student can only remove their own comment
+  if (!r.staff) {
+    if (m.user_id !== ctx.user.id || !b.remove) fail(403, 'forbidden');
+    await db.prepare('DELETE FROM live_comments WHERE id = ?').bind(m.id).run();
+    return {};
+  }
+  if (b.remove) { await db.prepare('DELETE FROM live_comments WHERE id = ?').bind(m.id).run(); return {}; }
+  if (b.pinned !== undefined) await db.prepare('UPDATE live_comments SET pinned = ? WHERE id = ?').bind(b.pinned ? 1 : 0, m.id).run();
+  if (b.hidden !== undefined) await db.prepare('UPDATE live_comments SET hidden = ? WHERE id = ?').bind(b.hidden ? 1 : 0, m.id).run();
+  if (b.answered !== undefined) await db.prepare('UPDATE live_comments SET answered = ? WHERE id = ?').bind(b.answered ? 1 : 0, m.id).run();
+  return {};
+});
+
+// the teacher opens or closes the comments, or ends the session
+on('POST', '/api/lives/:id/state', 'prof', async function (ctx, p) {
+  const r = await liveFor(ctx, p.id);
+  if (!r.staff) fail(404, 'not_found');
+  const chat = ctx.body.chat === undefined ? (r.chat ? 1 : 0) : (ctx.body.chat ? 1 : 0);
+  const ended = ctx.body.ended === undefined ? r.ended : (ctx.body.ended ? ctx.now : null);
+  await ctx.env.DB.prepare('INSERT INTO live_state (live_id, chat, ended) VALUES (?, ?, ?) ON CONFLICT(live_id) DO UPDATE SET chat = excluded.chat, ended = excluded.ended').bind(p.id, chat, ended).run();
+  return {};
+});
+
+// admin: every session, past and future, with its numbers
+on('GET', '/api/admin/lives', 'admin', async function (ctx) {
+  const rows = (await ctx.env.DB.prepare('SELECT l.id, l.title, l.starts, l.minutes, l.class_id, u.name AS teacher, c.name AS class, (SELECT COUNT(*) FROM live_comments m WHERE m.live_id = l.id) AS comments, (SELECT COUNT(*) FROM live_joins j WHERE j.live_id = l.id) AS people FROM lives l JOIN users u ON u.id = l.teacher_id LEFT JOIN classes c ON c.id = l.class_id ORDER BY l.starts DESC LIMIT 60').all()).results;
+  return { lives: rows };
+});
+
+function liveCleanup(db, where, v) {
+  return [
+    db.prepare('DELETE FROM live_comments WHERE live_id IN (SELECT id FROM lives WHERE ' + where + ')').bind(v),
+    db.prepare('DELETE FROM live_joins WHERE live_id IN (SELECT id FROM lives WHERE ' + where + ')').bind(v),
+    db.prepare('DELETE FROM live_state WHERE live_id IN (SELECT id FROM lives WHERE ' + where + ')').bind(v)
+  ];
+}
+
+// the student's school details, given at sign-up
+on('POST', '/api/me/info', 'eleve', async function (ctx) {
+  const b = ctx.body;
+  const first = cleanName(b.firstName).slice(0, 30), last = cleanName(b.lastName).slice(0, 30);
+  const region = str(b.region, 30).replace(/[^\w-]/g, ''), filiere = str(b.filiere, 30).replace(/[^\w-]/g, '');
+  const city = cleanName(b.city), school = str(b.school, 60).replace(/[<>]/g, '');
+  if (first.length < 2) fail(400, 'bad_name');
+  await ctx.env.DB.prepare('INSERT INTO student_info (user_id, first_name, last_name, region, city, school, filiere, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET first_name = excluded.first_name, last_name = excluded.last_name, region = excluded.region, city = excluded.city, school = excluded.school, filiere = excluded.filiere, updated = excluded.updated')
+    .bind(ctx.user.id, first, last, region, city, school, filiere, ctx.now).run();
+  const name = (first + ' ' + last).trim();
+  if (name !== ctx.user.name) await ctx.env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name.slice(0, 40), ctx.user.id).run();
+  return {};
+});
+
 on('GET', '/api/announcements', null, async function (ctx) {
   return { list: (await ctx.env.DB.prepare('SELECT id, text, created FROM announcements WHERE active = 1 ORDER BY id DESC LIMIT 3').all()).results };
 });
@@ -515,6 +646,7 @@ on('POST', '/api/prof/classes', 'prof', async function (ctx) {
 on('DELETE', '/api/prof/classes/:id', 'prof', async function (ctx, p) {
   await ownClass(ctx, p.id);
   const db = ctx.env.DB;
+  await db.batch(liveCleanup(db, 'class_id = ?', p.id));
   await db.batch([
     db.prepare('DELETE FROM members WHERE class_id = ?').bind(p.id),
     db.prepare('DELETE FROM assignments WHERE class_id = ?').bind(p.id),
@@ -528,11 +660,11 @@ on('GET', '/api/prof/classes/:id', 'prof', async function (ctx, p) {
   const c = await ownClass(ctx, p.id);
   const db = ctx.env.DB;
   const work = (await db.prepare('SELECT * FROM assignments WHERE class_id = ? ORDER BY (due IS NULL), due, id DESC').bind(p.id).all()).results;
-  const people = (await db.prepare('SELECT u.id, u.name, u.last_seen, m.joined, pr.data, pr.updated FROM members m JOIN users u ON u.id = m.user_id LEFT JOIN progress pr ON pr.user_id = u.id WHERE m.class_id = ? ORDER BY u.name')
+  const people = (await db.prepare('SELECT u.id, u.name, u.last_seen, m.joined, pr.data, pr.updated, s.school, s.city, s.filiere FROM members m JOIN users u ON u.id = m.user_id LEFT JOIN progress pr ON pr.user_id = u.id LEFT JOIN student_info s ON s.user_id = u.id WHERE m.class_id = ? ORDER BY u.name')
     .bind(p.id).all()).results;
   const students = people.map(function (s) {
     const data = s.data ? JSON.parse(s.data) : null;
-    return { id: s.id, name: s.name, lastSeen: s.last_seen, synced: s.updated || 0, summary: summarize(data),
+    return { id: s.id, name: s.name, school: s.school || '', city: s.city || '', filiere: s.filiere || '', lastSeen: s.last_seen, synced: s.updated || 0, summary: summarize(data),
       done: work.map(function (a) { return assignmentDone(a, data); }) };
   });
   return { class: { id: c.id, name: c.name, code: c.code, created: c.created }, assignments: work, students: students };
@@ -607,6 +739,7 @@ on('POST', '/api/prof/lives', 'prof', async function (ctx) {
 on('DELETE', '/api/prof/lives/:id', 'prof', async function (ctx, p) {
   const l = await ctx.env.DB.prepare('SELECT teacher_id FROM lives WHERE id = ?').bind(p.id).first();
   if (!l || (l.teacher_id !== ctx.user.id && ctx.user.role !== 'admin')) fail(404, 'not_found');
+  await ctx.env.DB.batch(liveCleanup(ctx.env.DB, 'id = ?', p.id));
   await ctx.env.DB.prepare('DELETE FROM lives WHERE id = ?').bind(p.id).run();
   return {};
 });
@@ -648,12 +781,15 @@ on('GET', '/api/admin/users', 'admin', async function (ctx) {
   const role = ROLES.indexOf(sp.get('role')) !== -1 ? sp.get('role') : '';
   const page = Math.max(0, Math.min(1000, parseInt(sp.get('page'), 10) || 0));
   const where = [], args = [];
-  if (q) { where.push('(LOWER(email) LIKE ? OR LOWER(name) LIKE ?)'); args.push('%' + q + '%', '%' + q + '%'); }
-  if (role) { where.push('role = ?'); args.push(role); }
-  if (sp.get('unverified') === '1') where.push('verified = 0');
-  const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
-  const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM users' + w).bind(...args).first()).n;
-  const rows = (await ctx.env.DB.prepare('SELECT id, email, name, role, disabled, verified, prof_request, created, last_seen, google_sub IS NOT NULL AS google FROM users' + w + ' ORDER BY id DESC LIMIT 50 OFFSET ?')
+  if (q) { where.push('(LOWER(u.email) LIKE ? OR LOWER(u.name) LIKE ? OR LOWER(s.city) LIKE ? OR LOWER(s.school) LIKE ?)'); args.push('%' + q + '%', '%' + q + '%', '%' + q + '%', '%' + q + '%'); }
+  if (role) { where.push('u.role = ?'); args.push(role); }
+  if (sp.get('unverified') === '1') where.push('u.verified = 0');
+  const fil = str(sp.get('filiere') || '', 30), reg = str(sp.get('region') || '', 30);
+  if (fil) { where.push('s.filiere = ?'); args.push(fil); }
+  if (reg) { where.push('s.region = ?'); args.push(reg); }
+  const w = ' FROM users u LEFT JOIN student_info s ON s.user_id = u.id' + (where.length ? ' WHERE ' + where.join(' AND ') : '');
+  const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n' + w).bind(...args).first()).n;
+  const rows = (await ctx.env.DB.prepare('SELECT u.id, u.email, u.name, u.role, u.disabled, u.verified, u.prof_request, u.created, u.last_seen, u.google_sub IS NOT NULL AS google, s.city, s.school, s.filiere, s.region' + w + ' ORDER BY u.id DESC LIMIT 50 OFFSET ?')
     .bind(...args, page * 50).all()).results;
   return { total: total, page: page, users: rows };
 });
@@ -663,6 +799,7 @@ on('GET', '/api/admin/users/:id', 'admin', async function (ctx, p) {
   const u = await db.prepare('SELECT id, email, name, role, disabled, verified, prof_request, created, last_seen, google_sub IS NOT NULL AS google, pass_hash IS NOT NULL AS password FROM users WHERE id = ?').bind(p.id).first();
   if (!u) fail(404, 'not_found');
   const prog = await progressOf(db, p.id);
+  u.info = await db.prepare('SELECT first_name, last_name, region, city, school, filiere, updated FROM student_info WHERE user_id = ?').bind(p.id).first();
   const classes = await classesOf(db, p.id);
   const teaches = (await db.prepare('SELECT id, name, code FROM classes WHERE teacher_id = ?').bind(p.id).all()).results;
   const sessions = (await db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires > ?').bind(p.id, ctx.now).first()).n;
@@ -682,6 +819,14 @@ on('PATCH', '/api/admin/users/:id', 'admin', async function (ctx, p) {
     await audit(ctx, 'role:' + b.role, u.email);
   }
   if (b.refuseProf) { await db.prepare('UPDATE users SET prof_request = 0 WHERE id = ?').bind(u.id).run(); await audit(ctx, 'prof-refused', u.email); }
+  if (b.info && typeof b.info === 'object') {
+    const i = b.info;
+    await db.prepare('INSERT INTO student_info (user_id, first_name, last_name, region, city, school, filiere, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET first_name = excluded.first_name, last_name = excluded.last_name, region = excluded.region, city = excluded.city, school = excluded.school, filiere = excluded.filiere, updated = excluded.updated')
+      .bind(u.id, cleanName(i.firstName).slice(0, 30), cleanName(i.lastName).slice(0, 30), str(i.region, 30).replace(/[^\w-]/g, ''), cleanName(i.city), str(i.school, 60).replace(/[<>]/g, ''), str(i.filiere, 30).replace(/[^\w-]/g, ''), ctx.now).run();
+    const nm = (cleanName(i.firstName) + ' ' + cleanName(i.lastName)).trim().slice(0, 40);
+    if (nm.length >= 2) await db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(nm, u.id).run();
+    await audit(ctx, 'info-edit', u.email);
+  }
   if (b.verified !== undefined) {
     await db.prepare('UPDATE users SET verified = ? WHERE id = ?').bind(b.verified ? 1 : 0, u.id).run();
     await audit(ctx, b.verified ? 'verified' : 'unverified', u.email);

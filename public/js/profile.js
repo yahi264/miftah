@@ -13,6 +13,7 @@ import { badges } from './progress.js';
 import { globalStats } from './wordgame.js';
 import { stats as writingStats } from './writing.js';
 import { examDate, prettyDate } from './coach.js';
+import { api } from './api.js';
 
 // the 12 regions (académies régionales, AREF). `match` also finds the old region names used on past exam papers.
 export const REGIONS = [
@@ -97,12 +98,12 @@ function select(id, list, value, empty) {
 }
 function nameFields(d) {
   return field('pf-prenom', 'Prénom' + ar('الاسم'), input('pf-prenom', d.prenom, 'Ex. : Yassine, Salma…', 30)) +
-    field('pf-nom', 'Nom <span class="muted">(facultatif)</span>' + ar('النسب'), input('pf-nom', d.nom, 'Ton nom de famille', 30));
+    field('pf-nom', 'Nom' + ar('النسب'), input('pf-nom', d.nom, 'Ton nom de famille', 30));
 }
 function schoolFields(d) {
   return field('pf-region', 'Région (académie)' + ar('الجهة'), select('pf-region', REGIONS, d.region, 'Choisis ta région'), 'Pour te montrer d’abord les examens réels de ta région.') +
     field('pf-ville', 'Ville' + ar('المدينة'), input('pf-ville', d.ville, 'Ex. : Errachidia', 40)) +
-    field('pf-lycee', 'Lycée <span class="muted">(facultatif)</span>' + ar('الثانوية'), input('pf-lycee', d.lycee, 'Nom de ton lycée', 60)) +
+    field('pf-lycee', 'Lycée' + ar('الثانوية'), input('pf-lycee', d.lycee, 'Ex. : Lycée Moulay Ali Cherif', 60)) +
     field('pf-filiere', 'Filière' + ar('الشعبة'), select('pf-filiere', FILIERES, d.filiere, 'Choisis ta filière'));
 }
 function goalField(d) {
@@ -122,14 +123,19 @@ function val(id) { const el = document.getElementById(id); return el ? el.value 
 // reads the fields on screen into d; returns an error message or ''
 function readName(d) {
   d.prenom = clean(val('pf-prenom'), 30); d.nom = clean(val('pf-nom'), 30);
-  return checkName(d.prenom, true, 'Prénom') || checkName(d.nom, false, 'Nom');
+  return checkName(d.prenom, true, 'Prénom') || checkName(d.nom, true, 'Nom');
 }
 function readSchool(d) {
   d.region = val('pf-region'); d.filiere = val('pf-filiere');
   d.ville = clean(val('pf-ville'), 40); d.lycee = clean(val('pf-lycee'), 60);
   if (d.region && !regionOf(d.region)) d.region = '';
   if (d.filiere && !filiereOf(d.filiere)) d.filiere = '';
-  return checkName(d.ville, false, 'Ville') || checkText(d.lycee, 'Lycée');
+  if (!d.region) return 'Région : choisis ton académie.';
+  const e = checkName(d.ville, true, 'Ville') || checkText(d.lycee, 'Lycée');
+  if (e) return e;
+  if (d.lycee.length < 3) return 'Lycée : écris le nom de ton lycée.';
+  if (!d.filiere) return 'Filière : choisis ta filière.';
+  return '';
 }
 function blank() { return { prenom: '', nom: '', avatar: normAvatar(null), pic: 'avatar', photo: '', region: '', ville: '', lycee: '', filiere: '', objectif: 14 }; }
 // what is saved from the sign-up or the edit form
@@ -147,6 +153,12 @@ function startWiz() {
   const p = store.profile();
   wiz = { step: store.settings().onboarded ? 1 : 0, d: Object.assign(blank(), p || {}) };
   wiz.d.avatar = normAvatar(wiz.d.avatar);
+  // the names typed when the account was created
+  const acc = store.account();
+  if (acc && acc.name && !wiz.d.prenom) {
+    const parts = String(acc.name).trim().split(/\s+/);
+    wiz.d.prenom = clean(parts[0], 30); wiz.d.nom = clean(parts.slice(1).join(' '), 30);
+  }
 }
 
 export function signupView() {
@@ -181,7 +193,7 @@ export function signupView() {
     body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('cap') + '</span><h1>Ton lycée</h1>' +
       '<p class="muted">Pour te proposer les examens de ta région et suivre ta filière.' + ar('ثانويتك وجهتك') + '</p>' +
       schoolFields(d) + errBox() +
-      '<div class="pf-actions">' + back + '<button type="button" class="btn btn-ghost" data-action="wiz-skip">Passer</button>' +
+      '<div class="pf-actions">' + back +
         '<button type="button" class="btn btn-gold btn-lg" data-action="wiz-next">Continuer' + icon('arrow') + '</button></div></div>';
   } else if (s === 4) {
     body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('target') + '</span><h1>Ton objectif</h1>' +
@@ -271,7 +283,7 @@ export function profileView() {
       '<div class="pf-tags">' + (reg ? '<span class="pf-tag">' + icon('pin') + esc(reg.fr) + '</span>' : '') +
         '<span class="pf-tag">' + icon('calendar') + 'Membre depuis ' + monthYear(p.created) + '</span></div>' +
     '</div>' +
-    '<div class="pf-hero-btns"><a class="btn btn-gold" href="#/profil/modifier">' + icon('pen') + 'Modifier mon profil</a></div></div>';
+    '<div class="pf-hero-btns"><a class="btn btn-gold" href="#/profil/modifier">' + icon('pen') + 'Modifier mon profil</a>' + (store.account() ? ' <a class="btn btn-ghost pf-out" href="#/connexion" data-action="sign-out">' + icon('logout') + 'Se déconnecter</a>' : '') + '</div></div>';
 
   const goalCard = '<div class="card pf-goalcard"><div class="pf-gring" style="--p:' + reach.toFixed(3) + '"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg"/></svg>' +
       '<span><b>' + (exams.length ? fmt(mean) : '–') + '</b><small>/ 20</small></span></div>' +
@@ -355,6 +367,7 @@ export function profileEditView() {
   return {
     title: 'Modifier mon profil',
     html: view([
+      (profileComplete(p) ? '' : '<p class="au-notice" role="status">' + icon('user') + '<span><b>Complète ton profil pour continuer :</b> ton nom, ta région, ta ville, ton lycée et ta filière. Ils permettent à ton professeur de te reconnaître et à Miftah de te proposer les examens de ta région.</span></p>') +
       '<div class="card pf-form"><h1>Modifier mon profil</h1>' + makerHtml(d) + '</div>',
       '<div class="card pf-form"><h2>' + icon('user') + ' Moi</h2>' + nameFields(d) + '</div>',
       '<div class="card pf-form"><h2>' + icon('cap') + ' Mon lycée</h2>' + schoolFields(d) + '</div>',
@@ -404,6 +417,16 @@ function importFile(rerender) {
   inp.click();
 }
 
+// everything the sign-up asks is filled in (a student must finish it before using the site)
+export function profileComplete(p) {
+  return !!(p && p.prenom && p.nom && p.region && p.ville && p.lycee && p.filiere);
+}
+// the school details go to the account too: the admin and the student's teachers see them (never the photo)
+export function sendInfo(p) {
+  if (!p || !store.account()) return;
+  api('POST', '/api/me/info', { firstName: p.prenom, lastName: p.nom, region: p.region, city: p.ville, school: p.lycee, filiere: p.filiere }).then(null, function () {});
+}
+
 // ---------------------------------------------------------------- clicks (called first by app.js)
 function current() { return edit || (wiz && wiz.d); }
 export function handleProfileAction(action, el, rerender) {
@@ -422,7 +445,7 @@ export function handleProfileAction(action, el, rerender) {
   }
   if (action === 'wiz-next' || action === 'wiz-skip') {
     if (!wiz) return true;
-    const err = wiz.step === 1 ? readName(wiz.d) : wiz.step === 3 && action === 'wiz-next' ? readSchool(wiz.d) : '';
+    const err = wiz.step === 1 ? readName(wiz.d) : wiz.step === 3 ? readSchool(wiz.d) : '';
     if (err) { showErr(err); return true; }
     wiz.step = Math.min(STEPS, wiz.step + 1); rerender(); return true;
   }
@@ -434,8 +457,11 @@ export function handleProfileAction(action, el, rerender) {
   if (action === 'wiz-finish') {
     if (!wiz) return true;
     const d3 = wiz.d;
+    // the steps already checked each field; this only catches a draft that skipped one
+    if (!profileComplete(d3)) { wiz.step = d3.prenom && d3.nom ? 3 : 1; rerender(); return true; }
     store.setProfile(toSave(d3));
     store.setSetting('onboarded', true);
+    sendInfo(store.profile());
     wiz.step = 5;
     if (location.hash !== '#/inscription') location.hash = '#/inscription'; else rerender();
     return true;
@@ -445,6 +471,7 @@ export function handleProfileAction(action, el, rerender) {
     const err2 = readName(edit) || readSchool(edit);
     if (err2) { showErr(err2); return true; }
     store.setProfile(toSave(edit));
+    sendInfo(store.profile());
     edit = null;
     toast('Profil enregistré.');
     location.hash = '#/profil';

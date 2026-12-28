@@ -65,6 +65,13 @@
   `MAIL_LOG=1` (sur l'ordinateur seulement) affiche les e-mails dans le terminal au lieu de les envoyer.
 - Connexion obligatoire : sans compte, seules les pages de connexion s'ouvrent. Chaque connexion est notée (table `logins` :
   méthode et heure, aucune adresse IP) et visible par l'admin.
+- Inscription complète : prénom, nom, et pour un élève région, ville, lycée, filière (table `student_info`, `POST /api/me/info`).
+  Le professeur de ses classes et l'admin les voient ; l'admin peut les corriger (`PATCH /api/admin/users/:id` avec `info`).
+- Déconnexion : menu du compte et bouton « Se déconnecter » partout ; déconnexion automatique après 40 min sans action
+  (avertissement 2 min avant), comme les services en ligne des banques et des écoles.
+- Séance en direct : `GET /api/lives/:id`, `GET|POST /api/lives/:id/comments`, `PATCH /api/lives/:id/comments/:cid`
+  (pinned, hidden, answered, remove), `POST /api/lives/:id/state` (chat, ended). Le professeur voit le nom complet et le lycée
+  de l'élève qui écrit ; les autres élèves voient « Prénom N. ». Lecture toutes les 6-8 s, une écriture de présence par minute au plus.
 - Test : `.claude/launch.json` a une configuration `miftah-test` (port 3100, base `data/test.db`, admin `admin@test.ma`).
 
 ## En ligne sur Cloudflare

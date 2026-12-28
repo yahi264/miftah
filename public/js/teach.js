@@ -4,6 +4,7 @@
 import * as store from './store.js';
 import { api, serverConfig, errorText, netError } from './api.js';
 import { roleName, when, dayFr, busyBtn, formVal, workList, KIND_FR, kindIco } from './account.js';
+import { refreshUser } from './sync.js';
 import { esc, view, section, toast } from './ui.js';
 import { icon } from './icons.js';
 import { studentAvatar, normAvatar } from './art.js';
@@ -41,12 +42,16 @@ function gate(cfg, need) {
     'Votre compte est un compte ' + roleName(acc.role).toLowerCase() + '. Demandez l’accès professeur depuis votre page compte : l’administrateur l’activera.') + '</p><p><a class="btn" href="#/compte">Mon compte</a></p></div>';
 }
 export function guarded(root, need, then) {
-  serverConfig().then(function (cfg) {
+  const go = function (cfg, fresh) {
     if (!root.isConnected) return;
+    if (fresh && cfg.user && store.account() && cfg.user.id === store.account().id) refreshUser(cfg.user);
     const g = gate(cfg, need);
+    // the role may have changed since the last visit (the admin just accepted a teacher): ask the server once
+    if (g && !fresh) { serverConfig(true).then(function (c) { go(c, true); }); return; }
     if (g) { root.innerHTML = g; return; }
     then(cfg);
-  });
+  };
+  serverConfig().then(function (cfg) { go(cfg, false); });
 }
 function loading() { return '<div class="card center rd-loading"><span class="rd-spin" aria-hidden="true"></span><p>Chargement…</p></div>'; }
 function msgBox(form, text) { const m = form.querySelector('.ac-msg'); if (m) { m.textContent = text || ''; m.hidden = !text; } }
@@ -120,7 +125,7 @@ function drawHub(root) {
       section('tc-live', 'video', 'Cours en direct', 'Programmez une séance et collez le lien de la salle (Google Meet, Zoom, Jitsi, YouTube…). Heure du Maroc.') +
       '<div class="card">' + (lives.length ? '<div class="ac-list">' + lives.map(function (l) {
         return '<div class="ac-item"><span class="ac-ico">' + icon('video') + '</span><span class="ac-itxt"><b>' + esc(l.title) + '</b><small>' + liveWhen(l.starts) + ' · ' + l.minutes + ' min · ' + (l.class ? esc(l.class) : 'tous les élèves') + '</small>' +
-          (l.link ? '<a class="small tc-link" href="' + esc(l.link) + '" target="_blank" rel="noopener noreferrer">' + icon('link') + ' Ouvrir la salle</a>' : '<small class="muted">Pas encore de lien</small>') + '</span>' +
+          '<a class="small tc-link" href="#/direct/seance/' + l.id + '">' + icon('message') + ' Animer la séance et voir les commentaires</a>' + '</span>' +
           '<button type="button" class="icon-btn" data-tcx="del-live" data-id="' + l.id + '" aria-label="Supprimer la séance">' + icon('trash') + '</button></div>';
       }).join('') + '</div>' : '<p class="small muted">Aucune séance prévue.</p>') +
         '<details class="ac-det"><summary>' + icon('plus') + ' Programmer une séance</summary><form class="ac-form tc-grid" data-tc="live" novalidate>' +
@@ -283,7 +288,7 @@ export function liveSessions(el) {
         '<div class="card">' + (r.lives.length ? '<div class="ac-list">' + r.lives.map(function (l) {
           const on = l.starts <= now && now < l.starts + l.minutes * 60000;
           return '<div class="ac-item' + (on ? ' lv-on' : '') + '"><span class="ac-ico">' + icon('video') + '</span><span class="ac-itxt"><b>' + esc(l.title) + '</b><small>' + (on ? 'En direct maintenant' : liveWhen(l.starts)) + ' · ' + l.minutes + ' min · ' + esc(l.teacher) + (l.forClass ? ' · ta classe' : '') + '</small></span>' +
-            (l.link ? '<a class="btn btn-sm' + (on ? ' btn-accent' : ' btn-ghost') + '" href="' + esc(l.link) + '" target="_blank" rel="noopener noreferrer">' + (on ? 'Rejoindre' : 'Lien') + '</a>' : '') + '</div>';
+            (signed ? '<a class="btn btn-sm' + (on ? ' btn-accent' : ' btn-ghost') + '" href="#/direct/seance/' + l.id + '">' + (on ? 'Rejoindre' : 'Ouvrir') + '</a>' : '') + '</div>';
         }).join('') + '</div>' : '<p class="small muted">Aucune séance programmée pour l’instant.</p>') +
         (signed ? '<p class="small"><a href="#/compte">' + icon('message') + ' Poser une question au professeur ›</a></p>' :
           '<p class="small"><a href="#/compte">' + icon('lock') + ' Connecte-toi pour voir le lien des salles et poser tes questions ›</a></p>') + '</div>';

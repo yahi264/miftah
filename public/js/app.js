@@ -21,9 +21,11 @@ import { teachView, classView } from './teach.js';
 import { adminView, adminUserView } from './admin.js';
 import { initSync } from './sync.js';
 import { authView, forgotView, verifyView, rememberNext } from './auth.js';
+import { initAccountMenu, initIdle } from './session.js';
+import { liveRoomView } from './liveroom.js';
 import { bookChips, soonCard } from './booknav.js';
 import { quotaHtml, refreshQuota, chatHtml, sendChat, clearChat, photoBanner, photoMoreButton, pickPhoto, usePhoto, closeModal, mistakesView, mistakeCount, startDrill, answerDrill, shareButton, shareResult, installCard, install, hideInstall, countdownHtml, examDate, prettyDate, daysLeft } from './coach.js';
-import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion } from './profile.js';
+import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion, profileComplete, sendInfo } from './profile.js';
 import { decks, getDeck, deckStats, globalStats, wordState, STATE_LABEL, mountGame, speak, canSpeak, countUp, resetDecks, vocabLevel, chapterWords, LEVEL_NAMES } from './wordgame.js';
 
 const app = document.getElementById('app');
@@ -131,6 +133,7 @@ const routes = [
   [/^\/ecrit$/, writingHubView, 'ecrit'],
   [/^\/ecrit\/([\w-]+)$/, writingView, 'ecrit'],
   [/^\/direct$/, liveView, 'direct'],
+  [/^\/direct\/seance\/(\d+)$/, liveRoomView, 'direct'],
   [/^\/prof$/, teachView, 'prof'],
   [/^\/prof\/classe\/(\d+)$/, classView, 'prof'],
   [/^\/compte$/, accountView, 'compte'],
@@ -163,8 +166,15 @@ let quizState = {};
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
 const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 const OPEN = /^\/(connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
+const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
 function gate(path) {
-  if (store.account()) return /^\/(connexion|compte\/creer|mot-de-passe-oublie)$/.test(path) ? '/' : null;
+  const acc = store.account();
+  if (acc) {
+    if (/^\/(connexion|compte\/creer|mot-de-passe-oublie)$/.test(path)) return '/';
+    // a student finishes the sign-up (name, region, city, school, field of study) before using the site
+    if (acc.role === 'eleve' && !acc.profRequest && acc.base !== -1 && !profileComplete(store.profile()) && !PROFILE_FREE.test(path)) return '/inscription';
+    return null;
+  }
   if (OPEN.test(path)) return null;
   rememberNext(path);
   return '/connexion';
@@ -281,8 +291,9 @@ function sideTree() {
     (acc && acc.role === 'admin' ? sideLink('#/admin', 'admin', 'shield', 'Administration') : '') +
     '<span class="side-label">Mon espace</span>' +
     sideLink('#/profil', 'profil', 'user', 'Mon profil') +
-    sideLink('#/compte', 'compte', 'cloud', 'Mon compte', acc ? '' : '<b class="nav-new">Nouveau</b>') +
-    sideLink('#/notes', 'notes', 'note', 'Notes');
+    sideLink('#/compte', 'compte', 'cloud', 'Mon compte') +
+    sideLink('#/notes', 'notes', 'note', 'Notes') +
+    (acc ? '<a href="#/connexion" class="side-out" data-action="sign-out"><span class="ni">' + icon('logout') + '</span><span class="nl">Se déconnecter</span></a>' : '');
 }
 
 function announceBadges() {
@@ -2902,6 +2913,10 @@ initSync(function () {
   render();
 });
 protectStorage();
+initAccountMenu();
+initIdle();
+// accounts made before the school details were kept online: send them once
+if (store.account() && profileComplete(store.profile()) && !store.settings().infoSent) { sendInfo(store.profile()); store.setSetting('infoSent', true); }
 if (DESKTOP.matches && store.settings().notesOpen) openNotes(true);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

@@ -9,17 +9,20 @@ import { guarded } from './teach.js';
 import { esc, view, section, toast } from './ui.js';
 import { icon } from './icons.js';
 import { studentAvatar, normAvatar } from './art.js';
+import { REGIONS, FILIERES, filiereOf } from './profile.js';
+import { liveWhen } from './teach.js';
 
 const ACTION_FR = { 'role:eleve': 'rôle → élève', 'role:prof': 'rôle → professeur', 'role:admin': 'rôle → administrateur', 'prof-refused': 'demande prof refusée',
   disable: 'compte suspendu', enable: 'compte réactivé', 'reset-link': 'lien de mot de passe', 'logout-all': 'déconnecté partout', delete: 'compte supprimé',
-  announce: 'annonce publiée', 'announce-delete': 'annonce supprimée', verified: 'e-mail marqué vérifié', unverified: 'e-mail marqué non vérifié' };
+  announce: 'annonce publiée', 'announce-delete': 'annonce supprimée', verified: 'e-mail marqué vérifié', unverified: 'e-mail marqué non vérifié', 'info-edit': 'scolarité corrigée' };
 const METHOD_ICO = { google: 'user', 'mot de passe': 'lock', inscription: 'plus', lien: 'key' };
 function loginRow(l, withUser) {
   return '<li>' + icon(METHOD_ICO[l.method] || 'lock') + (withUser ? '<a href="#/admin/utilisateur/' + l.id + '"><b>' + esc(l.name) + '</b></a> ' + verifiedTag(l.verified) + ' · ' : '') +
     esc(l.method === 'inscription' ? 'création du compte' : l.method === 'lien' ? 'lien de mot de passe' : l.method) + ' <small>' + when(l.created) + '</small></li>';
 }
 function verifiedTag(v) { return v ? '<span class="ad-tag ok">' + icon('check') + ' vérifié</span>' : '<span class="ad-tag">non vérifié</span>'; }
-const ad = { q: '', role: '', page: 0 };
+const ad = { q: '', role: '', page: 0, filiere: '', region: '' };
+function opts(list, cur, all) { return '<option value="">' + all + '</option>' + list.map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? ' selected' : '') + '>' + esc(x.fr) + '</option>'; }).join(''); }
 
 function loading() { return '<div class="card center rd-loading"><span class="rd-spin" aria-hidden="true"></span><p>Chargement…</p></div>'; }
 function kpi(n, label, ico) { return '<div class="ad-kpi"><span class="ad-kpi-ico">' + icon(ico) + '</span><b data-count="' + n + '">' + n + '</b><small>' + label + '</small></div>'; }
@@ -36,7 +39,11 @@ export function adminView() {
         if (!form) return;
         ev.preventDefault();
         const k = form.getAttribute('data-ad');
-        if (k === 'search') { ad.q = form.querySelector('[name="q"]').value; ad.role = form.querySelector('[name="role"]').value; ad.page = 0; drawUsers(root); }
+        if (k === 'search') {
+          ad.q = form.querySelector('[name="q"]').value; ad.role = form.querySelector('[name="role"]').value;
+          ad.filiere = form.querySelector('[name="filiere"]').value; ad.region = form.querySelector('[name="region"]').value;
+          ad.page = 0; drawUsers(root);
+        }
         else if (k === 'announce') {
           const t = form.querySelector('[name="text"]').value.trim();
           if (t.length < 3) return;
@@ -55,16 +62,19 @@ export function adminView() {
         } else if (k === 'more') { ad.page++; drawUsers(root, true); }
         else if (k === 'ann-toggle') api('PATCH', '/api/admin/announcements/' + id, { active: el.getAttribute('data-v') === '1' }).then(function () { drawAdmin(root); });
         else if (k === 'ann-del') { if (window.confirm('Supprimer cette annonce ?')) api('DELETE', '/api/admin/announcements/' + id).then(function () { drawAdmin(root); }); }
+        else if (k === 'live-del') {
+          if (window.confirm('Supprimer cette séance et tous ses commentaires ?')) api('DELETE', '/api/prof/lives/' + id).then(function (r) { if (!r.ok) { toast(errorText(r)); return; } toast('Séance supprimée.'); drawAdmin(root); });
+        }
       });
     }
   };
 }
 
 function drawAdmin(root) {
-  Promise.all([api('GET', '/api/admin/stats'), api('GET', '/api/admin/announcements'), api('GET', '/api/admin/audit'), api('GET', '/api/prof/classes?all=1')]).then(function (r) {
+  Promise.all([api('GET', '/api/admin/stats'), api('GET', '/api/admin/announcements'), api('GET', '/api/admin/audit'), api('GET', '/api/prof/classes?all=1'), api('GET', '/api/admin/lives')]).then(function (r) {
     if (!root.isConnected) return;
     if (!r[0].ok) { root.innerHTML = '<div class="card center"><p>' + esc(errorText(r[0])) + '</p></div>'; return; }
-    const s = r[0], anns = r[1].ok ? r[1].list : [], log = r[2].ok ? r[2].list : [], classes = r[3].ok ? r[3].classes : [];
+    const s = r[0], anns = r[1].ok ? r[1].list : [], log = r[2].ok ? r[2].list : [], classes = r[3].ok ? r[3].classes : [], lives = r[4].ok ? r[4].lives : [];
     root.innerHTML =
       '<section class="pf-hero ad-hero"><span class="kicker">' + icon('shield') + ' Administration</span><h1>Miftah en chiffres</h1><p>Tout le site d’un coup d’œil : comptes, activité, classes et questions.</p></section>' +
       '<div class="ad-kpis">' + kpi(s.users, 'comptes', 'users') + kpi(s.activeDay, 'actifs aujourd’hui', 'flame') + kpi(s.activeWeek, 'actifs cette semaine', 'chart') +
@@ -78,7 +88,9 @@ function drawAdmin(root) {
             '<span class="ad-btns"><button type="button" class="btn btn-sm btn-accent" data-adx="accept" data-id="' + u.id + '">Accepter</button><button type="button" class="btn btn-sm btn-ghost" data-adx="refuse" data-id="' + u.id + '">Refuser</button></span></div>';
         }).join('') + '</div></div>' : '') +
       section('ad-users', 'users', 'Comptes', 'Cherchez un élève, un professeur ou un administrateur.') +
-      '<div class="card"><form class="ac-inline ad-search" data-ad="search" novalidate><input class="input" name="q" maxlength="60" placeholder="Nom ou e-mail" value="' + esc(ad.q) + '" aria-label="Chercher">' +
+      '<div class="card"><form class="ac-inline ad-search" data-ad="search" novalidate><input class="input" name="q" maxlength="60" placeholder="Nom, e-mail, ville ou lycée" value="' + esc(ad.q) + '" aria-label="Chercher">' +
+        '<select class="input" name="filiere" aria-label="Filière">' + opts(FILIERES, ad.filiere, 'Toutes les filières') + '</select>' +
+        '<select class="input" name="region" aria-label="Région">' + opts(REGIONS, ad.region, 'Toutes les régions') + '</select>' +
         '<select class="input" name="role" aria-label="Rôle"><option value="">Tous</option><option value="eleve"' + (ad.role === 'eleve' ? ' selected' : '') + '>Élèves</option><option value="prof"' + (ad.role === 'prof' ? ' selected' : '') + '>Professeurs</option><option value="admin"' + (ad.role === 'admin' ? ' selected' : '') + '>Admins</option><option value="unverified"' + (ad.role === 'unverified' ? ' selected' : '') + '>E-mail non vérifié</option></select>' +
         '<button type="submit" class="btn">' + icon('search') + '</button></form><div id="ad-userlist" class="ac-list"><p class="small muted">Chargement…</p></div></div>' +
       section('ad-ann', 'message', 'Annonces', 'Affichées en haut de la page d’accueil de tous les visiteurs (les 3 dernières actives).') +
@@ -93,6 +105,13 @@ function drawAdmin(root) {
       '<div class="card">' + (classes.length ? '<div class="ac-list">' + classes.map(function (c) {
         return '<a class="ac-item" href="#/prof/classe/' + c.id + '"><span class="ac-ico">' + icon('users') + '</span><span class="ac-itxt"><b>' + esc(c.name) + '</b><small>' + esc(c.teacher) + ' · ' + c.students + ' élève' + (c.students > 1 ? 's' : '') + ' · code ' + esc(c.code) + '</small></span>' + icon('chevron', 'pf-chev') + '</a>';
       }).join('') + '</div>' : '<p class="small muted">Aucune classe.</p>') + '</div>' +
+      section('ad-lives', 'video', 'Séances en direct', 'Toutes les séances des professeurs : ouvrez-en une pour lire et modérer les commentaires.') +
+      '<div class="card">' + (lives.length ? '<div class="ac-list">' + lives.map(function (l) {
+        const past = l.starts + l.minutes * 60000 < Date.now();
+        return '<div class="ac-item' + (past ? ' off' : '') + '"><span class="ac-ico">' + icon('video') + '</span><span class="ac-itxt"><b>' + esc(l.title) + '</b><small>' + liveWhen(l.starts) + ' · ' + esc(l.teacher) + ' · ' + (l.class ? esc(l.class) : 'tous les élèves') +
+          ' · ' + l.comments + ' commentaire' + (l.comments > 1 ? 's' : '') + ' · ' + l.people + ' élève' + (l.people > 1 ? 's' : '') + '</small></span>' +
+          '<span class="ad-btns"><a class="btn btn-sm btn-ghost" href="#/direct/seance/' + l.id + '">Ouvrir</a><button type="button" class="icon-btn" data-adx="live-del" data-id="' + l.id + '" aria-label="Supprimer la séance">' + icon('trash') + '</button></span></div>';
+      }).join('') + '</div>' : '<p class="small muted">Aucune séance programmée.</p>') + '</div>' +
       section('ad-log', 'list', 'Journal des actions', 'Chaque action d’un administrateur est gardée ici.') +
       '<div class="card">' + (log.length ? '<ul class="ad-log">' + log.slice(0, 40).map(function (l) {
         return '<li><b>' + esc(l.actor || '?') + '</b> · ' + esc(ACTION_FR[l.action] || l.action) + (l.target ? ' · ' + esc(l.target) : '') + ' <small>' + when(l.created) + '</small></li>';
@@ -102,7 +121,7 @@ function drawAdmin(root) {
 }
 
 function drawUsers(root, append) {
-  const qs = 'q=' + encodeURIComponent(ad.q) + (ad.role === 'unverified' ? '&unverified=1' : '&role=' + encodeURIComponent(ad.role)) + '&page=' + ad.page;
+  const qs = 'q=' + encodeURIComponent(ad.q) + (ad.role === 'unverified' ? '&unverified=1' : '&role=' + encodeURIComponent(ad.role)) + '&filiere=' + encodeURIComponent(ad.filiere) + '&region=' + encodeURIComponent(ad.region) + '&page=' + ad.page;
   api('GET', '/api/admin/users?' + qs).then(function (r) {
     const box = root.querySelector('#ad-userlist');
     if (!box || !r.ok) return;
@@ -110,13 +129,27 @@ function drawUsers(root, append) {
     if (old) old.parentNode.removeChild(old);
     const rows = r.users.map(function (u) {
       return '<a class="ac-item' + (u.disabled ? ' off' : '') + '" href="#/admin/utilisateur/' + u.id + '"><span class="ac-ico">' + icon(u.role === 'admin' ? 'shield' : u.role === 'prof' ? 'cap' : 'user') + '</span>' +
-        '<span class="ac-itxt"><b>' + esc(u.name) + (u.disabled ? ' · suspendu' : '') + '</b> ' + verifiedTag(u.verified) + '<small>' + esc(u.email) + ' · ' + roleName(u.role) + (u.google ? ' · Google' : '') + ' · vu ' + when(u.last_seen) + '</small></span>' + icon('chevron', 'pf-chev') + '</a>';
+        '<span class="ac-itxt"><b>' + esc(u.name) + (u.disabled ? ' · suspendu' : '') + '</b> ' + verifiedTag(u.verified) + '<small>' + esc(u.email) + ' · ' + roleName(u.role) + (u.google ? ' · Google' : '') + (u.prof_request ? ' · demande prof' : '') + ' · vu ' + when(u.last_seen) + '</small>' +
+          (u.school || u.city || u.filiere ? '<small class="ad-school">' + icon('pin') + ' ' + [u.school, u.city, u.filiere && filiereOf(u.filiere) ? filiereOf(u.filiere).fr : ''].filter(Boolean).map(esc).join(' · ') + '</small>' : '') + '</span>' + icon('chevron', 'pf-chev') + '</a>';
     }).join('');
     const more = (r.page + 1) * 50 < r.total ? '<button type="button" class="btn btn-ghost ad-more" data-adx="more">Voir plus (' + (r.total - (r.page + 1) * 50) + ')</button>' : '';
     const head = '<p class="small muted ad-total">' + r.total + ' compte' + (r.total > 1 ? 's' : '') + '</p>';
     if (append) box.insertAdjacentHTML('beforeend', rows + more);
     else box.innerHTML = r.total ? head + rows + more : '<p class="small muted">Aucun compte trouvé.</p>';
   });
+}
+
+// the school details of a student, editable by the admin
+function infoForm(i, p) {
+  const fv = function (a, b) { return esc(a || b || ''); };
+  const inp = function (n, label, val, max) { return '<label class="ac-field"><span>' + label + '</span><input class="input" name="' + n + '" maxlength="' + max + '" value="' + val + '"></label>'; };
+  const sel = function (n, label, list, cur) { return '<label class="ac-field"><span>' + label + '</span><select class="input" name="' + n + '">' + opts(list, cur, '—') + '</select></label>'; };
+  return '<div class="card ad-info"><div class="ad-infogrid">' +
+    inp('firstName', 'Prénom', fv(i.first_name, p.prenom), 30) + inp('lastName', 'Nom', fv(i.last_name, p.nom), 30) +
+    sel('region', 'Région', REGIONS, i.region || p.region || '') + inp('city', 'Ville', fv(i.city, p.ville), 40) +
+    inp('school', 'Lycée', fv(i.school, p.lycee), 60) + sel('filiere', 'Filière', FILIERES, i.filiere || p.filiere || '') + '</div>' +
+    '<p class="small muted">' + (i.updated ? 'Mis à jour ' + when(i.updated) : 'Pas encore envoyé par l’élève.') + '</p>' +
+    '<button type="button" class="btn" data-adx="info">' + icon('check') + ' Enregistrer</button></div>';
 }
 
 // ---------------------------------------------------------------- one account
@@ -140,6 +173,12 @@ export function adminUserView(id) {
         } else if (k === 'disable') { if (window.confirm('Suspendre ce compte ? La personne est déconnectée et ne peut plus se connecter.')) patch({ disabled: true }, 'Compte suspendu.'); }
         else if (k === 'enable') patch({ disabled: false }, 'Compte réactivé.');
         else if (k === 'verify') patch({ verified: el.getAttribute('data-v') === '1' }, 'Enregistré.');
+        else if (k === 'info') {
+          const f = root.querySelector('.ad-info');
+          const v = function (n) { return f.querySelector('[name="' + n + '"]').value.trim(); };
+          if (v('firstName').length < 2) { toast('Écrivez au moins un prénom.'); return; }
+          patch({ info: { firstName: v('firstName'), lastName: v('lastName'), region: v('region'), city: v('city'), school: v('school'), filiere: v('filiere') } }, 'Informations enregistrées.');
+        }
         else if (k === 'reset') {
           api('POST', '/api/admin/users/' + id + '/reset', {}).then(function (r) {
             if (!r.ok) { toast(errorText(r)); return; }
@@ -177,9 +216,11 @@ function drawUser(root, id) {
         '<p><b>E-mail</b> ' + verifiedTag(u.verified) + ' <button type="button" class="link-btn" data-adx="verify" data-v="' + (u.verified ? '0' : '1') + '">' + (u.verified ? 'Marquer non vérifié' : 'Marquer vérifié') + '</button></p>' +
         '<p><b>Connexions</b> ' + (r.loginCount || 0) + '</p>' +
         '<p><b>Appareils connectés</b> ' + r.sessions + '</p><p><b>Progression en ligne</b> ' + (r.synced ? 'envoyée ' + when(r.synced) : 'jamais envoyée') + '</p>' +
-        (p.lycee || p.region ? '<p><b>Lycée</b> ' + esc([p.lycee, p.region].filter(Boolean).join(' · ')) + '</p>' : '') +
+
         (r.classes.length ? '<p><b>Classes</b> ' + r.classes.map(function (c) { return esc(c.name) + ' (' + esc(c.teacher) + ')'; }).join(', ') + '</p>' : '') +
         (r.teaches.length ? '<p><b>Enseigne</b> ' + r.teaches.map(function (c) { return '<a href="#/prof/classe/' + c.id + '">' + esc(c.name) + '</a>'; }).join(', ') + '</p>' : '') + '</div>' +
+      section('ad-info', 'cap', 'Scolarité', 'Rempli par l’élève à l’inscription. Vous pouvez corriger une erreur.') +
+      infoForm(u.info || {}, p) +
       section('ad-work', 'chart', 'Son travail') +
       '<div class="ad-kpis">' + Object.keys(sm.chapters).map(function (b) { return kpi(sm.chapters[b], SHORT[b], 'book-open'); }).join('') +
         kpi(sm.lessons, 'leçons apprises', 'cap') + kpi(sm.exams, 'examens' + (sm.examAvg !== null ? ' · ' + fmt(sm.examAvg) + '/20' : ''), 'exam') +

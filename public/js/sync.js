@@ -146,12 +146,12 @@ function signedOut() {
 export function signedIn(user) {
   const prev = store.account();
   store.quiet(function () {
-    store.setAccount({ id: user.id, email: user.email, name: user.name, role: user.role, base: prev && prev.id === user.id ? prev.base : -1, synced: prev && prev.id === user.id ? prev.synced : 0 });
+    store.setAccount({ id: user.id, email: user.email, name: user.name, role: user.role, profRequest: !!user.profRequest, base: prev && prev.id === user.id ? prev.base : -1, synced: prev && prev.id === user.id ? prev.synced : 0 });
   });
   return syncNow();
 }
 export function refreshUser(user) {
-  if (user) setAcc({ email: user.email, name: user.name, role: user.role });
+  if (user) setAcc({ email: user.email, name: user.name, role: user.role, profRequest: !!user.profRequest });
 }
 
 export function initSync(onChange) {

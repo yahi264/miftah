@@ -134,3 +134,40 @@ CREATE TABLE IF NOT EXISTS logins (
 );
 CREATE INDEX IF NOT EXISTS logins_user ON logins (user_id, created);
 CREATE INDEX IF NOT EXISTS logins_created ON logins (created);
+
+-- what the student filled in at sign-up (shown to the admin and to the teachers of the student's classes)
+CREATE TABLE IF NOT EXISTS student_info (
+  user_id INTEGER PRIMARY KEY,
+  first_name TEXT NOT NULL DEFAULT '',
+  last_name TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  school TEXT NOT NULL DEFAULT '',
+  filiere TEXT NOT NULL DEFAULT '',
+  updated INTEGER NOT NULL
+);
+
+-- live lessons: comments written during the session, who joined, and whether comments are open
+CREATE TABLE IF NOT EXISTS live_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  live_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  answered INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS live_comments_live ON live_comments (live_id, id);
+CREATE TABLE IF NOT EXISTS live_state (
+  live_id INTEGER PRIMARY KEY,
+  chat INTEGER NOT NULL DEFAULT 1,
+  ended INTEGER
+);
+CREATE TABLE IF NOT EXISTS live_joins (
+  live_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  first INTEGER NOT NULL,
+  last INTEGER NOT NULL,
+  PRIMARY KEY (live_id, user_id)
+);
