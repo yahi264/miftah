@@ -7,6 +7,7 @@ import { charMap, bindCharMap } from './charmap.js';
 import { revSheetView } from './revsheet.js';
 import { duelsView, duelView } from './duels.js';
 import { initNotifs, refreshNotifs } from './notifs.js';
+import { reminderCard, bindReminder, syncPush } from './push.js';
 import { aboutView, privacyView, pageFoot } from './pages.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
@@ -203,6 +204,7 @@ function render() {
   document.body.classList.toggle('auth-only', !store.account());
   refreshAssistant(path);
   refreshNotifs();
+  syncPush();
   leaveProfilePages(path);
   navBook = bookForPath(path);
   const need = worksFor(path, navBook).filter(function (id) { return !isLoaded(id); });
@@ -2505,6 +2507,7 @@ function settingsView() {
     title: 'Réglages',
     html: view([
       '<div class="card chapter-head"><span class="kicker">Personnaliser</span><h1>Réglages</h1><p class="ar-title" lang="ar">الإعدادات</p></div>',
+      reminderCard(),
       '<div class="card">' +
         '<div class="setting"><span class="label">Traduction et explications en arabe <span class="ar-inline" lang="ar">الترجمة بالعربية</span></span>' + seg('translation', [[true, 'Oui'], [false, 'Non']]) + '</div>' +
         '<div class="setting"><span class="label">Apparence</span>' + seg('theme', [['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Automatique']]) +
@@ -2521,7 +2524,8 @@ function settingsView() {
       '<div class="card"><h3>Mes données</h3><p class="small muted">Ta progression, tes notes et tes réponses sont enregistrées uniquement sur cet appareil.</p>' +
         '<button type="button" class="btn btn-ghost" data-action="reset">Effacer ma progression et mes notes</button></div>',
       '<div class="card small muted">Les résumés, récits détaillés et cours sont rédigés pour Miftah. Vérifie toujours les détails avec ton livre et ton professeur.</div>'
-    ])
+    ]),
+    after: function () { bindReminder(app); }
   };
 }
 

@@ -142,6 +142,13 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Floating « Prof IA » button on every page: `assistant.js` (`initAssistant()`, `refreshAssistant(path)`; chat key `assistant`, task `ask`
   without a chapter = general prompt on the 3 works in `server/ai.js`). A visitor sees it locked (« Crée ton compte »); `/api/ai` answers
   401 `sign_in` without an account session (worker/ai.mjs and server.js). Links inside a dialog use `dialogGo(href)` (ui.js), not `dialogDone()`.
+- Evening reminder on the phone (Web Push, free, no dependency): `push.js` (card « Rappel du soir » at the top of Réglages, hour 17-22 h
+  Morocco time, state of this phone only in `localStorage miftah:push`, `syncPush()` on each page sends the day's work, `pushSignOut()`
+  when signing out) and `server/api/push.mjs` (RFC 8291 encryption + VAPID with Web Crypto, `sendReminders()` run every 10 min by the
+  Cloudflare cron `[triggers]` in wrangler.toml / a timer in server.js, at most 40 per run). One message a day, none when the student
+  worked that day (`store.lastWork()`, or the account synced today). Table `push_subs`; only the browsers' push services are accepted as
+  endpoints. Keys: `node tools/make-vapid.mjs` (public key in wrangler.toml, private key in .env; `--cloud` saves it as the Worker secret
+  `VAPID_PRIVATE_KEY`). The service worker shows the message and opens its page (`push`, `notificationclick`). The bell offers it.
 - Bell `#bell-btn` (`notifs.js`): advice and proposals built on the phone (streak, words due, weak type, J-x, works not started, daily tip),
   admin announcements and class challenges not played (`setRemote`); seen ids in `settings.notifSeen`.
 - Character map on the book page: `charmap.js` (`MAPS[book]` nodes + links with kinds famille / amour / conflit / pouvoir / lien).

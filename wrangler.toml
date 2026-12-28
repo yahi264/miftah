@@ -19,12 +19,17 @@ database_name = "miftah"
 database_id = "68ec0952-b8a0-4e83-9d9d-932e2287cadd"
 
 [vars]
+VAPID_PUBLIC_KEY = "BDE1PMiRYj9FKmrSacKzjzxtQaorg0sf_DP8ayTpJ_7QNyVlJaaPO_UjEFRdDdR2X-HdeaGJwHJX7rukJ2SgETA"
 GOOGLE_CLIENT_ID = "462971416331-gf758qdd7aishfal0i6c7prfmg1rdhkm.apps.googleusercontent.com"
 # AI services in order (their keys are secrets: npx wrangler secret put GEMINI_API_KEY, GROQ_API_KEY)
 AI_PROVIDER = "gemini,groq"
 AI_DAILY_LIMIT = "30"
 AI_DAILY_LIMIT_IP = "400"
 AI_RATE_LIMIT = "30"
+
+# evening reminders (server/api/push.mjs): every 10 minutes; the private key is the secret VAPID_PRIVATE_KEY (node tools/make-vapid.mjs --cloud)
+[triggers]
+crons = ["*/10 * * * *"]
 
 [observability]
 enabled = true

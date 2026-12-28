@@ -7,6 +7,7 @@ import { QTYPES } from './progress.js';
 import { globalStats } from './wordgame.js';
 import { daysLeft } from './coach.js';
 import { api } from './api.js';
+import { pushOffer, pushStatus } from './push.js';
 import { esc, dialogOpen, dialogDone, dialogGo, dialogForget } from './ui.js';
 import { icon } from './icons.js';
 
@@ -32,6 +33,7 @@ function build() {
   if (!acc) return out;
   const tip = TIPS[Math.floor(Date.now() / 86400000) % TIPS.length];
   remote.duel.forEach(function (n) { out.push(n); });
+  if (pushOffer()) out.push({ id: 'push-offer', ico: 'bell', t: 'Reçois un rappel chaque soir', x: 'Un message à l’heure de ton choix, même quand Miftah est fermé. Jamais les jours où tu as déjà révisé.', href: '#/reglages', kind: 'hot' });
   remote.ann.forEach(function (a) { out.push({ id: 'ann-' + a.id, ico: 'bell', t: 'Annonce de Miftah', x: a.text, href: '#/', kind: 'info' }); });
   const st = store.streak(), played = store.playedToday();
   if (st > 0 && !played) out.push({ id: 'streak-' + t, ico: 'flame', t: 'Ta série de ' + st + ' jour' + (st > 1 ? 's' : '') + ' t’attend', x: '5 minutes de mots aujourd’hui pour la garder.', href: '#/mots/jour/jeu', kind: 'hot' });
@@ -138,4 +140,7 @@ export function refreshNotifs() {
   if (menu) { closeMenu(true); dialogForget(); }
   fetchRemote();
   paintBadge();
+  // the reminder offer needs the server's key: known once, then the badge is drawn again
+  if (store.account() && !pushChecked) { pushChecked = true; pushStatus().then(paintBadge, function () { pushChecked = false; }); }
 }
+let pushChecked = false;

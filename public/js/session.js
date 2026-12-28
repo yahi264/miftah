@@ -5,6 +5,7 @@
 
 import * as store from './store.js';
 import { api, serverConfig } from './api.js';
+import { pushSignOut } from './push.js';
 import { syncNow, unsentWork, keepFor, sessionEnded } from './sync.js';
 import { esc, dialogOpen, dialogDone } from './ui.js';
 import { icon } from './icons.js';
@@ -47,6 +48,9 @@ export function signOut(opts) {
   // send what is waiting first, but never wait more than 5 s
   const wait = new Promise(function (ok) { setTimeout(ok, 5000); });
   return Promise.race([syncNow().then(null, function () {}), wait]).then(function () {
+    // this phone stops getting this account's evening reminder
+    return pushSignOut();
+  }).then(function () {
     return api('POST', '/api/auth/logout', {}).then(function (r) { done(!!r.ok); }, function () { done(false); });
   });
 }

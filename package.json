@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "audio": "node --no-warnings tools/make-audio.mjs",
-    "ai:check": "node tools/ai-check.js"
+    "ai:check": "node tools/ai-check.js",
+    "push:keys": "node tools/make-vapid.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -7,6 +7,7 @@
 import { HttpError, fail, json, randomToken, randomCode, sha256, hashPassword, verifyPassword, parseCookies, str, cleanEmail, cleanName, isId, unb64url, unb64urlText, enc } from './util.mjs';
 import { summarize, assignmentDone } from './summary.mjs';
 import { mailOn, sendMail } from './mail.mjs';
+import { pushOn, goodEndpoint, sendPush, HOURS } from './push.mjs';
 
 const COOKIE = 'miftah_s';
 const SESSION_DAYS = 30;
@@ -151,7 +152,8 @@ async function audit(ctx, action, target) {
 
 // ---------------------------------------------------------------- config and auth
 on('GET', '/api/config', null, async function (ctx) {
-  return { accounts: true, google: ctx.env.GOOGLE_CLIENT_ID || null, mail: mailOn(ctx.env), user: ctx.user ? publicUser(ctx.user) : null };
+  return { accounts: true, google: ctx.env.GOOGLE_CLIENT_ID || null, mail: mailOn(ctx.env), push: pushOn(ctx.env) ? ctx.env.VAPID_PUBLIC_KEY : null,
+    user: ctx.user ? publicUser(ctx.user) : null };
 });
 
 function checkPassword(p) {
@@ -380,6 +382,7 @@ async function deleteUser(db, id) {
     db.prepare('DELETE FROM duel_plays WHERE user_id = ? OR duel_id IN (SELECT id FROM duels WHERE owner_id = ?)').bind(id, id),
     db.prepare('DELETE FROM duels WHERE owner_id = ?').bind(id),
     db.prepare('DELETE FROM privacy WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM members WHERE user_id = ?').bind(id),
@@ -648,6 +651,61 @@ on('GET', '/api/me/privacy', 'eleve', async function (ctx) {
   const r = await ctx.env.DB.prepare('SELECT hide_name FROM privacy WHERE user_id = ?').bind(ctx.user.id).first();
   return { hideName: !!(r && r.hide_name), as: await publicName(ctx.env.DB, ctx.user.id, null) };
 });
+// ---------------------------------------------------------------- evening reminder (Web Push, push.mjs)
+function pushMeta(b) {
+  const day = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; };
+  const int = function (v, max) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? Math.min(v, max) : 0; };
+  const hour = parseInt(b.hour, 10);
+  return { hour: HOURS.indexOf(hour) !== -1 ? hour : 20, examDate: day(b.examDate), lastDay: day(b.lastDay), streak: int(b.streak, 3650), due: int(b.due, 9999) };
+}
+function pushKeys(sub) {
+  if (!sub || typeof sub !== 'object' || !goodEndpoint(sub.endpoint)) fail(400, 'bad_subscription');
+  const k = sub.keys || {};
+  if (typeof k.p256dh !== 'string' || !/^[\w-]{80,100}$/.test(k.p256dh) || typeof k.auth !== 'string' || !/^[\w-]{16,30}$/.test(k.auth)) fail(400, 'bad_subscription');
+  return { endpoint: sub.endpoint, p256dh: k.p256dh, auth: k.auth };
+}
+// the phone sends its subscription when the reminder is turned on, then again when the day's work changes
+on('POST', '/api/push/sub', 'eleve', async function (ctx) {
+  if (!pushOn(ctx.env)) fail(503, 'push_off');
+  const db = ctx.env.DB, s = pushKeys(ctx.body.sub);
+  let m = pushMeta(ctx.body);
+  await limit(ctx, 'push:' + ctx.user.id, 200, DAY);
+  // the browser renewed its subscription: keep the hour chosen before
+  if (ctx.body.old && typeof ctx.body.old === 'string' && ctx.body.old !== s.endpoint) {
+    const o = await db.prepare('SELECT * FROM push_subs WHERE endpoint = ? AND user_id = ?').bind(ctx.body.old, ctx.user.id).first();
+    if (o) {
+      if (ctx.body.hour === undefined) m = { hour: o.hour, examDate: o.exam_date, lastDay: o.last_day, streak: o.streak, due: o.due };
+      await db.prepare('DELETE FROM push_subs WHERE id = ?').bind(o.id).run();
+    }
+  }
+  await db.prepare('INSERT INTO push_subs (user_id, endpoint, p256dh, auth, hour, exam_date, last_day, streak, due, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, hour = excluded.hour, exam_date = excluded.exam_date, ' +
+    'last_day = excluded.last_day, streak = excluded.streak, due = excluded.due, updated = excluded.updated')
+    .bind(ctx.user.id, s.endpoint, s.p256dh, s.auth, m.hour, m.examDate, m.lastDay, m.streak, m.due, ctx.now, ctx.now).run();
+  // at most 5 phones per student
+  const mine = (await db.prepare('SELECT id FROM push_subs WHERE user_id = ? ORDER BY updated DESC').bind(ctx.user.id).all()).results;
+  if (mine.length > 5) await db.batch(mine.slice(5).map(function (r) { return db.prepare('DELETE FROM push_subs WHERE id = ?').bind(r.id); }));
+  return { hour: m.hour };
+});
+on('POST', '/api/push/unsub', 'eleve', async function (ctx) {
+  if (typeof ctx.body.endpoint === 'string') {
+    await ctx.env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?').bind(ctx.body.endpoint, ctx.user.id).run();
+  }
+  return {};
+});
+// « M'envoyer un essai »: the same message as tonight, now, on this phone
+on('POST', '/api/push/test', 'eleve', async function (ctx) {
+  if (!pushOn(ctx.env)) fail(503, 'push_off');
+  if (typeof ctx.body.endpoint !== 'string') fail(400, 'bad_subscription');
+  await limit(ctx, 'pushtest:' + ctx.user.id, 5, DAY);
+  const s = await ctx.env.DB.prepare('SELECT * FROM push_subs WHERE endpoint = ? AND user_id = ?').bind(ctx.body.endpoint, ctx.user.id).first();
+  if (!s) fail(404, 'not_found');
+  const st = await sendPush(ctx.env, s, { title: 'Miftah · essai réussi', body: 'Tu recevras ton rappel chaque soir à ' + s.hour + ' h, sauf les jours où tu as déjà révisé.', url: '#/reglages', tag: 'miftah-essai' }, ctx.now);
+  if (st === 404 || st === 410) { await ctx.env.DB.prepare('DELETE FROM push_subs WHERE id = ?').bind(s.id).run(); fail(410, 'push_gone'); }
+  if (st >= 300) fail(502, 'push_failed');
+  return {};
+});
+
 on('POST', '/api/me/privacy', 'eleve', async function (ctx) {
   const h = ctx.body.hideName ? 1 : 0;
   await ctx.env.DB.prepare('INSERT INTO privacy (user_id, hide_name, updated) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET hide_name = excluded.hide_name, updated = excluded.updated').bind(ctx.user.id, h, ctx.now).run();

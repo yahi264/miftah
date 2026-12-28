@@ -15,6 +15,7 @@ const DEFAULTS = {
   xp: 0,         // points earned in the word games
   streak: null,  // { last: "YYYY-MM-DD", days } consecutive days with a word session
   last: null,    // last chapter opened: { book, ch }
+  work: null,    // last day the student studied ("YYYY-MM-DD"): no evening reminder that day (push.js)
   writings: {},  // production écrite: topic id -> [{ d: 'YYYY-MM-DD', s: note /10, di: discours /5, la: langue /5, w: words, src }]
   sid: null,     // anonymous random id of this phone, only used for the daily AI budget
   qstats: {},    // how the student does per question type: "figures" -> { n (answers marked), sum (0-1 each) }
@@ -64,7 +65,7 @@ export function setSetting(key, value) { state.settings[key] = value; save(); }
 
 export function isRead(book, ch) { return !!state.read[book + ':' + ch]; }
 export function setRead(book, ch, value) {
-  if (value) state.read[book + ':' + ch] = true; else delete state.read[book + ':' + ch];
+  if (value) { state.read[book + ':' + ch] = true; state.work = today(); } else delete state.read[book + ':' + ch];
   save();
 }
 export function readCount(book, total) {
@@ -78,6 +79,7 @@ export function setQuizResult(book, ch, score, total) {
   const prev = state.quiz[book + ':' + ch];
   // keep the best score
   if (!prev || score >= prev.score) state.quiz[book + ':' + ch] = { score: score, total: total };
+  state.work = today();
   save();
 }
 
@@ -93,6 +95,7 @@ export function setExamAnswer(id, qid, text) {
   const ex = state.exams[id] || { answers: {} };
   ex.answers[qid] = text;
   state.exams[id] = ex;
+  state.work = today();
   save();
 }
 
@@ -108,6 +111,7 @@ export function setExamDone(id, score) {
   ex.best = Math.max(score, ex.best || 0);
   ex.date = new Date().toISOString().slice(0, 10);
   state.exams[id] = ex;
+  state.work = today();
   save();
 }
 // Start again: clear the answers but keep the best score.
@@ -177,6 +181,7 @@ export function recordWord(id, correct) {
 export function addXp(n) {
   state.xp = (state.xp || 0) + n;
   const t = today();
+  state.work = t;
   const s = state.streak;
   if (!s) state.streak = { last: t, days: 1 };
   else if (s.last !== t) state.streak = { last: t, days: s.last === inDays(-1) ? s.days + 1 : 1 };
@@ -189,6 +194,11 @@ export function streak() {
   if (!s) return 0;
   return s.last === today() || s.last === inDays(-1) ? s.days : 0;
 }
+// last day of study: word game, chapter read, quiz, exam answer, writing (streak.last for data saved before this field)
+export function lastWork() {
+  const a = state.work || '', b = (state.streak && state.streak.last) || '';
+  return (a > b ? a : b) || null;
+}
 export function playedToday() { return !!(state.streak && state.streak.last === today()); }
 
 export function writings(id) { return state.writings[id] || []; }
@@ -196,6 +206,7 @@ export function allWritings() { return state.writings; }
 export function addWriting(id, rec) {
   const list = state.writings[id] || (state.writings[id] = []);
   list.push(Object.assign({ d: today() }, rec));
+  state.work = today();
   if (list.length > 20) list.splice(0, list.length - 20);
   save();
 }
@@ -243,6 +254,7 @@ export function recordQType(type, ratio) {
   const s = state.qstats[type] || { n: 0, sum: 0 };
   s.n++; s.sum += Math.max(0, Math.min(1, ratio)); s.d = today();
   state.qstats[type] = s;
+  state.work = today();
   save();
 }
 export function qstats() { return state.qstats || {}; }

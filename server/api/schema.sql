@@ -201,3 +201,24 @@ CREATE TABLE IF NOT EXISTS privacy (
   hide_name INTEGER NOT NULL DEFAULT 0,
   updated INTEGER NOT NULL
 );
+
+-- phones that get the evening reminder (Web Push). endpoint + keys come from the browser; hour is Morocco time;
+-- last_day (last day the student studied), streak, due (words to review) and exam_date are sent by the phone
+-- so the message fits the day; sent_day stops a second message the same day.
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  hour INTEGER NOT NULL DEFAULT 20,
+  exam_date TEXT,
+  last_day TEXT,
+  streak INTEGER NOT NULL DEFAULT 0,
+  due INTEGER NOT NULL DEFAULT 0,
+  sent_day TEXT,
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs(user_id);
+CREATE INDEX IF NOT EXISTS push_subs_hour ON push_subs(hour, sent_day);
