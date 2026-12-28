@@ -19,7 +19,7 @@ database_name = "miftah"
 database_id = "68ec0952-b8a0-4e83-9d9d-932e2287cadd"
 
 [vars]
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "462971416331-gf758qdd7aishfal0i6c7prfmg1rdhkm.apps.googleusercontent.com"
 # AI services in order (their keys are secrets: npx wrangler secret put GEMINI_API_KEY, GROQ_API_KEY)
 AI_PROVIDER = "gemini,groq"
 AI_DAILY_LIMIT = "30"

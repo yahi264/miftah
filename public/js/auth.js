@@ -40,7 +40,7 @@ function loadGsi() {
   if (gsiP) return gsiP;
   gsiP = new Promise(function (ok, ko) {
     const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
+    s.src = 'https://accounts.google.com/gsi/client?hl=fr';
     s.async = true;
     s.onload = function () { ok(); };
     s.onerror = function () { gsiP = null; ko(); };
