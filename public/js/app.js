@@ -140,6 +140,7 @@ const routes = [
   [/^\/compte$/, accountView, 'compte'],
   [/^\/connexion$/, function () { return authView('login'); }, 'compte'],
   [/^\/compte\/creer$/, function () { return authView('signup'); }, 'compte'],
+  [/^\/compte\/creer\/prof$/, function () { return authView('signup', 'prof'); }, 'compte'],
   [/^\/mot-de-passe-oublie$/, forgotView, 'compte'],
   [/^\/verifier$/, verifyView, 'compte'],
   [/^\/reinitialiser\/([\w-]+)$/, resetView, 'compte'],
@@ -166,12 +167,13 @@ let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
 const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
-const OPEN = /^\/(connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
+// without an account: the public home page, the sign-in pages and the legal pages
+const OPEN = /^\/(|connexion|compte\/creer|compte\/creer\/prof|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
 const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
 function gate(path) {
   const acc = store.account();
   if (acc) {
-    if (/^\/(connexion|compte\/creer|mot-de-passe-oublie)$/.test(path)) return '/';
+    if (/^\/(connexion|compte\/creer|compte\/creer\/prof|mot-de-passe-oublie)$/.test(path)) return '/';
     // a student finishes the sign-up (name, region, city, school, field of study) before using the site
     if (acc.role === 'eleve' && !acc.profRequest && acc.base !== -1 && !profileComplete(store.profile()) && !PROFILE_FREE.test(path)) return '/inscription';
     return null;
@@ -643,7 +645,83 @@ function greeting() {
   return h < 12 ? ['Bonjour', 'صباح الخير'] : h < 18 ? ['Bon après-midi', 'طاب يومك'] : ['Bonsoir', 'مساء الخير'];
 }
 
+// ---------------------------------------------------------------- public home page (a visitor without an account)
+// What Miftah is, the three works, what is inside, how to start. Every link to the content opens the sign-in page,
+// which remembers the page asked for and opens it once the student is signed in.
+function landingView() {
+  const bk = BOOKS[0];
+  const real = Object.keys(EXAM_BOOK).filter(function (id) { return /^reel-/.test(id); }).length;
+  const mocks = Object.keys(EXAM_BOOK).length - real;
+  let units = 0;
+  BOOKS.forEach(function (b) { units += b.chapters.length; });
+  const lock = '<span class="lp-lock">' + icon('lock') + ' Avec un compte</span>';
+
+  const hero = '<section class="home-hero lp-hero">' +
+    '<div class="hh-text">' +
+      '<span class="hh-kicker">' + icon('key') + ' 1re année Bac · Examen régional</span>' +
+      '<h1>La clé de ton examen de <em>français</em>.</h1>' +
+      '<p class="hh-ar" lang="ar" dir="rtl">مفتاحك للنجاح في الامتحان الجهوي للغة الفرنسية</p>' +
+      '<p class="hh-sub">Les trois œuvres du programme expliquées chapitre par chapitre, les cours, des examens réels corrigés, un prof IA et des cours en direct avec ton professeur.</p>' +
+      '<div class="hh-cta">' +
+        '<a class="btn btn-gold btn-lg" href="#/compte/creer">' + icon('user') + ' Créer mon compte gratuit</a>' +
+        '<a class="btn btn-glass btn-lg" href="#/connexion">' + icon('key') + ' Se connecter</a>' +
+      '</div>' +
+      '<p class="hh-free">' + icon('check') + ' Gratuit · sur téléphone et ordinateur · en français avec l’arabe</p>' +
+    '</div>' +
+    heroStage(bk, 1) +
+  '</section>';
+
+  const nums = '<div class="lp-nums">' + [
+    [3, 'œuvres du programme'], [units, 'chapitres et parties expliqués'], [LESSONS.length, 'cours avec exercices'],
+    [real, 'examens régionaux réels'], [mocks, 'examens blancs corrigés']
+  ].map(function (n) { return '<div class="lp-num"><b data-count="' + n[0] + '">' + n[0] + '</b><small>' + n[1] + '</small></div>'; }).join('') + '</div>';
+
+  const covers = '<div class="lp-books">' + BOOKS.map(function (b) {
+    return '<a class="lp-book" href="#/livre/' + b.id + '" style="--c:' + b.color + '">' +
+      '<span class="book lp-cover"><span class="book-front">' + (BOOK_ART[b.id] || '') +
+        '<span class="book-spine" aria-hidden="true"></span><span class="book-shine" aria-hidden="true"></span>' +
+        '<span class="book-author">' + esc(b.author) + '</span><span class="book-title">' + esc(b.title) + '</span></span></span>' +
+      '<span class="lp-binfo"><b>' + esc(b.title) + '</b><small>' + esc(b.author) + ' · ' + b.genre + ' · ' + b.year + '</small>' +
+        '<small>' + b.chapters.length + ' ' + (b.unitLabel === 'Partie' ? 'parties' : 'chapitres') + ' : résumé, scènes, personnages, mots, quiz et examen</small>' + lock + '</span></a>';
+  }).join('') + '</div>';
+
+  const feats = [
+    ['book-open', 'Chaque chapitre en 5 étapes', 'Lire, comprendre, apprendre les mots, faire le quiz, puis s’entraîner sur une vraie question d’examen. Lecture audio incluse.', '#/livre/boite'],
+    ['cap', 'Les cours du programme', 'Énonciation, registres, figures de style, connecteurs, méthode de l’examen : expliqués simplement, avec exercices corrigés.', '#/cours'],
+    ['exam', 'Examens réels et blancs', 'Les sujets des examens régionaux, en temps réel (2 h), corrigés question par question avec une note sur 20.', '#/examen'],
+    ['pen', 'Production écrite', 'Le plan guidé, puis une note sur 10 avec la grille officielle. Tu peux même prendre ta copie en photo.', '#/ecrit'],
+    ['message', 'Un prof IA', 'Pose tes questions sur un chapitre à toute heure, et retrouve tes fautes avec des exercices pour les corriger.', '#/fautes'],
+    ['video', 'Cours en direct', 'Ton professeur fait sa séance en vidéo ; tu écris tes questions pendant la séance et il y répond.', '#/direct']
+  ].map(function (f) {
+    return '<a class="lp-feat" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
+  }).join('');
+
+  const steps = [
+    ['user', 'Crée ton compte', 'En une minute, avec Google ou ton e-mail.'],
+    ['target', 'Complète ton profil', 'Ta région, ton lycée et ta filière : Miftah te montre les examens de ta région.'],
+    ['flame', 'Révise 10 minutes par jour', 'Ton plan du jour te dit quoi faire : chapitre, mots, question d’examen.']
+  ].map(function (s, i) {
+    return '<li class="lp-step"><span class="lp-sn">' + (i + 1) + '</span><span class="lp-sico">' + icon(s[0]) + '</span><b>' + s[1] + '</b><p>' + s[2] + '</p></li>';
+  }).join('');
+
+  const html = view([
+    hero,
+    nums,
+    section('lp-oeuvres', 'library', 'Les trois œuvres du programme', 'Tout ce qu’il faut savoir sur chaque œuvre, avec nos propres mots.') + covers,
+    section('lp-dedans', 'layers', 'Ce que tu trouves dans Miftah', 'Crée ton compte pour tout ouvrir : c’est gratuit.') + '<div class="lp-feats">' + feats + '</div>',
+    section('lp-comment', 'route', 'Comment ça marche') + '<ol class="lp-steps">' + steps + '</ol>',
+    '<section class="card lp-prof"><span class="lp-fico">' + icon('board') + '</span><div><h2>Vous êtes professeur ?</h2>' +
+      '<p>Créez vos classes, donnez des devoirs, suivez le travail de vos élèves et animez vos séances en direct en lisant leurs questions.</p>' +
+      '<a class="btn" href="#/compte/creer/prof">' + icon('board') + ' Créer un compte professeur</a></div></section>',
+    '<section class="lp-end"><h2>Prêt pour l’examen régional ?</h2><p>Rejoins Miftah et commence par le premier chapitre aujourd’hui.</p>' +
+      '<div class="hh-cta"><a class="btn btn-gold btn-lg" href="#/compte/creer">' + icon('user') + ' Créer mon compte gratuit</a>' +
+      '<a class="btn btn-ghost btn-lg" href="#/connexion">J’ai déjà un compte</a></div></section>'
+  ]);
+  return { title: 'Accueil', html: html };
+}
+
 function homeView() {
+  if (!store.account()) return landingView();
   const bk = curBook();
   const total = bk.chapters.length;
   const done = store.readCount(bk.id, total);

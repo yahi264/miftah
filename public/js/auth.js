@@ -90,7 +90,7 @@ const LEVEL = ['', 'Trop faible', 'Faible', 'Correct', 'Solide'];
 
 function shell(inner, aside) {
   return '<div id="au-root" class="au">' +
-    '<section class="au-side"><a class="au-brand" href="#/connexion">' + icon('key') + '<b>Miftah</b><span lang="ar">مفتاح</span></a>' + (aside || '') + '</section>' +
+    '<section class="au-side"><a class="au-brand" href="#/">' + icon('key') + '<b>Miftah</b><span lang="ar">مفتاح</span></a>' + (aside || '') + '</section>' +
     '<section class="au-main">' + inner + '</section></div>';
 }
 function perks() {
@@ -118,8 +118,9 @@ function noServer(cfg) {
 }
 
 // ---------------------------------------------------------------- #/connexion and #/compte/creer
-export function authView(mode) {
+export function authView(mode, who) {
   const signup = mode === 'signup';
+  const asProf = who === 'prof';
   return {
     title: signup ? 'Créer mon compte' : 'Se connecter',
     html: shell('<div id="au-box">' + loading() + '</div>', perks()),
@@ -137,7 +138,7 @@ export function authView(mode) {
           kept: [icon('offline'), 'Tu es déconnecté. Ton dernier travail n’a pas pu être envoyé (pas d’Internet) : il reste sur cet appareil et sera envoyé quand tu te reconnecteras ici.']
         };
         box.innerHTML = (NOTE[why] ? '<p class="au-notice" role="status">' + NOTE[why][0] + '<span>' + NOTE[why][1] + '</span></p>' : '') +
-          formHtml(signup, cfg);
+          formHtml(signup, cfg, asProf);
         const g = box.querySelector('#au-google');
         if (g) googleButton(g, cfg, signup);
         bindForm(box, signup, cfg);
@@ -148,15 +149,15 @@ export function authView(mode) {
   };
 }
 
-function formHtml(signup, cfg) {
+function formHtml(signup, cfg, asProf) {
   return '<div class="card au-card">' +
     '<h1>' + (signup ? 'Crée ton compte' : 'Connecte-toi') + '</h1>' +
     '<p class="muted au-lead">' + (signup ? 'En 30 secondes. Ta progression est gardée dans ton compte.' : 'Retrouve ta progression, tes classes et ton prof IA.') + '</p>' +
     (cfg.google ? '<div id="au-google" class="ac-google"></div><p class="ac-or"><span>ou avec ton e-mail</span></p>' : '') +
     '<form class="ac-form" data-form="' + (signup ? 'signup' : 'login') + '" novalidate>' +
       (signup ? '<div class="au-who" role="radiogroup" aria-label="Je suis"><span>Je suis</span>' +
-          '<label class="au-chip"><input type="radio" name="who" value="eleve" checked><span>' + icon('cap') + ' Élève</span></label>' +
-          '<label class="au-chip"><input type="radio" name="who" value="prof"><span>' + icon('board') + ' Professeur</span></label></div>' +
+          '<label class="au-chip"><input type="radio" name="who" value="eleve"' + (asProf ? '' : ' checked') + '><span>' + icon('cap') + ' Élève</span></label>' +
+          '<label class="au-chip"><input type="radio" name="who" value="prof"' + (asProf ? ' checked' : '') + '><span>' + icon('board') + ' Professeur</span></label></div>' +
         '<div class="au-two">' + field('first', 'Prénom', 'text', 'given-name', 'Ex. : Salma', 30) + field('last', 'Nom', 'text', 'family-name', 'Ex. : Benali', 30) + '</div>' : '') +
       field('email', 'Adresse e-mail', 'email', signup ? 'email' : 'username', 'toi@exemple.com', 200) +
       pwField('password', 'Mot de passe', signup ? 'new-password' : 'current-password') +
