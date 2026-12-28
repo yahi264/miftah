@@ -108,7 +108,9 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Accounts (local first + sync, details in `docs/comptes-backend.md`):
   - Server: `server/api/index.mjs` `handle(Request, env, info)` (web standards only), `schema.sql`, `db-node.mjs` (`node:sqlite`
     shaped like D1), `summary.mjs` (what a teacher/admin sees: numbers only, never notes, chats or the photo). `server.js` sends
-    every `/api/*` except `/api/ai` to it; `worker/index.mjs` + `wrangler.toml` are the Cloudflare version (D1; `/api/ai` not ported yet).
+    every `/api/*` except `/api/ai` to it. Online at https://miftah.miftah-1bac.workers.dev: `worker/index.mjs` + `wrangler.toml` (D1 `miftah`,
+    `nodejs_compat`), `worker/ai.mjs` runs `server/ai.js` with the daily credits in D1 (`ai_usage`); `public/_headers` = security headers.
+    Publish with `npx wrangler deploy`; keys are Worker secrets.
     `.env`: `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`, `MIFTAH_DB`. Writes need the header `X-Miftah: 1` and the same Origin.
   - Front: `api.js` (`serverConfig()`: `accounts: false` without a server, as on GitHub Pages), `sync.js` (`mergeData`, pull/push with
     `base`, 409 = merge and resend; `store.onSave` schedules a push, `store.quiet(fn)` saves without one), `account.js` (`#/compte`,

@@ -1,20 +1,30 @@
-# Cloudflare Workers configuration (not used by `node server.js`).
-# 1. npx wrangler d1 create miftah        -> paste the database_id below
-# 2. npx wrangler d1 execute miftah --remote --file server/api/schema.sql
-# 3. npx wrangler secret put ADMIN_EMAILS  (your own e-mail), and set GOOGLE_CLIENT_ID below
-# 4. npx wrangler deploy
+# Cloudflare Workers configuration (not used by `node server.js`). Site address: https://miftah.<your-subdomain>.workers.dev
+# Database: npx wrangler d1 execute miftah --remote --file server/api/schema.sql   (run again after a schema change)
+# Secrets (never in this file): npx wrangler secret put ADMIN_EMAILS / GEMINI_API_KEY / GROQ_API_KEY
+# Put online: npx wrangler deploy
 name = "miftah"
 main = "worker/index.mjs"
 compatibility_date = "2025-06-01"
+# server/ai.js is CommonJS and reads its keys from process.env
+compatibility_flags = ["nodejs_compat"]
 
 [assets]
 directory = "public"
 binding = "ASSETS"
+not_found_handling = "none"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "miftah"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "68ec0952-b8a0-4e83-9d9d-932e2287cadd"
 
 [vars]
 GOOGLE_CLIENT_ID = ""
+# AI services in order (their keys are secrets: npx wrangler secret put GEMINI_API_KEY, GROQ_API_KEY)
+AI_PROVIDER = "gemini,groq"
+AI_DAILY_LIMIT = "30"
+AI_DAILY_LIMIT_IP = "400"
+AI_RATE_LIMIT = "30"
+
+[observability]
+enabled = true

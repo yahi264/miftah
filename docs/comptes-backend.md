@@ -60,14 +60,19 @@
   « Origines JavaScript autorisées ». Sans lui, seule la connexion par e-mail est proposée.
 - Test : `.claude/launch.json` a une configuration `miftah-test` (port 3100, base `data/test.db`, admin `admin@test.ma`).
 
-## Mettre en ligne sur Cloudflare (à faire)
+## En ligne sur Cloudflare
 
-1. Créer un compte Cloudflare, puis `npx wrangler login`.
-2. `npx wrangler d1 create miftah`, copier l'identifiant dans `wrangler.toml`.
-3. `npx wrangler d1 execute miftah --remote --file=server/api/schema.sql`.
-4. `npx wrangler secret put ADMIN_EMAILS` (et `GOOGLE_CLIENT_ID` dans `[vars]`).
-5. `npx wrangler deploy`. Reste à porter `/api/ai` dans le Worker (aujourd'hui seulement dans `server.js`).
-6. Activer la protection : règle de limite de requêtes sur `/api/*`, Turnstile sur l'inscription si des robots arrivent.
+- Adresse : https://miftah.miftah-1bac.workers.dev (Worker `miftah`, base D1 `miftah`, région Europe de l'Est).
+- Les fichiers de `public/` sont servis directement par Cloudflare (en-têtes de sécurité dans `public/_headers`) ;
+  le Worker ne reçoit que `/api/*` : `worker/ai.mjs` (même code IA que `server.js`, crédits du jour dans la table `ai_usage`)
+  et l'API des comptes.
+- Réglages publics dans `wrangler.toml` (`[vars]` : `AI_PROVIDER`, limites, `GOOGLE_CLIENT_ID`).
+  Secrets à entrer soi-même : `npx wrangler secret put ADMIN_EMAILS`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
+- Mettre à jour : `npx wrangler deploy`. Après un changement de `schema.sql` :
+  `npx wrangler d1 execute miftah --remote --file server/api/schema.sql`.
+- Plan gratuit : le temps de calcul par requête est court ; le chiffrement des mots de passe y passe (testé), à surveiller
+  dans Workers › miftah › Observability si des connexions échouent.
+- Plus tard : un nom de domaine à soi permet les règles de pare-feu et de limitation de Cloudflare, et Turnstile sur l'inscription.
 
 ## Vie privée (élèves mineurs)
 

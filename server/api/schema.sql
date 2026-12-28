@@ -107,3 +107,12 @@ CREATE TABLE IF NOT EXISTS audit (
   target TEXT NOT NULL DEFAULT '',
   created INTEGER NOT NULL
 );
+
+-- AI credits used per day (Morocco day), per student id ('u12' = account, else the phone's anonymous id) and per IP ('ip:...').
+-- Used by the Cloudflare Worker (worker/ai.mjs); server.js keeps its own count in data/ai-usage.json.
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day TEXT NOT NULL,
+  k TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, k)
+);
