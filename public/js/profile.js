@@ -318,12 +318,13 @@ export function profileView() {
 
   const acc = store.account();
   const accountCard = '<div class="card pf-account"><div class="pf-acc-head"><span class="pf-acc-ico">' + icon('shield') + '</span>' +
-      '<span><b>Mon compte</b><small>' + (acc ? 'Connecté' : 'Sur ce téléphone seulement') + '</small></span><span class="pf-soon">Bientôt en ligne</span></div>' +
-    '<p class="small">Bientôt, tu pourras créer ton compte avec ton e-mail ou ton numéro, et retrouver ta progression sur un autre téléphone. ' +
-      'En attendant, garde une sauvegarde : tu pourras la remettre sur un nouveau téléphone.</p>' +
-    '<div class="pf-acc-btns"><button type="button" class="btn" data-action="pf-export">' + icon('download') + 'Télécharger ma sauvegarde</button>' +
+      '<span><b>Mon compte</b><small>' + (acc ? 'Connecté : ' + esc(acc.email || '') : 'Sur ce téléphone seulement') + '</small></span></div>' +
+    '<p class="small">' + (acc ? 'Ta progression est copiée dans ton compte : tu la retrouves sur un autre téléphone ou un ordinateur.' :
+      'Crée ton compte (Google ou e-mail) pour ne jamais perdre ta progression et la retrouver sur un autre téléphone.') + '</p>' +
+    '<div class="pf-acc-btns"><a class="btn btn-accent" href="#/compte">' + icon('user') + (acc ? 'Mon compte' : 'Créer mon compte') + '</a>' +
+      '<button type="button" class="btn" data-action="pf-export">' + icon('download') + 'Télécharger ma sauvegarde</button>' +
       '<button type="button" class="btn btn-ghost" data-action="pf-import">' + icon('refresh') + 'Restaurer une sauvegarde</button></div>' +
-    '<p class="small muted pf-privacy">' + icon('lock') + ' Tes données restent sur ce téléphone. Ta photo est facultative : elle reste sur ce téléphone et dans ta sauvegarde, jamais sur internet. Miftah ne demande ni date de naissance, ni numéro de téléphone.</p></div>';
+    '<p class="small muted pf-privacy">' + icon('lock') + ' ' + (acc ? 'Ton compte garde ta progression. ' : 'Tes données restent sur ce téléphone. ') + 'Ta photo est facultative : elle reste sur ce téléphone et dans ta sauvegarde, jamais sur internet. Miftah ne demande ni date de naissance, ni numéro de téléphone.</p></div>';
 
   return {
     title: 'Mon profil',
@@ -366,6 +367,7 @@ export function profileEditView() {
 
 // ---------------------------------------------------------------- backup file (until the online account exists)
 function exportFile() {
+  store.setSetting('backupAt', store.today());
   const data = JSON.stringify(store.exportData(), null, 1);
   const blob = new Blob([data], { type: 'application/json' });
   const a = document.createElement('a');

@@ -1,0 +1,109 @@
+-- Miftah accounts database (SQLite: node:sqlite on the computer, Cloudflare D1 online).
+-- Run once: the server creates missing tables at start (CREATE ... IF NOT EXISTS).
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,          -- always lower case
+  name TEXT NOT NULL DEFAULT '',
+  pass_hash TEXT,                      -- null for a Google-only account
+  google_sub TEXT UNIQUE,
+  verified INTEGER NOT NULL DEFAULT 0, -- 1 when Google confirmed the e-mail
+  role TEXT NOT NULL DEFAULT 'eleve',  -- eleve | prof | admin
+  prof_request INTEGER NOT NULL DEFAULT 0,
+  disabled INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL,
+  last_seen INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created INTEGER NOT NULL,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS progress (
+  user_id INTEGER PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attempts (
+  k TEXT PRIMARY KEY,
+  n INTEGER NOT NULL,
+  reset INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  expires INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS classes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  teacher_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS members (
+  class_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  joined INTEGER NOT NULL,
+  PRIMARY KEY (class_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS members_user ON members(user_id);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,                  -- chapitre | lecon | examen | ecrit | autre
+  ref TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  due TEXT,                            -- YYYY-MM-DD
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS assignments_class ON assignments(class_id);
+
+CREATE TABLE IF NOT EXISTS lives (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  teacher_id INTEGER NOT NULL,
+  class_id INTEGER,                    -- null = every student
+  title TEXT NOT NULL,
+  link TEXT NOT NULL DEFAULT '',
+  starts INTEGER NOT NULL,             -- ms timestamp
+  minutes INTEGER NOT NULL DEFAULT 90,
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS questions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  class_id INTEGER,
+  text TEXT NOT NULL,
+  answer TEXT,
+  answered_by INTEGER,
+  created INTEGER NOT NULL,
+  answered INTEGER
+);
+CREATE INDEX IF NOT EXISTS questions_user ON questions(user_id);
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author_id INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL
+);

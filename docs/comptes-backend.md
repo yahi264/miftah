@@ -1,78 +1,77 @@
-# Comptes élèves : ce qui existe et ce qu'il reste à faire côté serveur
+# Comptes en ligne : ce qui existe et comment le mettre en ligne
 
-## Déjà fait (côté site, sans serveur)
+## Principe : le téléphone d'abord, le compte en plus
 
-- **Inscription en étapes** `#/inscription` : langue → prénom/nom → image (avatar créé morceau par morceau, ou photo) → lycée (région, ville, lycée, filière) → objectif de note.
-  À la première visite, le site y envoie l'élève automatiquement.
-- **Page profil** `#/profil` : objectif et moyenne, statistiques, badges, derniers examens, examens réels de sa région, sauvegarde.
-- **Modifier** `#/profil/modifier`.
-- **Données** : `store.profile` = `{ prenom, nom, avatar: { v: 2, sk, hair, hc, brows, eyes, mouth, extra, acc, top, tc, bg }, pic, photo, region, ville, lycee, filiere, objectif, created, updated }`.
-  `pic` vaut `avatar` ou `photo` ; `photo` est une petite image JPEG (256 px, en data URL) qui reste sur le téléphone.
-  `store.account` reste `null` tant que le serveur n'existe pas.
-- **Sauvegarde** : `store.exportData()` donne un objet `{ app: 'miftah', schema: 1, exported, settings, read, quiz, notes, exams, badges,
-  revision, words, xp, streak, last, writings, mistakes, profile }`. **C'est exactement ce que le serveur gardera.**
-  `store.importData(obj)` le remet sur le téléphone : il vérifie le type de chaque champ et refuse un `schema` plus récent.
-- Code : `public/js/profile.js` (pages, `cleanProfile()` qui vérifie un profil venu d'un fichier), `public/js/store.js` (données),
-  `public/js/avatar-maker.js` (atelier d'avatar et photo), `studentAvatar()` dans `public/js/art.js`.
+- La progression reste dans le navigateur (`store.js`, localStorage) : le site marche sans compte et hors ligne.
+- Avec un compte, la même progression est copiée sur le serveur (`sync.js`) et revient sur tous les appareils de l'élève.
+- Le navigateur est prié de ne pas effacer les données (`navigator.storage.persist()`, `protectStorage()` dans `account.js`).
+- Sans compte, l'accueil montre « Protège ta progression » (`protectCard()`) : créer un compte, installer le site,
+  télécharger une sauvegarde (`settings.backupAt`). « Plus tard » le cache 14 jours (`settings.protectHide`).
 
-## À faire côté serveur
+## Côté site (public/js)
 
-### 1. Routes (format JSON, toutes sous `/api`)
+- `api.js` : `serverConfig()` (GET /api/config, mis en cache ; sans serveur = `{ accounts: false }`, donc sur GitHub Pages
+  les pages disent « bientôt »), `api(method, path, body)` (cookie + en-tête `X-Miftah: 1`), `errorText()` (messages en français).
+- `sync.js` : `mergeData(local, remote)` fusionne deux progressions sans rien perdre (chapitres lus réunis, meilleure note gardée,
+  notes réunies, mots à la boîte la plus haute…). `pull()` / `push()` avec `base` (version du serveur) : en cas de 409, on fusionne
+  puis on renvoie. Envoi 4 s après chaque enregistrement (`store.onSave`), au retour du réseau, en quittant la page.
+  La photo du profil ne part jamais (le serveur l'enlève aussi).
+- `store.account` = `{ id, email, name, role, base, synced }`. `store.quiet(fn)` enregistre sans déclencher d'envoi.
+  `store.wipeLocal()` efface le téléphone (déconnexion sur un téléphone partagé).
+- `account.js` : `#/compte` (Google, e-mail + mot de passe, inscription ; une fois connecté : synchro, mes classes, mes devoirs,
+  question au professeur, demande d'accès professeur, mot de passe, déconnexion, suppression), `#/reinitialiser/:token`,
+  et sur l'accueil `homeExtras()` (annonces, devoirs à faire, carte de protection).
+- `teach.js` : `#/prof` (classes, cours en direct avec lien de salle, questions des élèves) et `#/prof/classe/:id` (code à donner,
+  devoirs qui se cochent tout seuls, travail de chaque élève). `liveSessions()` sur `#/direct`.
+- `admin.js` : `#/admin` (chiffres, demandes prof, comptes, annonces, toutes les classes, journal) et `#/admin/utilisateur/:id`
+  (rôle, suspendre, lien de nouveau mot de passe, déconnecter partout, supprimer).
 
-| Route | Corps | Réponse |
-|---|---|---|
-| `POST /api/auth/register` | `{ login, password, profile }` (login = e-mail ou numéro) | `{ user }` + cookie de session |
-| `POST /api/auth/login` | `{ login, password }` | `{ user }` + cookie |
-| `POST /api/auth/logout` | — | `{ ok }` |
-| `GET /api/me` | — | `{ user, profile }` |
-| `PUT /api/me/profile` | `profile` | `{ profile }` |
-| `GET /api/sync` | — | `{ data, updated }` (l'objet de `exportData()`) |
-| `PUT /api/sync` | `{ data, base }` (`base` = `updated` reçu la dernière fois) | `{ updated }`, ou **409** si un autre téléphone a écrit entre-temps |
-| `DELETE /api/me` | `{ password }` | supprime le compte et toutes ses données |
+## Côté serveur (server/api, sans dépendance)
 
-Côté site, il faudra ensuite :
-- remplir `store.account` (`{ id, login, synced }`) ;
-- envoyer `PUT /api/sync` quelques secondes après chaque changement ;
-- appeler `GET /api/sync` à l'ouverture.
+- `index.mjs` : `handle(request, env, info)`, en standards web (Request/Response, crypto.subtle). Le même code tourne
+  sur l'ordinateur (`server.js`, base `node:sqlite`, Node 22.5+) et sur Cloudflare (`worker/index.mjs`, base D1).
+- `schema.sql` : users, sessions, progress, attempts, resets, classes, members, assignments, lives, questions, announcements, audit.
+- `db-node.mjs` : petite couche qui imite D1 au-dessus de `node:sqlite`. `summary.mjs` : résumé du travail d'un élève
+  (jamais ses notes personnelles, ses discussions avec l'IA ni sa photo) et calcul « devoir fait ».
+- Sécurité :
+  - mots de passe en PBKDF2-SHA256 (100 000 tours, sel par compte) ;
+  - session = cookie `miftah_s` HttpOnly, SameSite=Lax, Secure en https, 30 jours ; le serveur ne garde que l'empreinte SHA-256 ;
+  - chaque requête qui écrit doit avoir `X-Miftah: 1` et venir du même site (Origin) ;
+  - limites : connexion 10 essais / 15 min par e-mail et 30 par IP, inscription 8 / heure par IP, questions 20 / jour ;
+  - Google : le jeton est vérifié (signature RS256 avec les clés de Google, `aud`, `iss`, date, e-mail vérifié) ;
+  - rôles `eleve` / `prof` / `admin` ; le dernier admin ne peut pas être retiré ; chaque action d'admin va au journal.
+- Mot de passe oublié : il n'y a pas encore d'envoi d'e-mail. L'admin crée un lien (24 h, une fois) et le donne à l'élève.
 
-### 2. Tables
+### Routes
 
-- `users` (id, login, login_type `email|phone`, pass_hash, created, verified, role `eleve|prof`)
-- `progress` (user_id, data JSON, schema, updated)
-- `sessions` (token_hash, user_id, expires)
+| Groupe | Routes |
+|---|---|
+| Compte | `GET /api/config`, `POST /api/auth/register \| login \| google \| logout \| password \| reset`, `GET /api/me`, `POST /api/me/name`, `POST /api/me/prof-request`, `DELETE /api/me` |
+| Synchro | `GET /api/sync`, `PUT /api/sync { data, base }` (409 + `updated` si un autre appareil a écrit) |
+| Élève | `GET /api/my/space`, `POST /api/classes/join`, `DELETE /api/classes/:id/leave`, `POST /api/questions`, `GET /api/lives`, `GET /api/announcements` |
+| Professeur | `GET/POST /api/prof/classes`, `GET/DELETE /api/prof/classes/:id`, `DELETE /api/prof/classes/:id/members/:uid`, `POST /api/prof/classes/:id/assignments`, `DELETE /api/prof/assignments/:id`, `GET /api/prof/questions`, `POST /api/prof/questions/:id/answer`, `GET/POST/DELETE /api/prof/lives` |
+| Admin | `GET /api/admin/stats`, `GET /api/admin/users`, `GET/PATCH/DELETE /api/admin/users/:id`, `POST /api/admin/users/:id/reset \| logout`, `GET/POST/PATCH/DELETE /api/admin/announcements`, `GET /api/admin/audit` |
 
-Le profil peut rester dans `progress.data.profile` : un seul objet à synchroniser.
+## Réglages (.env, jamais sur GitHub)
 
-Choix de la base, sans dépendance : `node:sqlite` est fourni avec les versions récentes de Node.js (vérifier la version chez
-l'hébergeur). Autre possibilité : une base hébergée (Postgres).
+- `ADMIN_EMAILS=ton@email` : ces comptes deviennent administrateurs à la connexion.
+- `GOOGLE_CLIENT_ID=...` : bouton « Continuer avec Google ». À créer sur console.cloud.google.com › API et services ›
+  Identifiants › ID client OAuth › Application Web, avec l'adresse du site (et `http://localhost:3000`) dans
+  « Origines JavaScript autorisées ». Sans lui, seule la connexion par e-mail est proposée.
+- Test : `.claude/launch.json` a une configuration `miftah-test` (port 3100, base `data/test.db`, admin `admin@test.ma`).
 
-### 3. Sécurité
+## Mettre en ligne sur Cloudflare (à faire)
 
-- Mot de passe haché avec `crypto.scrypt` (fourni avec Node), un sel par compte. Jamais stocké sur le téléphone.
-- Session : cookie `HttpOnly; Secure; SameSite=Lax`, jeton aléatoire de 32 octets, seule son empreinte est gardée en base.
-- HTTPS obligatoire (l'hébergement le fournit).
-- Limiter les essais de connexion (par exemple 10 par 15 minutes par login et par IP), et vérifier l'en-tête `Origin` sur les POST/PUT/DELETE.
-- Limite IA : utiliser l'id du compte à la place de l'id anonyme `X-Miftah-Id` quand l'élève est connecté (`server/quota.js`).
+1. Créer un compte Cloudflare, puis `npx wrangler login`.
+2. `npx wrangler d1 create miftah`, copier l'identifiant dans `wrangler.toml`.
+3. `npx wrangler d1 execute miftah --remote --file=server/api/schema.sql`.
+4. `npx wrangler secret put ADMIN_EMAILS` (et `GOOGLE_CLIENT_ID` dans `[vars]`).
+5. `npx wrangler deploy`. Reste à porter `/api/ai` dans le Worker (aujourd'hui seulement dans `server.js`).
+6. Activer la protection : règle de limite de requêtes sur `/api/*`, Turnstile sur l'inscription si des robots arrivent.
 
-### 4. Première connexion sur un téléphone qui a déjà de la progression
+## Vie privée (élèves mineurs)
 
-Demander à l'élève : « Garder la progression de ce téléphone » ou « Garder celle du compte ».
-Une fusion automatique reste possible plus tard :
-- chapitres lus : union ;
-- notes d'examen : la meilleure ;
-- mots : la boîte la plus haute ;
-- XP : la plus grande valeur.
-
-### 5. Vie privée (élèves mineurs, Maroc)
-
-- Données minimales : prénom, région, lycée et filière facultatifs. Ni date de naissance, ni adresse.
-- **Photo de profil** : facultative, et elle reste sur le téléphone (le site le dit à l'élève). À la synchronisation, **ne pas
-  envoyer `photo`** : le serveur ne garde que l'avatar, et les autres (prof, cours en direct) ne voient que l'avatar.
-  Si un jour la photo est gardée en ligne : accord explicite de l'élève (et des parents s'il est mineur), modération,
-  et suppression possible. À vérifier avec la CNDP avant.
-- **Profil venu d'ailleurs** (sauvegarde, et plus tard `PUT /api/me/profile`) : le vérifier champ par champ comme `cleanProfile()`,
-  côté serveur aussi : jamais faire confiance à un profil envoyé.
-- Loi 09-08 : déclaration du traitement auprès de la **CNDP** avant d'ouvrir les comptes.
-  Prévoir aussi une page « Confidentialité » et la suppression du compte (`DELETE /api/me`).
-- Les élèves de 1BAC ont souvent moins de 18 ans : se renseigner sur le consentement des parents avant le lancement.
-- Le prof (`#/prof`) aura un compte `role: prof` ; il ne voit que les questions envoyées en direct, pas les données des élèves.
+- On garde le minimum : e-mail, prénom, rôle, et la progression. La photo reste sur le téléphone.
+- Le professeur et l'admin voient des chiffres (chapitres, examens, mots, rédactions), jamais les notes ni les discussions.
+- L'élève peut supprimer son compte à tout moment (`DELETE /api/me`).
+- Avant d'ouvrir les comptes au public au Maroc : déclaration à la CNDP (loi 09-08), et mettre à jour `#/confidentialite`.

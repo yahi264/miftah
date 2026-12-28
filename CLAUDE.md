@@ -104,8 +104,17 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   - A profile from a backup file goes through `cleanProfile()` (checked like typed text; bad fields are emptied) before `importData()`.
   - Regions: the 12 académies are `REGIONS`, whose `match` also finds the old region names on past papers. `inMyRegion()` puts
     "Ta région" on real exams and lists them first.
-  - Backup file: `store.exportData()` / `importData()`. This same object is what the future server will sync.
-  - Online accounts are not built yet: the plan is in `docs/comptes-backend.md`. `store.account` stays `null` until then.
+  - Backup file: `store.exportData()` / `importData()`. This same object is what the server syncs.
+- Accounts (local first + sync, details in `docs/comptes-backend.md`):
+  - Server: `server/api/index.mjs` `handle(Request, env, info)` (web standards only), `schema.sql`, `db-node.mjs` (`node:sqlite`
+    shaped like D1), `summary.mjs` (what a teacher/admin sees: numbers only, never notes, chats or the photo). `server.js` sends
+    every `/api/*` except `/api/ai` to it; `worker/index.mjs` + `wrangler.toml` are the Cloudflare version (D1; `/api/ai` not ported yet).
+    `.env`: `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`, `MIFTAH_DB`. Writes need the header `X-Miftah: 1` and the same Origin.
+  - Front: `api.js` (`serverConfig()`: `accounts: false` without a server, as on GitHub Pages), `sync.js` (`mergeData`, pull/push with
+    `base`, 409 = merge and resend; `store.onSave` schedules a push, `store.quiet(fn)` saves without one), `account.js` (`#/compte`,
+    `#/reinitialiser/:token`, `homeExtras()` on the home page, `protectStorage()`), `teach.js` (`#/prof`, `#/prof/classe/:id`,
+    `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
+  - Roles `eleve` / `prof` / `admin`. Teacher and admin pages say « vous », student pages « tu ».
   - Top bar: the avatar button `#me-btn`. Under 360px, or under 400px with the back button, only the brand logo shows.
 - AI coach: `public/js/coach.js`.
   - Chapter AI teacher chat: `chatHtml`/`sendChat`. The last exchanges are sent as `history`, and the server sends follow-ups back as `suivantes`.
@@ -121,9 +130,9 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (real + mock) and `ESSAY_TOPICS`. Plan fields and the text autosave as notes (`plan:<id>:*`, `essay:<id>`). Mark /10 on the
   official grid: Discours /5 + Langue /5, via `/api/ai` task `essay` (fields `discours`, `langue`, `criteres`, `criteresLangue`,
   `erreurs`), else self-assessment on the grid (`gradeEssay()` in `feedback.js` only gives hints). Attempts are kept in `store.writings`.
-- Cours en direct: `public/js/live.js` (`#/direct`, `#/prof`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). Morocco time is
+- Cours en direct: `public/js/live.js` (`#/direct`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). Morocco time is
   computed from UTC with the Ramadan UTC+0 table (`GMT_PERIODS`), never from the phone's time-zone data (often outdated).
-  The video room, questions and teacher sign-in are placeholders until the back end exists; the home page shows `liveBanner()`.
+  Teachers schedule sessions with a room link in `#/prof` (listed on `#/direct` by `liveSessions()`); the home page shows `liveBanner()`.
 - Motion: ripple on press and tilt on hover (desktop) are set up in `app.js`; both check the Animations setting and
   `prefers-reduced-motion`. Numbers with `data-count` count up after each render (`countUp`).
 - `view()` in `ui.js` adds `--i` to each block's first tag and merges it into an existing `style` attribute.

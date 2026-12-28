@@ -1,0 +1,679 @@
+// Miftah accounts API: e-mail and Google sign-in, progress sync, classes and homework, live lessons,
+// questions to the teacher, and the admin tools. `handle(request, env, info)` answers every /api/... route except /api/ai
+// and returns null for anything else. Same code on the computer (server.js) and on Cloudflare (worker/index.mjs).
+//
+// env: DB (D1-like database), GOOGLE_CLIENT_ID (optional), ADMIN_EMAILS (comma list, these accounts are admins).
+
+import { HttpError, fail, json, randomToken, randomCode, sha256, hashPassword, verifyPassword, parseCookies, str, cleanEmail, cleanName, isId, unb64url, unb64urlText, enc } from './util.mjs';
+import { summarize, assignmentDone } from './summary.mjs';
+
+const COOKIE = 'miftah_s';
+const SESSION_DAYS = 30;
+const MAX_BODY = 768 * 1024;      // a synced progress (notes, essays… without the photo)
+const MAX_SYNC = 700 * 1024;
+const DAY = 86400000;
+const ROLES = ['eleve', 'prof', 'admin'];
+const KINDS = ['chapitre', 'lecon', 'examen', 'ecrit', 'autre'];
+
+// ---------------------------------------------------------------- entry
+export async function handle(req, env, info) {
+  const url = new URL(req.url);
+  if (!url.pathname.startsWith('/api/') || url.pathname.startsWith('/api/ai')) return null;
+  const ctx = { req: req, env: env, url: url, now: Date.now(), cookies: [], user: null,
+    ip: req.headers.get('cf-connecting-ip') || (info && info.ip) || 'unknown' };
+  try {
+    if (!env.DB) fail(503, 'accounts_off');
+    const route = match(req.method, url.pathname);
+    if (!route) fail(404, 'not_found');
+    if (req.method !== 'GET') checkOrigin(req, url);
+    ctx.user = await currentUser(ctx);
+    if (route.role) need(ctx, route.role);
+    ctx.body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readBody(req);
+    const out = await route.fn(ctx, route.params);
+    return withCookies(json(200, Object.assign({ ok: true }, out || {})), ctx);
+  } catch (e) {
+    if (e instanceof HttpError) return withCookies(json(e.status, Object.assign({ ok: false, error: e.code }, e.extra || {})), ctx);
+    console.error('[api]', e && e.stack || e);
+    return json(500, { ok: false, error: 'server_error' });
+  }
+}
+
+function withCookies(res, ctx) {
+  ctx.cookies.forEach(function (c) { res.headers.append('Set-Cookie', c); });
+  return res;
+}
+
+// a page from another site cannot call the API: the custom header forces a CORS check the browser refuses
+function checkOrigin(req, url) {
+  if (req.headers.get('x-miftah') !== '1') fail(403, 'bad_origin');
+  const o = req.headers.get('origin');
+  if (o) { let h = ''; try { h = new URL(o).host; } catch (e) { h = ''; } if (h !== url.host) fail(403, 'bad_origin'); }
+}
+
+async function readBody(req) {
+  const len = parseInt(req.headers.get('content-length') || '0', 10);
+  if (len > MAX_BODY) fail(413, 'too_large');
+  const text = await req.text();
+  if (text.length > MAX_BODY) fail(413, 'too_large');
+  if (!text) return {};
+  try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { fail(400, 'bad_json'); }
+}
+
+function need(ctx, role) {
+  const u = ctx.user;
+  if (!u) fail(401, 'login_required');
+  if (role === 'prof' && u.role !== 'prof' && u.role !== 'admin') fail(403, 'forbidden');
+  if (role === 'admin' && u.role !== 'admin') fail(403, 'forbidden');
+}
+
+// ---------------------------------------------------------------- routes
+const ROUTES = [];
+function on(method, path, role, fn) {
+  const keys = [];
+  const re = new RegExp('^' + path.replace(/:(\w+)/g, function (m, k) { keys.push(k); return '(\\d{1,12})'; }) + '$');
+  ROUTES.push({ method: method, re: re, keys: keys, role: role, fn: fn });
+}
+function match(method, path) {
+  for (const r of ROUTES) {
+    if (r.method !== method) continue;
+    const m = path.match(r.re);
+    if (!m) continue;
+    const params = {};
+    r.keys.forEach(function (k, i) { params[k] = parseInt(m[i + 1], 10); });
+    return { fn: r.fn, role: r.role, params: params };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- sessions
+async function currentUser(ctx) {
+  const token = parseCookies(ctx.req.headers.get('cookie'))[COOKIE];
+  if (!token || token.length > 100) return null;
+  const db = ctx.env.DB;
+  const row = await db.prepare('SELECT u.*, s.expires AS s_expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
+    .bind(await sha256(token)).first();
+  if (!row || row.s_expires < ctx.now || row.disabled) return null;
+  if (!row.last_seen || ctx.now - row.last_seen > 10 * 60000) await db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').bind(ctx.now, row.id).run();
+  return row;
+}
+function secure(ctx) { return ctx.url.protocol === 'https:' || ctx.req.headers.get('x-forwarded-proto') === 'https'; }
+async function startSession(ctx, user) {
+  const token = randomToken(32);
+  const db = ctx.env.DB;
+  await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(ctx.now).run();
+  await db.prepare('INSERT INTO sessions (token_hash, user_id, created, expires) VALUES (?, ?, ?, ?)')
+    .bind(await sha256(token), user.id, ctx.now, ctx.now + SESSION_DAYS * DAY).run();
+  ctx.cookies.push(COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (secure(ctx) ? '; Secure' : ''));
+}
+function endCookie(ctx) { ctx.cookies.push(COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (secure(ctx) ? '; Secure' : '')); }
+
+// at most `max` tries per window for this key (login, sign-up, questions…)
+async function limit(ctx, key, max, windowMs) {
+  const db = ctx.env.DB;
+  const row = await db.prepare('SELECT n, reset FROM attempts WHERE k = ?').bind(key).first();
+  if (!row || row.reset < ctx.now) {
+    await db.prepare('INSERT INTO attempts (k, n, reset) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = 1, reset = excluded.reset').bind(key, ctx.now + windowMs).run();
+    return;
+  }
+  if (row.n >= max) fail(429, 'too_many', { retry: Math.ceil((row.reset - ctx.now) / 60000) });
+  await db.prepare('UPDATE attempts SET n = n + 1 WHERE k = ?').bind(key).run();
+}
+
+function adminEmails(env) {
+  return String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,;\s]+/).filter(Boolean);
+}
+// the e-mails listed in ADMIN_EMAILS are always admins (the first admin of a new site)
+async function promote(ctx, user) {
+  if (user.role !== 'admin' && adminEmails(ctx.env).indexOf(user.email) !== -1) {
+    await ctx.env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind('admin', user.id).run();
+    user.role = 'admin';
+  }
+  return user;
+}
+function publicUser(u) {
+  return { id: u.id, email: u.email, name: u.name, role: u.role, google: !!u.google_sub, password: !!u.pass_hash,
+    profRequest: !!u.prof_request, created: u.created };
+}
+async function audit(ctx, action, target) {
+  await ctx.env.DB.prepare('INSERT INTO audit (actor_id, action, target, created) VALUES (?, ?, ?, ?)').bind(ctx.user.id, action, String(target || ''), ctx.now).run();
+}
+
+// ---------------------------------------------------------------- config and auth
+on('GET', '/api/config', null, async function (ctx) {
+  return { accounts: true, google: ctx.env.GOOGLE_CLIENT_ID || null, user: ctx.user ? publicUser(ctx.user) : null };
+});
+
+function checkPassword(p) {
+  if (typeof p !== 'string' || p.length < 8) fail(400, 'password_short');
+  if (p.length > 200) fail(400, 'password_long');
+  if (!/[a-zA-Z]/.test(p) || !/\d/.test(p)) fail(400, 'password_weak');
+  return p;
+}
+
+on('POST', '/api/auth/register', null, async function (ctx) {
+  const b = ctx.body;
+  const email = cleanEmail(b.email), name = cleanName(b.name);
+  if (!email) fail(400, 'bad_email');
+  if (name.length < 2) fail(400, 'bad_name');
+  const password = checkPassword(b.password);
+  await limit(ctx, 'reg:' + ctx.ip, 8, 60 * 60000);
+  const db = ctx.env.DB;
+  if (await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()) fail(409, 'email_taken');
+  const r = await db.prepare('INSERT INTO users (email, name, pass_hash, created, last_seen) VALUES (?, ?, ?, ?, ?)')
+    .bind(email, name, await hashPassword(password), ctx.now, ctx.now).run();
+  const user = await promote(ctx, await db.prepare('SELECT * FROM users WHERE id = ?').bind(r.meta.last_row_id).first());
+  await startSession(ctx, user);
+  return { user: publicUser(user) };
+});
+
+on('POST', '/api/auth/login', null, async function (ctx) {
+  const email = cleanEmail(ctx.body.email), password = typeof ctx.body.password === 'string' ? ctx.body.password.slice(0, 200) : '';
+  await limit(ctx, 'ip:' + ctx.ip, 30, 15 * 60000);
+  if (email) await limit(ctx, 'mail:' + email, 10, 15 * 60000);
+  const user = email ? await ctx.env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first() : null;
+  const ok = await verifyPassword(password, user && user.pass_hash);
+  if (!user || !ok) fail(401, user && !user.pass_hash ? 'use_google' : 'bad_login');
+  if (user.disabled) fail(403, 'disabled');
+  await promote(ctx, user);
+  await startSession(ctx, user);
+  return { user: publicUser(user) };
+});
+
+// Google sign-in: the browser gets a signed token from Google, we check its signature with Google's public keys
+let googleKeys = null, googleKeysAt = 0;
+async function googleKey(kid, force) {
+  if (force || !googleKeys || Date.now() - googleKeysAt > 3600000) {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+    if (!r.ok) fail(502, 'google_down');
+    googleKeys = (await r.json()).keys || [];
+    googleKeysAt = Date.now();
+  }
+  return googleKeys.filter(function (k) { return k.kid === kid; })[0] || null;
+}
+async function verifyGoogle(token, clientId) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3 || token.length > 4000) fail(400, 'bad_google');
+  let head, claims;
+  try { head = JSON.parse(unb64urlText(parts[0])); claims = JSON.parse(unb64urlText(parts[1])); } catch (e) { fail(400, 'bad_google'); }
+  if (head.alg !== 'RS256') fail(400, 'bad_google');
+  const jwk = (await googleKey(head.kid)) || (await googleKey(head.kid, true));
+  if (!jwk) fail(400, 'bad_google');
+  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64url(parts[2]), enc.encode(parts[0] + '.' + parts[1]));
+  const now = Date.now() / 1000;
+  if (!good || claims.aud !== clientId || ['accounts.google.com', 'https://accounts.google.com'].indexOf(claims.iss) === -1 ||
+      !(claims.exp > now - 60) || !(claims.email_verified === true || claims.email_verified === 'true') || !claims.sub || !claims.email) fail(401, 'bad_google');
+  return claims;
+}
+
+on('POST', '/api/auth/google', null, async function (ctx) {
+  const clientId = ctx.env.GOOGLE_CLIENT_ID;
+  if (!clientId) fail(503, 'google_off');
+  await limit(ctx, 'g:' + ctx.ip, 30, 15 * 60000);
+  const c = await verifyGoogle(ctx.body.credential, clientId);
+  const db = ctx.env.DB;
+  const email = cleanEmail(c.email);
+  if (!email) fail(400, 'bad_email');
+  let user = await db.prepare('SELECT * FROM users WHERE google_sub = ?').bind(String(c.sub)).first();
+  if (!user) {
+    user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+    if (user) {
+      // an e-mail account nobody has proven: Google proves this address, so its owner takes it over
+      // (and a password set by someone else is removed)
+      if (!user.verified) {
+        await db.prepare('UPDATE users SET pass_hash = NULL WHERE id = ?').bind(user.id).run();
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+      }
+      await db.prepare('UPDATE users SET google_sub = ?, verified = 1 WHERE id = ?').bind(String(c.sub), user.id).run();
+    } else {
+      const name = cleanName(c.given_name || c.name || email.split('@')[0]) || 'Élève';
+      const r = await db.prepare('INSERT INTO users (email, name, google_sub, verified, created, last_seen) VALUES (?, ?, ?, 1, ?, ?)')
+        .bind(email, name, String(c.sub), ctx.now, ctx.now).run();
+      user = { id: r.meta.last_row_id };
+    }
+    user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(user.id).first();
+  }
+  if (user.disabled) fail(403, 'disabled');
+  await promote(ctx, user);
+  await startSession(ctx, user);
+  return { user: publicUser(user) };
+});
+
+on('POST', '/api/auth/logout', null, async function (ctx) {
+  const token = parseCookies(ctx.req.headers.get('cookie'))[COOKIE];
+  if (token) await ctx.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+  endCookie(ctx);
+  return {};
+});
+
+on('POST', '/api/auth/password', 'eleve', async function (ctx) {
+  const u = ctx.user;
+  if (u.pass_hash && !(await verifyPassword(String(ctx.body.old || '').slice(0, 200), u.pass_hash))) fail(401, 'bad_password');
+  const p = checkPassword(ctx.body.password);
+  await ctx.env.DB.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').bind(await hashPassword(p), u.id).run();
+  // other phones must sign in again with the new password
+  const token = parseCookies(ctx.req.headers.get('cookie'))[COOKIE];
+  await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(u.id, await sha256(token)).run();
+  return {};
+});
+
+// a reset link made by the admin (no e-mail service yet)
+on('POST', '/api/auth/reset', null, async function (ctx) {
+  await limit(ctx, 'reset:' + ctx.ip, 10, 15 * 60000);
+  const token = str(ctx.body.token, 100);
+  const db = ctx.env.DB;
+  const row = token ? await db.prepare('SELECT * FROM resets WHERE token_hash = ?').bind(await sha256(token)).first() : null;
+  if (!row || row.expires < ctx.now) fail(400, 'bad_reset');
+  const p = checkPassword(ctx.body.password);
+  await db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').bind(await hashPassword(p), row.user_id).run();
+  await db.prepare('DELETE FROM resets WHERE user_id = ?').bind(row.user_id).run();
+  await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id).run();
+  const user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
+  if (!user || user.disabled) fail(403, 'disabled');
+  await startSession(ctx, user);
+  return { user: publicUser(user) };
+});
+
+on('GET', '/api/me', 'eleve', async function (ctx) { return { user: publicUser(ctx.user) }; });
+
+on('POST', '/api/me/name', 'eleve', async function (ctx) {
+  const name = cleanName(ctx.body.name);
+  if (name.length < 2) fail(400, 'bad_name');
+  await ctx.env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, ctx.user.id).run();
+  return {};
+});
+
+on('POST', '/api/me/prof-request', 'eleve', async function (ctx) {
+  if (ctx.user.role !== 'eleve') return {};
+  await ctx.env.DB.prepare('UPDATE users SET prof_request = ? WHERE id = ?').bind(ctx.body.cancel ? 0 : 1, ctx.user.id).run();
+  return {};
+});
+
+async function deleteUser(db, id) {
+  const owned = (await db.prepare('SELECT id FROM classes WHERE teacher_id = ?').bind(id).all()).results;
+  for (const c of owned) {
+    await db.prepare('DELETE FROM members WHERE class_id = ?').bind(c.id).run();
+    await db.prepare('DELETE FROM assignments WHERE class_id = ?').bind(c.id).run();
+    await db.prepare('DELETE FROM lives WHERE class_id = ?').bind(c.id).run();
+  }
+  await db.batch([
+    db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
+    db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
+    db.prepare('DELETE FROM members WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM questions WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM progress WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM resets WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(id)
+  ]);
+}
+
+on('DELETE', '/api/me', 'eleve', async function (ctx) {
+  const u = ctx.user;
+  if (u.pass_hash) { if (!(await verifyPassword(String(ctx.body.password || '').slice(0, 200), u.pass_hash))) fail(401, 'bad_password'); }
+  else if (ctx.body.confirm !== 'SUPPRIMER') fail(400, 'confirm');
+  if (u.role === 'admin') await lastAdminCheck(ctx, u.id);
+  await deleteUser(ctx.env.DB, u.id);
+  endCookie(ctx);
+  return {};
+});
+
+// ---------------------------------------------------------------- progress sync
+function cleanData(data) {
+  if (!data || typeof data !== 'object' || data.app !== 'miftah' || typeof data.schema !== 'number') fail(400, 'bad_data');
+  const copy = JSON.parse(JSON.stringify(data));
+  // the photo never leaves the phone
+  if (copy.profile && typeof copy.profile === 'object') { delete copy.profile.photo; if (copy.profile.pic === 'photo') copy.profile.pic = 'avatar'; }
+  const text = JSON.stringify(copy);
+  if (text.length > MAX_SYNC) fail(413, 'too_large');
+  return text;
+}
+
+on('GET', '/api/sync', 'eleve', async function (ctx) {
+  const row = await ctx.env.DB.prepare('SELECT data, updated FROM progress WHERE user_id = ?').bind(ctx.user.id).first();
+  return { data: row ? JSON.parse(row.data) : null, updated: row ? row.updated : 0 };
+});
+
+on('PUT', '/api/sync', 'eleve', async function (ctx) {
+  const text = cleanData(ctx.body.data);
+  const base = typeof ctx.body.base === 'number' ? ctx.body.base : 0;
+  const db = ctx.env.DB;
+  const row = await db.prepare('SELECT updated FROM progress WHERE user_id = ?').bind(ctx.user.id).first();
+  // another phone wrote since this one last read: it must merge first
+  if (row && row.updated !== base) fail(409, 'conflict', { updated: row.updated });
+  const updated = Math.max(ctx.now, row ? row.updated + 1 : 0);
+  await db.prepare('INSERT INTO progress (user_id, data, updated) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated = excluded.updated')
+    .bind(ctx.user.id, text, updated).run();
+  return { updated: updated };
+});
+
+async function progressOf(db, uid) {
+  const row = await db.prepare('SELECT data, updated FROM progress WHERE user_id = ?').bind(uid).first();
+  return row ? { data: JSON.parse(row.data), updated: row.updated } : { data: null, updated: 0 };
+}
+
+// ---------------------------------------------------------------- the student's space: classes, homework, questions
+function cleanLink(v) {
+  const s = str(v, 300);
+  if (!s) return '';
+  let u;
+  try { u = new URL(s); } catch (e) { fail(400, 'bad_link'); }
+  if (u.protocol !== 'https:') fail(400, 'bad_link');
+  return u.toString();
+}
+
+async function classesOf(db, uid) {
+  return (await db.prepare('SELECT c.id, c.name, c.code, u.name AS teacher FROM members m JOIN classes c ON c.id = m.class_id JOIN users u ON u.id = c.teacher_id WHERE m.user_id = ? ORDER BY m.joined')
+    .bind(uid).all()).results;
+}
+
+on('GET', '/api/my/space', 'eleve', async function (ctx) {
+  const db = ctx.env.DB, uid = ctx.user.id;
+  const classes = await classesOf(db, uid);
+  const prog = await progressOf(db, uid);
+  const ids = classes.map(function (c) { return c.id; });
+  let work = [];
+  if (ids.length) {
+    work = (await db.prepare('SELECT * FROM assignments WHERE class_id IN (' + ids.map(function () { return '?'; }).join(',') + ') ORDER BY (due IS NULL), due, id DESC')
+      .bind(...ids).all()).results.map(function (a) { return Object.assign(a, { done: assignmentDone(a, prog.data) }); });
+  }
+  const questions = (await db.prepare('SELECT id, text, answer, created, answered FROM questions WHERE user_id = ? ORDER BY id DESC LIMIT 20').bind(uid).all()).results;
+  return { classes: classes, assignments: work, questions: questions };
+});
+
+on('POST', '/api/classes/join', 'eleve', async function (ctx) {
+  await limit(ctx, 'join:' + ctx.user.id, 20, 60 * 60000);
+  const code = str(ctx.body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const db = ctx.env.DB;
+  const c = code ? await db.prepare('SELECT id, name FROM classes WHERE code = ?').bind(code).first() : null;
+  if (!c) fail(404, 'bad_code');
+  await db.prepare('INSERT OR IGNORE INTO members (class_id, user_id, joined) VALUES (?, ?, ?)').bind(c.id, ctx.user.id, ctx.now).run();
+  return { class: c };
+});
+
+on('DELETE', '/api/classes/:id/leave', 'eleve', async function (ctx, p) {
+  await ctx.env.DB.prepare('DELETE FROM members WHERE class_id = ? AND user_id = ?').bind(p.id, ctx.user.id).run();
+  return {};
+});
+
+on('POST', '/api/questions', 'eleve', async function (ctx) {
+  const text = str(ctx.body.text, 1000);
+  if (text.length < 5) fail(400, 'too_short');
+  await limit(ctx, 'q:' + ctx.user.id, 20, DAY);
+  let classId = isId(ctx.body.classId) ? parseInt(ctx.body.classId, 10) : null;
+  if (classId && !(await ctx.env.DB.prepare('SELECT 1 AS x FROM members WHERE class_id = ? AND user_id = ?').bind(classId, ctx.user.id).first())) classId = null;
+  await ctx.env.DB.prepare('INSERT INTO questions (user_id, class_id, text, created) VALUES (?, ?, ?, ?)').bind(ctx.user.id, classId, text, ctx.now).run();
+  return {};
+});
+
+// live lessons: anyone sees the time and the title, only signed-in students get the room link
+on('GET', '/api/lives', null, async function (ctx) {
+  const db = ctx.env.DB;
+  const ids = ctx.user ? (await classesOf(db, ctx.user.id)).map(function (c) { return c.id; }) : [];
+  const rows = (await db.prepare('SELECT l.id, l.class_id, l.title, l.link, l.starts, l.minutes, u.name AS teacher FROM lives l JOIN users u ON u.id = l.teacher_id WHERE l.starts + l.minutes * 60000 > ? ORDER BY l.starts LIMIT 30')
+    .bind(ctx.now).all()).results;
+  const mine = rows.filter(function (l) { return !l.class_id || ids.indexOf(l.class_id) !== -1; }).slice(0, 8);
+  return { lives: mine.map(function (l) { return { id: l.id, title: l.title, starts: l.starts, minutes: l.minutes, teacher: l.teacher, link: ctx.user ? l.link : '', forClass: !!l.class_id }; }) };
+});
+
+on('GET', '/api/announcements', null, async function (ctx) {
+  return { list: (await ctx.env.DB.prepare('SELECT id, text, created FROM announcements WHERE active = 1 ORDER BY id DESC LIMIT 3').all()).results };
+});
+
+// ---------------------------------------------------------------- teacher
+async function ownClass(ctx, id) {
+  const c = await ctx.env.DB.prepare('SELECT * FROM classes WHERE id = ?').bind(id).first();
+  if (!c || (c.teacher_id !== ctx.user.id && ctx.user.role !== 'admin')) fail(404, 'not_found');
+  return c;
+}
+
+on('GET', '/api/prof/classes', 'prof', async function (ctx) {
+  const all = ctx.user.role === 'admin' && ctx.url.searchParams.get('all') === '1';
+  const rows = (await ctx.env.DB.prepare('SELECT c.*, u.name AS teacher, (SELECT COUNT(*) FROM members m WHERE m.class_id = c.id) AS students FROM classes c JOIN users u ON u.id = c.teacher_id' +
+    (all ? '' : ' WHERE c.teacher_id = ?') + ' ORDER BY c.id DESC').bind(...(all ? [] : [ctx.user.id])).all()).results;
+  return { classes: rows };
+});
+
+on('POST', '/api/prof/classes', 'prof', async function (ctx) {
+  const name = str(ctx.body.name, 60);
+  if (name.length < 2) fail(400, 'bad_name');
+  const db = ctx.env.DB;
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM classes WHERE teacher_id = ?').bind(ctx.user.id).first();
+  if (n.n >= 40) fail(400, 'too_many');
+  let code = '';
+  for (let i = 0; i < 8 && !code; i++) { const c = randomCode(6); if (!(await db.prepare('SELECT 1 AS x FROM classes WHERE code = ?').bind(c).first())) code = c; }
+  const r = await db.prepare('INSERT INTO classes (teacher_id, name, code, created) VALUES (?, ?, ?, ?)').bind(ctx.user.id, name, code, ctx.now).run();
+  return { id: r.meta.last_row_id, code: code };
+});
+
+on('DELETE', '/api/prof/classes/:id', 'prof', async function (ctx, p) {
+  await ownClass(ctx, p.id);
+  const db = ctx.env.DB;
+  await db.batch([
+    db.prepare('DELETE FROM members WHERE class_id = ?').bind(p.id),
+    db.prepare('DELETE FROM assignments WHERE class_id = ?').bind(p.id),
+    db.prepare('DELETE FROM lives WHERE class_id = ?').bind(p.id),
+    db.prepare('DELETE FROM classes WHERE id = ?').bind(p.id)
+  ]);
+  return {};
+});
+
+on('GET', '/api/prof/classes/:id', 'prof', async function (ctx, p) {
+  const c = await ownClass(ctx, p.id);
+  const db = ctx.env.DB;
+  const work = (await db.prepare('SELECT * FROM assignments WHERE class_id = ? ORDER BY (due IS NULL), due, id DESC').bind(p.id).all()).results;
+  const people = (await db.prepare('SELECT u.id, u.name, u.last_seen, m.joined, pr.data, pr.updated FROM members m JOIN users u ON u.id = m.user_id LEFT JOIN progress pr ON pr.user_id = u.id WHERE m.class_id = ? ORDER BY u.name')
+    .bind(p.id).all()).results;
+  const students = people.map(function (s) {
+    const data = s.data ? JSON.parse(s.data) : null;
+    return { id: s.id, name: s.name, lastSeen: s.last_seen, synced: s.updated || 0, summary: summarize(data),
+      done: work.map(function (a) { return assignmentDone(a, data); }) };
+  });
+  return { class: { id: c.id, name: c.name, code: c.code, created: c.created }, assignments: work, students: students };
+});
+
+on('DELETE', '/api/prof/classes/:id/members/:uid', 'prof', async function (ctx, p) {
+  await ownClass(ctx, p.id);
+  await ctx.env.DB.prepare('DELETE FROM members WHERE class_id = ? AND user_id = ?').bind(p.id, p.uid).run();
+  return {};
+});
+
+on('POST', '/api/prof/classes/:id/assignments', 'prof', async function (ctx, p) {
+  await ownClass(ctx, p.id);
+  const b = ctx.body;
+  const kind = KINDS.indexOf(b.kind) !== -1 ? b.kind : 'autre';
+  const title = str(b.title, 120), note = str(b.note, 600), ref = str(b.ref, 60);
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(b.due || '')) ? b.due : null;
+  if (title.length < 2) fail(400, 'bad_title');
+  if (kind !== 'autre' && !/^[\w:-]{1,60}$/.test(ref)) fail(400, 'bad_ref');
+  const r = await ctx.env.DB.prepare('INSERT INTO assignments (class_id, kind, ref, title, note, due, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(p.id, kind, kind === 'autre' ? '' : ref, title, note, due, ctx.now).run();
+  return { id: r.meta.last_row_id };
+});
+
+on('DELETE', '/api/prof/assignments/:id', 'prof', async function (ctx, p) {
+  const a = await ctx.env.DB.prepare('SELECT class_id FROM assignments WHERE id = ?').bind(p.id).first();
+  if (!a) fail(404, 'not_found');
+  await ownClass(ctx, a.class_id);
+  await ctx.env.DB.prepare('DELETE FROM assignments WHERE id = ?').bind(p.id).run();
+  return {};
+});
+
+// a teacher reads the questions of the students of their classes, and the general ones
+on('GET', '/api/prof/questions', 'prof', async function (ctx) {
+  const open = ctx.url.searchParams.get('open') !== '0';
+  const admin = ctx.user.role === 'admin';
+  const rows = (await ctx.env.DB.prepare('SELECT q.id, q.text, q.answer, q.created, q.answered, q.class_id, u.name AS student, c.name AS class FROM questions q JOIN users u ON u.id = q.user_id LEFT JOIN classes c ON c.id = q.class_id' +
+    ' WHERE (q.class_id IS NULL OR c.teacher_id = ? OR ?)' + (open ? ' AND q.answer IS NULL' : '') + ' ORDER BY q.id DESC LIMIT 100')
+    .bind(ctx.user.id, admin ? 1 : 0).all()).results;
+  return { questions: rows };
+});
+
+on('POST', '/api/prof/questions/:id/answer', 'prof', async function (ctx, p) {
+  const answer = str(ctx.body.answer, 2000);
+  if (answer.length < 2) fail(400, 'too_short');
+  const q = await ctx.env.DB.prepare('SELECT q.id, c.teacher_id FROM questions q LEFT JOIN classes c ON c.id = q.class_id WHERE q.id = ?').bind(p.id).first();
+  if (!q || (q.teacher_id && q.teacher_id !== ctx.user.id && ctx.user.role !== 'admin')) fail(404, 'not_found');
+  await ctx.env.DB.prepare('UPDATE questions SET answer = ?, answered_by = ?, answered = ? WHERE id = ?').bind(answer, ctx.user.id, ctx.now, p.id).run();
+  return {};
+});
+
+on('GET', '/api/prof/lives', 'prof', async function (ctx) {
+  const rows = (await ctx.env.DB.prepare('SELECT l.*, c.name AS class FROM lives l LEFT JOIN classes c ON c.id = l.class_id WHERE l.teacher_id = ? AND l.starts + l.minutes * 60000 > ? ORDER BY l.starts')
+    .bind(ctx.user.id, ctx.now - DAY).all()).results;
+  return { lives: rows };
+});
+
+on('POST', '/api/prof/lives', 'prof', async function (ctx) {
+  const b = ctx.body;
+  const title = str(b.title, 120);
+  if (title.length < 2) fail(400, 'bad_title');
+  const starts = typeof b.starts === 'number' && isFinite(b.starts) ? Math.round(b.starts) : 0;
+  if (starts < ctx.now - DAY || starts > ctx.now + 365 * DAY) fail(400, 'bad_date');
+  const minutes = Math.max(15, Math.min(240, parseInt(b.minutes, 10) || 90));
+  let classId = isId(b.classId) ? parseInt(b.classId, 10) : null;
+  if (classId) await ownClass(ctx, classId);
+  const r = await ctx.env.DB.prepare('INSERT INTO lives (teacher_id, class_id, title, link, starts, minutes, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(ctx.user.id, classId, title, cleanLink(b.link), starts, minutes, ctx.now).run();
+  return { id: r.meta.last_row_id };
+});
+
+on('DELETE', '/api/prof/lives/:id', 'prof', async function (ctx, p) {
+  const l = await ctx.env.DB.prepare('SELECT teacher_id FROM lives WHERE id = ?').bind(p.id).first();
+  if (!l || (l.teacher_id !== ctx.user.id && ctx.user.role !== 'admin')) fail(404, 'not_found');
+  await ctx.env.DB.prepare('DELETE FROM lives WHERE id = ?').bind(p.id).run();
+  return {};
+});
+
+// ---------------------------------------------------------------- admin
+async function lastAdminCheck(ctx, id) {
+  const n = await ctx.env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND disabled = 0 AND id != ?").bind(id).first();
+  if (!n.n) fail(400, 'last_admin');
+}
+
+on('GET', '/api/admin/stats', 'admin', async function (ctx) {
+  const db = ctx.env.DB, week = ctx.now - 7 * DAY;
+  const one = async function (sql, ...args) { return (await db.prepare(sql).bind(...args).first()).n; };
+  const roles = (await db.prepare('SELECT role, COUNT(*) AS n FROM users GROUP BY role').all()).results;
+  const byRole = { eleve: 0, prof: 0, admin: 0 };
+  roles.forEach(function (r) { byRole[r.role] = r.n; });
+  return {
+    users: await one('SELECT COUNT(*) AS n FROM users'),
+    roles: byRole,
+    newWeek: await one('SELECT COUNT(*) AS n FROM users WHERE created > ?', week),
+    activeWeek: await one('SELECT COUNT(*) AS n FROM users WHERE last_seen > ?', week),
+    activeDay: await one('SELECT COUNT(*) AS n FROM users WHERE last_seen > ?', ctx.now - DAY),
+    synced: await one('SELECT COUNT(*) AS n FROM progress'),
+    classes: await one('SELECT COUNT(*) AS n FROM classes'),
+    questionsOpen: await one('SELECT COUNT(*) AS n FROM questions WHERE answer IS NULL'),
+    profRequests: (await db.prepare('SELECT id, name, email, created FROM users WHERE prof_request = 1 AND role = ? ORDER BY id').bind('eleve').all()).results
+  };
+});
+
+on('GET', '/api/admin/users', 'admin', async function (ctx) {
+  const sp = ctx.url.searchParams;
+  const q = str(sp.get('q') || '', 60).toLowerCase().replace(/[%_]/g, '');
+  const role = ROLES.indexOf(sp.get('role')) !== -1 ? sp.get('role') : '';
+  const page = Math.max(0, Math.min(1000, parseInt(sp.get('page'), 10) || 0));
+  const where = [], args = [];
+  if (q) { where.push('(LOWER(email) LIKE ? OR LOWER(name) LIKE ?)'); args.push('%' + q + '%', '%' + q + '%'); }
+  if (role) { where.push('role = ?'); args.push(role); }
+  const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM users' + w).bind(...args).first()).n;
+  const rows = (await ctx.env.DB.prepare('SELECT id, email, name, role, disabled, prof_request, created, last_seen, google_sub IS NOT NULL AS google FROM users' + w + ' ORDER BY id DESC LIMIT 50 OFFSET ?')
+    .bind(...args, page * 50).all()).results;
+  return { total: total, page: page, users: rows };
+});
+
+on('GET', '/api/admin/users/:id', 'admin', async function (ctx, p) {
+  const db = ctx.env.DB;
+  const u = await db.prepare('SELECT id, email, name, role, disabled, prof_request, created, last_seen, google_sub IS NOT NULL AS google, pass_hash IS NOT NULL AS password FROM users WHERE id = ?').bind(p.id).first();
+  if (!u) fail(404, 'not_found');
+  const prog = await progressOf(db, p.id);
+  const classes = await classesOf(db, p.id);
+  const teaches = (await db.prepare('SELECT id, name, code FROM classes WHERE teacher_id = ?').bind(p.id).all()).results;
+  const sessions = (await db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires > ?').bind(p.id, ctx.now).first()).n;
+  return { user: u, summary: summarize(prog.data), synced: prog.updated, classes: classes, teaches: teaches, sessions: sessions };
+});
+
+on('PATCH', '/api/admin/users/:id', 'admin', async function (ctx, p) {
+  const db = ctx.env.DB, b = ctx.body;
+  const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(p.id).first();
+  if (!u) fail(404, 'not_found');
+  if (b.role !== undefined) {
+    if (ROLES.indexOf(b.role) === -1) fail(400, 'bad_role');
+    if (u.role === 'admin' && b.role !== 'admin') await lastAdminCheck(ctx, u.id);
+    await db.prepare('UPDATE users SET role = ?, prof_request = 0 WHERE id = ?').bind(b.role, u.id).run();
+    await audit(ctx, 'role:' + b.role, u.email);
+  }
+  if (b.refuseProf) { await db.prepare('UPDATE users SET prof_request = 0 WHERE id = ?').bind(u.id).run(); await audit(ctx, 'prof-refused', u.email); }
+  if (b.disabled !== undefined) {
+    if (u.id === ctx.user.id) fail(400, 'self');
+    if (b.disabled && u.role === 'admin') await lastAdminCheck(ctx, u.id);
+    await db.prepare('UPDATE users SET disabled = ? WHERE id = ?').bind(b.disabled ? 1 : 0, u.id).run();
+    if (b.disabled) await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id).run();
+    await audit(ctx, b.disabled ? 'disable' : 'enable', u.email);
+  }
+  return {};
+});
+
+on('POST', '/api/admin/users/:id/reset', 'admin', async function (ctx, p) {
+  const db = ctx.env.DB;
+  const u = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(p.id).first();
+  if (!u) fail(404, 'not_found');
+  const token = randomToken(24);
+  await db.prepare('DELETE FROM resets WHERE user_id = ?').bind(u.id).run();
+  await db.prepare('INSERT INTO resets (token_hash, user_id, expires) VALUES (?, ?, ?)').bind(await sha256(token), u.id, ctx.now + 24 * 3600000).run();
+  await audit(ctx, 'reset-link', u.email);
+  return { token: token, hours: 24 };
+});
+
+on('POST', '/api/admin/users/:id/logout', 'admin', async function (ctx, p) {
+  await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(p.id).run();
+  await audit(ctx, 'logout-all', p.id);
+  return {};
+});
+
+on('DELETE', '/api/admin/users/:id', 'admin', async function (ctx, p) {
+  if (p.id === ctx.user.id) fail(400, 'self');
+  const u = await ctx.env.DB.prepare('SELECT id, email, role FROM users WHERE id = ?').bind(p.id).first();
+  if (!u) fail(404, 'not_found');
+  if (u.role === 'admin') await lastAdminCheck(ctx, u.id);
+  await deleteUser(ctx.env.DB, u.id);
+  await audit(ctx, 'delete', u.email);
+  return {};
+});
+
+on('GET', '/api/admin/announcements', 'admin', async function (ctx) {
+  return { list: (await ctx.env.DB.prepare('SELECT a.*, u.name AS author FROM announcements a LEFT JOIN users u ON u.id = a.author_id ORDER BY a.id DESC LIMIT 30').all()).results };
+});
+on('POST', '/api/admin/announcements', 'admin', async function (ctx) {
+  const text = str(ctx.body.text, 400);
+  if (text.length < 3) fail(400, 'too_short');
+  await ctx.env.DB.prepare('INSERT INTO announcements (author_id, text, created) VALUES (?, ?, ?)').bind(ctx.user.id, text, ctx.now).run();
+  await audit(ctx, 'announce', text.slice(0, 60));
+  return {};
+});
+on('PATCH', '/api/admin/announcements/:id', 'admin', async function (ctx, p) {
+  await ctx.env.DB.prepare('UPDATE announcements SET active = ? WHERE id = ?').bind(ctx.body.active ? 1 : 0, p.id).run();
+  return {};
+});
+on('DELETE', '/api/admin/announcements/:id', 'admin', async function (ctx, p) {
+  await ctx.env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(p.id).run();
+  await audit(ctx, 'announce-delete', p.id);
+  return {};
+});
+
+on('GET', '/api/admin/audit', 'admin', async function (ctx) {
+  return { list: (await ctx.env.DB.prepare('SELECT a.*, u.name AS actor FROM audit a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.id DESC LIMIT 100').all()).results };
+});
+
+// for the AI daily budget: the account replaces the anonymous phone id when the student is signed in
+export async function accountId(req, env) {
+  if (!env.DB) return null;
+  const token = parseCookies(req.headers.get('cookie'))[COOKIE];
+  if (!token || token.length > 100) return null;
+  const row = await env.DB.prepare('SELECT s.user_id, s.expires FROM sessions s WHERE s.token_hash = ?').bind(await sha256(token)).first();
+  return row && row.expires > Date.now() ? 'u' + row.user_id : null;
+}

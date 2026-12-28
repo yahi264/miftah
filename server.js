@@ -9,6 +9,16 @@ const path = require('path');
 loadEnv(path.join(__dirname, '.env'));
 const ai = require('./server/ai');
 const quota = require('./server/quota');
+const { pathToFileURL } = require('url');
+
+// accounts API (server/api): same code as on Cloudflare; here the database is a SQLite file in data/
+let api = null, apiEnv = null;
+Promise.all([import(pathToFileURL(path.join(__dirname, 'server/api/index.mjs')).href), import(pathToFileURL(path.join(__dirname, 'server/api/db-node.mjs')).href)])
+  .then(function (m) {
+    api = m[0];
+    apiEnv = { DB: m[1].openDb(process.env.MIFTAH_DB || path.join(__dirname, 'data', 'miftah.db')), GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '', ADMIN_EMAILS: process.env.ADMIN_EMAILS || '' };
+    console.log('Accounts: on (' + (process.env.MIFTAH_DB || 'data/miftah.db') + ')' + (apiEnv.GOOGLE_CLIENT_ID ? ', Google sign-in on' : ', Google sign-in off (set GOOGLE_CLIENT_ID in .env)'));
+  }, function (e) { console.error('Accounts: off (' + (e && e.message) + '). Node 22.5 or newer is needed for node:sqlite.'); });
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -32,7 +42,8 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+  // Google sign-in needs its script, its button frame and its style
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 };
 
 // ---- very small per-IP rate limit for the AI endpoint (AI calls cost money)
@@ -105,8 +116,11 @@ function handleAI(req, res) {
     const provider = ai.getProvider();
     if (!provider) return sendJson(res, 503, { ok: false, error: 'ai_not_configured' });
 
-    // daily budget of this student (counted only when the AI really answers)
-    const sid = quota.cleanId(req.headers['x-miftah-id']);
+    // daily budget of this student (counted only when the AI really answers); a signed-in student is counted by account
+    let sid = quota.cleanId(req.headers['x-miftah-id']);
+    if (api && req.headers.cookie) {
+      try { const aid = await api.accountId(new Request('http://localhost/', { headers: { cookie: req.headers.cookie } }), apiEnv); if (aid) sid = aid; } catch (e) { /* keep the phone id */ }
+    }
     const q = quota.check(sid, ip, check.payload.task);
     if (!q.ok) return sendJson(res, 429, { ok: false, error: q.error, quota: quota.status(sid) });
 
@@ -131,9 +145,43 @@ const server = http.createServer(function (req, res) {
     if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
     return handleAI(req, res);
   }
+  if (req.url.startsWith('/api/')) return handleApi(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   serveStatic(req, res);
 });
+
+// /api/... (accounts): turn the Node request into a standard Request for server/api, and send its Response back
+const API_MAX = 800 * 1024;
+function handleApi(req, res) {
+  if (!api) return sendJson(res, 503, { ok: false, error: 'accounts_off' });
+  const chunks = [];
+  let size = 0, aborted = false;
+  req.on('data', function (c) {
+    size += c.length;
+    if (size > API_MAX && !aborted) { aborted = true; sendJson(res, 413, { ok: false, error: 'too_large' }); req.destroy(); return; }
+    chunks.push(c);
+  });
+  req.on('end', async function () {
+    if (aborted) return;
+    const headers = new Headers();
+    Object.keys(req.headers).forEach(function (k) { const v = req.headers[k]; headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); });
+    headers.delete('cf-connecting-ip'); // only Cloudflare may set it
+    const body = chunks.length && req.method !== 'GET' && req.method !== 'HEAD' ? Buffer.concat(chunks) : undefined;
+    try {
+      const out = await api.handle(new Request('http://' + (req.headers.host || 'localhost') + req.url, { method: req.method, headers: headers, body: body }), apiEnv, { ip: req.socket.remoteAddress || 'unknown' });
+      if (!out) return sendJson(res, 404, { ok: false, error: 'not_found' });
+      const h = {};
+      out.headers.forEach(function (v, k) { if (k !== 'set-cookie') h[k] = v; });
+      const cookies = out.headers.getSetCookie ? out.headers.getSetCookie() : [];
+      if (cookies.length) h['Set-Cookie'] = cookies;
+      res.writeHead(out.status, Object.assign(h, SECURITY_HEADERS));
+      res.end(Buffer.from(await out.arrayBuffer()));
+    } catch (e) {
+      console.error('[api]', e && e.stack || e);
+      sendJson(res, 500, { ok: false, error: 'server_error' });
+    }
+  });
+}
 
 server.listen(PORT, function () {
   const p = ai.getProvider();

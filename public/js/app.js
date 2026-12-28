@@ -15,7 +15,11 @@ import { correct, askAI, reasonText, fetchQuota, quotaInfo } from './ai.js';
 import { LEVELS, mastery, pips, QTYPES, getQType, qtype, bankQuestions, bankCounts, badges, newBadges } from './progress.js';
 import { checkAnswer, checkEssay, gradeEssay } from './feedback.js';
 import { writingHubView, writingView, handleWritingAction, getTopic, topics as writingTopics, selfAssessHtml } from './writing.js';
-import { liveView, profView, liveBanner, isLiveNow } from './live.js';
+import { liveView, liveBanner, isLiveNow } from './live.js';
+import { accountView, resetView, homeExtras, protectStorage } from './account.js';
+import { teachView, classView } from './teach.js';
+import { adminView, adminUserView } from './admin.js';
+import { initSync } from './sync.js';
 import { bookChips, soonCard } from './booknav.js';
 import { quotaHtml, refreshQuota, chatHtml, sendChat, clearChat, photoBanner, photoMoreButton, pickPhoto, usePhoto, closeModal, mistakesView, mistakeCount, startDrill, answerDrill, shareButton, shareResult, installCard, install, hideInstall, countdownHtml, examDate, prettyDate, daysLeft } from './coach.js';
 import { signupView, profileView, profileEditView, handleProfileAction, leaveProfilePages, profilePrompt, firstName, myAvatar, inMyRegion } from './profile.js';
@@ -126,7 +130,12 @@ const routes = [
   [/^\/ecrit$/, writingHubView, 'ecrit'],
   [/^\/ecrit\/([\w-]+)$/, writingView, 'ecrit'],
   [/^\/direct$/, liveView, 'direct'],
-  [/^\/prof$/, profView, 'direct'],
+  [/^\/prof$/, teachView, 'prof'],
+  [/^\/prof\/classe\/(\d+)$/, classView, 'prof'],
+  [/^\/compte$/, accountView, 'compte'],
+  [/^\/reinitialiser\/([\w-]+)$/, resetView, 'compte'],
+  [/^\/admin$/, adminView, 'admin'],
+  [/^\/admin\/utilisateur\/(\d+)$/, adminUserView, 'admin'],
   [/^\/examen\/banque(?:\/([\w-]+))?$/, bankView, 'exam'],
   [/^\/examen\/([\w-]+)$/, examView, 'exam'],
   [/^\/progres(?:\/([\w-]+))?$/, progressView, 'progres'],
@@ -147,7 +156,7 @@ const routes = [
 let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
-const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes)$/;
+const ALL_WORKS = /^\/(examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 function worksFor(path, book) { return ALL_WORKS.test(path) ? allBookIds() : [book]; }
 let renderToken = 0;
 onLoaded(function () { resetDecks(); });
@@ -222,6 +231,7 @@ function subCounts(b) {
   };
 }
 function sideTree() {
+  const acc = store.account();
   const books = BOOKS.map(function (b) {
     const open = b.id === navBook;
     const total = b.chapters.length, read = b.available ? store.readCount(b.id, total) : 0;
@@ -252,8 +262,11 @@ function sideTree() {
     sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
     '<span class="side-label">En classe</span>' +
     sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : '') +
+    (acc && (acc.role === 'prof' || acc.role === 'admin') ? sideLink('#/prof', 'prof', 'board', 'Espace professeur') : '') +
+    (acc && acc.role === 'admin' ? sideLink('#/admin', 'admin', 'shield', 'Administration') : '') +
     '<span class="side-label">Mon espace</span>' +
     sideLink('#/profil', 'profil', 'user', 'Mon profil') +
+    sideLink('#/compte', 'compte', 'cloud', 'Mon compte', acc ? '' : '<b class="nav-new">Nouveau</b>') +
     sideLink('#/notes', 'notes', 'note', 'Notes');
 }
 
@@ -684,6 +697,7 @@ function homeView() {
       top,
       liveExamBanner(),
       personalPlan(bk, goCh, !!resumeCh, signed),
+      '<div id="home-extra"></div>',
       '<div id="install-slot">' + installCard(false) + '</div>',
       signed ? parcours : works,
       '<details class="card home-more"><summary>' + icon('sparkles') + ' Tout Miftah<small>' + (signed ? 'Les trois œuvres' : 'Ton parcours') + ', examens, cours en direct, outils</small></summary>',
@@ -695,7 +709,8 @@ function homeView() {
       section('outils', 'sparkles', 'Boîte à outils'),
       '<div class="tools">' + tools + '</div></details>',
       '<p class="home-foot">' + icon('key') + ' Miftah · <span lang="ar">مفتاح</span> — fait pour les élèves marocains de 1re année Bac.</p>'
-    ])
+    ]),
+    after: function () { homeExtras(document.getElementById('home-extra')); }
   };
 }
 
@@ -2864,6 +2879,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && do
 applySettings();
 window.addEventListener('hashchange', render);
 render();
+// the account's copy of the progress: when another phone added work, show it (unless the student is typing or in an exam)
+initSync(function () {
+  const a = document.activeElement;
+  if (document.body.classList.contains('exam-live') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  render();
+});
+protectStorage();
 if (DESKTOP.matches && store.settings().notesOpen) openNotes(true);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

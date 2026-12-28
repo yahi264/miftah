@@ -1,0 +1,20 @@
+# Cloudflare Workers configuration (not used by `node server.js`).
+# 1. npx wrangler d1 create miftah        -> paste the database_id below
+# 2. npx wrangler d1 execute miftah --remote --file server/api/schema.sql
+# 3. npx wrangler secret put ADMIN_EMAILS  (your own e-mail), and set GOOGLE_CLIENT_ID below
+# 4. npx wrangler deploy
+name = "miftah"
+main = "worker/index.mjs"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "miftah"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+[vars]
+GOOGLE_CLIENT_ID = ""

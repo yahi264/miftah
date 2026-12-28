@@ -1,5 +1,5 @@
-// Everything the student does is saved on their own phone (localStorage).
-// No account needed. If storage is unavailable (private mode), we keep it in memory.
+// Everything the student does is saved on their own phone (localStorage), and copied to their online account when
+// they have one (sync.js). No account needed. If storage is unavailable (private mode), we keep it in memory.
 
 const KEY = 'miftah:v1';
 
@@ -23,7 +23,7 @@ const DEFAULTS = {
   examRun: null, // exam in real conditions: { id, end (ms timestamp) }
   install: null, // install card: 'hidden' when the student closed it
   profile: null, // the student's profile: { prenom, nom, avatar: { s, k, c }, region, ville, lycee, filiere, objectif, created, updated }
-  account: null  // online account (when the back end exists): { id, login, synced (ms) }. null = this phone only
+  account: null  // online account: { id, email, name, role, base (server version), synced (ms) }. null = this phone only
 };
 
 export const SCHEMA = 1; // version of the saved data, sent with every export and sync
@@ -49,9 +49,15 @@ function load() {
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+let onSaveFn = null, quietDepth = 0;
 function save() {
   try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+  if (onSaveFn && !quietDepth) onSaveFn();
 }
+// sync.js listens to every change (to send it to the account a few seconds later)
+export function onSave(fn) { onSaveFn = fn; }
+// changes made by the sync itself are not sent back
+export function quiet(fn) { quietDepth++; try { return fn(); } finally { quietDepth--; } }
 
 export function settings() { return state.settings; }
 export function setSetting(key, value) { state.settings[key] = value; save(); }
@@ -204,6 +210,15 @@ export function resetAll() {
   state.sid = keepSid; // the daily AI budget follows the phone, not its data
   state.profile = keepProfile; // "erase my progress" keeps who the student is
   state.account = keepAccount;
+  save();
+}
+
+// signing out of a shared phone: everything goes (it stays in the account), except the display settings
+export function wipeLocal() {
+  const keepSettings = state.settings, keepSid = state.sid;
+  state = clone(DEFAULTS);
+  state.settings = keepSettings;
+  state.sid = keepSid;
   save();
 }
 

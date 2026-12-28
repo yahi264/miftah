@@ -4,6 +4,7 @@
 import { view, section, showAr } from './ui.js';
 import { icon } from './icons.js';
 import { LIVE, DAY_FR, DAY_AR, liveStatus, hhmm, nextLabel } from './data/live.js';
+import { liveSessions } from './teach.js';
 
 const SLOT = hhmm(LIVE.start) + ' – ' + hhmm(LIVE.start + LIVE.length);
 const DAYS_TXT = LIVE.days.map(function (d) { return DAY_FR[d].toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' et $1');
@@ -77,12 +78,13 @@ export function liveView() {
         '<div class="lv-chat"><div class="lv-chat-h">' + icon('message') + ' Questions au professeur</div>' +
           '<p class="lv-chat-empty">Pendant le direct, tes questions et les réponses du professeur s’affichent ici.</p>' +
           '<div class="lv-chat-in"><input type="text" disabled placeholder="Ta question (pendant le cours)" aria-label="Ta question"><button type="button" disabled aria-label="Envoyer">' + icon('send') + '</button></div></div></div>',
+      '<div id="lv-sessions"></div>',
       section('deroule', 'list', 'Comment se passe un cours'),
       '<ol class="lv-hows">' + how + '</ol>',
       '<div class="card lv-prep">' + icon('cap') + '<div><b>Prépare la prochaine séance</b><p>Relis la leçon du jour dans les cours pour profiter du direct.</p></div><a class="btn btn-ghost btn-sm" href="#/cours">Les cours ›</a></div>',
       '<a class="lv-prof-link" href="#/prof">' + icon('shield') + '<span><b>Vous êtes professeur ?</b> Entrer dans l’espace professeur</span>' + icon('arrow') + '</a>'
     ]),
-    after: function () { tickLive(); }
+    after: function () { tickLive(); liveSessions(document.getElementById('lv-sessions')); }
   };
 }
 
@@ -96,36 +98,4 @@ function tickLive() {
   }, 30000);
 }
 
-// ---------------------------------------------------------------- teacher page
-export function profView() {
-  const tools = [
-    ['video', 'Démarrer le direct', 'Ouvrir la salle ' + DAYS_TXT + ' à ' + hhmm(LIVE.start) + ' et parler aux élèves en vidéo.'],
-    ['cap', 'Choisir la leçon', 'Annoncer le thème de la séance : une leçon, un chapitre, un sujet d’examen.'],
-    ['board', 'Tableau et documents', 'Montrer un tableau, un extrait ou une fiche pendant le cours.'],
-    ['message', 'Questions des élèves', 'Lire les questions écrites pendant le direct et y répondre.'],
-    ['pen', 'Copies à corriger', 'Voir les productions écrites envoyées, ajouter une note et un commentaire.'],
-    ['chart', 'Suivi de la classe', 'Présence aux cours, progrès et notes de chaque élève.']
-  ].map(function (t) {
-    return '<li class="pf-tool"><span class="pf-ico">' + icon(t[0]) + '</span><b>' + t[1] + '</b><span>' + t[2] + '</span></li>';
-  }).join('');
-
-  return {
-    title: 'Espace professeur',
-    html: view([
-      '<section class="pf-hero"><span class="kicker">' + icon('shield') + ' Administration</span><h1>Espace professeur</h1>' +
-        '<p>Animez les cours en direct ' + DAYS_TXT + ' de ' + hhmm(LIVE.start) + ' à ' + hhmm(LIVE.start + LIVE.length) + ', et suivez le travail de vos élèves.</p></section>',
-      '<div class="card pf-login"><div class="pf-login-h"><h2>' + icon('lock') + ' Connexion</h2><span class="pf-soon">Bientôt</span></div>' +
-        '<label>Adresse e-mail<input type="email" disabled placeholder="professeur@exemple.ma" autocomplete="off"></label>' +
-        '<label>Mot de passe<input type="password" disabled placeholder="••••••••" autocomplete="off"></label>' +
-        '<button type="button" class="btn btn-lg" disabled>Se connecter</button>' +
-        '<p class="small muted">La connexion des professeurs sera ouverte avec la prochaine version de Miftah. Rien n’est envoyé pour l’instant.</p></div>',
-      section('outils-prof', 'sparkles', 'Ce que vous pourrez faire'),
-      '<ul class="pf-tools">' + tools + '</ul>',
-      '<div class="card pf-plan"><h3>' + icon('calendar') + ' Planning des séances</h3><ul>' + LIVE.days.map(function (d) {
-        return '<li><b>' + DAY_FR[d] + '</b><span>' + SLOT + '</span></li>';
-      }).join('') + '</ul><p class="small muted">Heure du Maroc. Les élèves voient le compte à rebours sur leur page « Cours en direct ».</p></div>',
-      '<p class="center"><a class="btn btn-ghost" href="#/direct">' + icon('arrow') + ' Voir la page des élèves</a></p>'
-    ])
-  };
-}
 
