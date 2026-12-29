@@ -1,4 +1,4 @@
-// Real regional exams (examen régional, 1re année Bac), 2023-2026, from the scanned papers published on jihawi.page.
+// Real regional exams (examen régional, 1re année Bac), 2022-2026, from the scanned papers published on jihawi.page.
 // Each exam keeps the official structure: what each question asks, its points, the writing topic and the grid.
 // The questions are written in our own words (same meaning, same points), and the extracts of La Boîte à merveilles
 // and Antigone (under copyright) are described, never copied: questions keep only the short fragments they quote.
@@ -481,7 +481,7 @@ export const REAL_EXAMS_C = [
     extrait: { chapter: 6, desc: 'Après la grande journée de nettoyage du msid pour l’Achoura, l’enfant rentre épuisé mais fier : il se vante de ses exploits devant ses parents, et son père dit qu’il devient un homme. La nuit, il crie des ordres dans son sommeil. Le lendemain, sa mère le garde à la maison pour aller à la kissaria, le marché des tissus, lui acheter ses habits de fête : il demande une chemise neuve et un gilet à soutaches, bombe le torse et esquisse une danse, sous le rire de Fatma Bziouya.' },
     questions: [
       { q: 'Recopiez et complétez le tableau : nom de l’auteur, titre de l’œuvre, date de publication, nom du narrateur. (0,25 × 4)', pts: 1, keys: BAM.concat(['1954', 'Mohammed']),
-        model: 'Auteur : Ahmed Sefrioui ; titre : La Boîte à merveilles ; date : 1954 ; narrateur : Sidi Mohammed.' },
+        model: 'Auteur : Ahmed Sefrioui ; titre : La Boîte à merveilles (roman autobiographique) ; date : 1954 ; narrateur : Sidi Mohammed.' },
       { q: 'Pour situer le texte : a) De quelle activité le fqih avait-il chargé ses élèves pour préparer l’Achoura ? b) Quel rôle avait-il donné au narrateur ? (0,5 × 2)', pts: 1, keys: ['nettoy|laver|lavage|msid|école|blanchi', 'chef|frotteur|diriger|responsable'],
         model: 'a) Nettoyer le msid (l’école coranique) pour la fête. b) Il l’avait nommé chef des frotteurs : il dirigeait l’équipe qui lavait le sol à la balayette.' },
       { q: 'a) Dans quel état physique est le narrateur à son retour ? b) Quelle figure de style met en valeur l’intensité de cet état ? (0,5 × 2)', pts: 1, keys: ['fatigu|épuisé', 'hyperbole'],
@@ -1030,5 +1030,286 @@ export const REAL_EXAMS_C = [
       ]
     },
     source: src('fes-meknes-2023')
+  },
+
+// ------------------------------------------------------------ Guelmim-Oued Noun 2022 · La Boîte à merveilles
+  {
+    id: 'reel-gon-2022', type: 'reel', book: 'boite', title: 'Les larmes de Lalla Aïcha',
+    region: 'Guelmim-Oued Noun', city: 'Guelmim', year: 2022, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 8, desc: 'Lalla Aïcha rend visite à Lalla Zoubida après une longue absence. La mère lui raconte longuement le drame du souk des bijoutiers et lui prédit des malheurs tant que le père ne vendra pas les bracelets « de mauvais augure ». Quand elle demande enfin des nouvelles de son mari, Lalla Aïcha éclate en sanglots : il l’a abandonnée pour épouser une seconde femme, la fille d’un coiffeur. Les deux amies pleurent dans les bras l’une de l’autre ; l’enfant, bouleversé par ces scènes et par la chaleur, tombe malade.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : titre de l’œuvre, auteur, genre littéraire, date de publication (0,25 × 4).', pts: 1, keys: BAM.concat(['1954']),
+        model: 'La Boîte à merveilles ; Ahmed Sefrioui ; roman autobiographique ; 1954.' },
+      { q: 'Pour situer le passage : a) En quelle saison se passe cette scène ? b) Le texte évoque un drame qui s’est déroulé au souk des bijoutiers : lequel ? (0,5 × 2)', pts: 1, keys: ['été|chaleur', 'dispute|courtier|dellal|bracelets'],
+        model: 'a) En été : le texte parle de la chaleur qui accable l’enfant. b) La dispute du père avec le courtier (le dellal) au moment d’acheter les bracelets en or.' },
+      { q: 'Quelle est la raison de l’inquiétude de Lalla Zoubida dans le premier paragraphe ? Justifiez par une phrase du texte.', pts: 1, keys: ['bracelets|malheur|superstit', 'mauvais augure|catastrophes|vendre'],
+        model: 'Superstitieuse, elle croit que les bracelets portent malheur : elle annonce des catastrophes si le père ne se décide pas à vendre « les bracelets de mauvais augure ».' },
+      { q: 'Pourquoi Lalla Aïcha est-elle venue rendre visite à la mère du narrateur ?', pts: 1, keys: ['malheur|confier|abandonn|seconde femme|mari|consol'],
+        model: 'Pour confier son malheur à sa seule amie : son mari l’a abandonnée pour prendre une seconde femme.' },
+      { q: 'Vrai ou faux ? Justifiez par le texte. a) Pour la mère du narrateur, les bracelets sont un porte-bonheur. b) Lalla Zoubida ne s’inquiète pas du malheur de Lalla Aïcha. (0,25 × 4)', pts: 1, keys: ['faux'],
+        model: 'a) Faux : elle les dit « de mauvais augure », cause cachée de leur ruine. b) Faux : elle entoure son amie de ses bras et sanglote avec elle.' },
+      { q: 'Les pleurs des deux femmes ont un effet négatif sur l’enfant. Relevez la phrase qui le montre.', pts: 1, keys: ['malade|fièvre|maux de tête'],
+        model: '« ces scènes affreuses dont je sentais, sans le comprendre, tout le tragique, me rendirent vraiment malade » (il a de violents maux de tête et la fièvre).' },
+      { q: 'Quelle tonalité domine dans les trois derniers paragraphes ?', pts: 1, keys: ['pathétique|tragique'],
+        model: 'La tonalité pathétique : pleurs, sanglots, douleur, tout est fait pour émouvoir le lecteur.' },
+      { q: '« Un torrent de larmes coula au travers de ses doigts. » Cette phrase exprime-t-elle une métaphore, une hyperbole ou une personnification ?', pts: 1, keys: ['hyperbole'],
+        model: 'Une hyperbole : « un torrent de larmes » exagère la quantité de larmes pour montrer l’intensité du chagrin.' },
+      { q: 'Est-il préférable de partager ses problèmes et ses souffrances avec les autres ? Justifiez par un argument.', pts: 1, keys: AVIS,
+        model: 'Oui : en parlant à un ami, on se sent moins seul et on reçoit du soutien ou un conseil, comme Lalla Aïcha qui trouve du réconfort auprès de Lalla Zoubida.' },
+      { q: 'Certaines personnes croient que des objets leur portent bonheur ou malheur. Qu’en pensez-vous ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Je pense que c’est une superstition : un bracelet ne cause pas la ruine d’une famille ; ce sont nos actes et les circonstances qui décident de notre sort.' }
+    ],
+    writing: {
+      sujet: 'Beaucoup de jeunes publient sans cesse leurs photos, leurs vidéos et leurs données personnelles sur les réseaux sociaux. Cela peut créer d’énormes problèmes. Partagez-vous cette affirmation ? Développez votre réflexion à l’aide d’arguments pertinents et d’exemples précis.',
+      ar: 'ينشر كثير من الشباب باستمرار صورهم وفيديوهاتهم ومعطياتهم الشخصية على شبكات التواصل الاجتماعي، وقد يخلق ذلك مشاكل كبيرة. هل تشاطر هذا الرأي؟ طوّر تفكيرك بحجج وجيهة وأمثلة دقيقة.',
+      grille: GRILLE,
+      plan: ['Introduction : tout partager en ligne est devenu un réflexe ; avec quels risques ?',
+        'Les dangers : vie privée exposée, harcèlement, usurpation d’identité, photos qui restent pour toujours.',
+        'Nuance : les réseaux sont utiles si l’on règle sa confidentialité et réfléchit avant de publier.',
+        'Conclusion : partager oui, mais avec prudence.'],
+      model: [
+        'Aujourd’hui, beaucoup de jeunes publient leur vie en ligne : une sortie, un repas, une photo de famille. Je partage l’idée que cette habitude peut causer de graves problèmes.',
+        'D’abord, ce qui est publié ne disparaît presque jamais : une photo gênante peut être copiée et ressortir des années plus tard, au moment de chercher un emploi. Ensuite, des inconnus peuvent utiliser ces informations : savoir où un adolescent habite ou à quelle heure il sort de l’école peut être dangereux. Enfin, une vidéo peut devenir la cible de moqueries et de harcèlement.',
+        'Cela ne veut pas dire qu’il faut quitter les réseaux sociaux : ils permettent de garder contact et d’apprendre. Mais il faut régler son compte en privé et se demander, avant chaque publication, si l’on accepterait que tout le monde la voie.',
+        'En conclusion, partager peut être agréable, à condition de protéger sa vie privée : la prudence est la meilleure protection.'
+      ]
+    },
+    source: src('guelmim-oued-noun-2022')
+  },
+
+// ------------------------------------------------------------ Casablanca-Settat 2022 · Antigone
+  {
+    id: 'reel-cs-2022', type: 'reel', book: 'antigone', title: '« Il fallait qu’elle meure »',
+    region: 'Casablanca-Settat', city: 'Casablanca', year: 2022, session: 'Session normale (juin)', filiere: 'Séries scientifiques et techniques',
+    extrait: { chapter: 11, desc: 'Antigone vient d’être emmenée. Le Chœur supplie Créon de ne pas la laisser mourir ; Créon répond que c’est elle qui voulait mourir, que Polynice n’était qu’un prétexte et qu’on ne peut pas la condamner à vivre. Hémon entre en criant ; Créon le serre dans ses bras et lui demande de l’oublier : il a tout essayé pour la sauver, elle ne l’aime pas, elle a préféré sa folie et la mort. Hémon se débat et le supplie de ne pas laisser les gardes l’emmener ; Créon répond que tout Thèbes sait désormais ce qu’elle a fait et qu’il est obligé de la faire mourir.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : titre, auteur, genre littéraire, une œuvre du même auteur (0,25 × 4).', pts: 1, keys: AN.concat(['Médée|Becket|Eurydice|Sauvage|Voyageur|Bal des voleurs|Alouette|Colombe']),
+        model: 'Antigone ; Jean Anouilh ; tragédie moderne ; Becket ou l’Honneur de Dieu (ou Médée, Eurydice, L’Alouette).' },
+      { q: 'Ce passage se situe juste après : a) la sortie nocturne d’Antigone, b) le choix de mourir d’Antigone, c) la mort d’Antigone ?', pts: 1, keys: ['choix de mourir|^b'],
+        model: 'b) Le choix de mourir d’Antigone : elle a poussé Créon à bout et il l’a fait arrêter.' },
+      { q: 'Vrai ou faux ? a) Hémon accepte d’oublier Antigone. b) Créon veut sauver Antigone. c) Le Chœur condamne Antigone. d) Créon est convaincu de la folie d’Antigone. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : il se débat et supplie. b) Faux : il a voulu la sauver, mais il dit maintenant qu’il est obligé de la faire mourir. c) Faux : le Chœur le supplie de ne pas la laisser mourir. d) Vrai : « Elle a préféré sa folie et la mort. »' },
+      { q: 'Selon Créon, quel prétexte Antigone a-t-elle choisi pour mourir ?', pts: 1, keys: ['Polynice|enterr'],
+        model: 'Polynice : l’enterrement de son frère n’était qu’un prétexte ; ce qui comptait pour elle, c’était de refuser et de mourir.' },
+      { q: 'Antigone vient d’être condamnée à mort par Créon. Relevez un argument de Créon pour justifier sa décision.', pts: 1, keys: ['voulait mourir|Tout Thèbes|obligé|faite pour être morte|condamner à vivre'],
+        model: '« C’est elle qui voulait mourir » ou « Tout Thèbes sait ce qu’elle a fait. Je suis obligé de la faire mourir. »' },
+      { q: 'D’après Créon, pourquoi Antigone n’a-t-elle plus aucune chance de rester en vie ?', pts: 1, keys: ['Thèbes sait|parlé|public|voulait mourir|refuser'],
+        model: 'Parce qu’elle a parlé : tout Thèbes sait maintenant ce qu’elle a fait, et le roi ne peut plus étouffer l’affaire. De plus, elle veut mourir.' },
+      { q: 'Que nous apprennent les didascalies (en italique) sur Hémon ?', pts: 1, keys: ['cri|désespér|révolt|arracher|bouleversé'],
+        model: 'Hémon est bouleversé et révolté : il « entre en criant », puis « crie, tentant de s’arracher » à l’étreinte de son père.' },
+      { q: '« Tout Thèbes sait ce qu’elle a fait. » a) Est-ce une périphrase, une métaphore ou une métonymie ? b) Quel est l’effet recherché ? (0,5 × 2)', pts: 1, keys: ['métonymie', 'habitants|peuple|tout le monde|public'],
+        model: 'a) Une métonymie : la ville désigne ses habitants. b) Elle montre que l’affaire est connue de tout le peuple : Créon ne peut plus reculer.' },
+      { q: 'Comment trouvez-vous la réaction d’Hémon envers son père ?', pts: 1, keys: AVIS.concat(['compréhensible|normale|légitime|violente|irrespect']),
+        model: 'Je la trouve compréhensible : il aime Antigone et voit son père l’envoyer à la mort ; mais il manque de respect en le traitant de fou.' },
+      { q: '« Elle ne t’aime pas. Elle aurait pu vivre. Elle a préféré sa folie et la mort. » Selon vous, Créon dit-il la vérité à son fils ?', pts: 1, keys: AVIS,
+        model: 'Pas toute la vérité : Antigone aimait Hémon (elle lui écrira encore avant de mourir). Créon arrange les faits pour que son fils l’oublie et souffre moins.' }
+    ],
+    writing: {
+      sujet: 'Dans le texte, Hémon n’accepte pas la décision de son père Créon. Les relations parents-enfants sont souvent difficiles : certains parents s’opposent aux convictions, aux choix et aux passions de leurs enfants (style de vie, manière de s’habiller, décisions personnelles…). Qu’en pensez-vous ? Développez votre réflexion dans une production argumentée, avec des exemples tirés de votre expérience, de votre entourage et de vos lectures.',
+      ar: 'في النص، لا يقبل هيمون قرار أبيه كريون. كثيرا ما تكون العلاقات بين الآباء والأبناء صعبة: بعض الآباء يعارضون قناعات أبنائهم واختياراتهم وهواياتهم (نمط الحياة، طريقة اللباس، القرارات الشخصية...). ما رأيك؟ طوّر تفكيرك في نص حجاجي مع أمثلة من تجربتك ومحيطك وقراءاتك.',
+      grille: 'Respect de la consigne 1 pt · Texte argumentatif cohérent 4 pts · Langue (vocabulaire, syntaxe, orthographe, conjugaison, ponctuation) 5 pts',
+      plan: ['Introduction : Hémon contre Créon ; pourquoi parents et enfants s’opposent-ils ?',
+        'Les parents s’opposent pour protéger : expérience, peur des dangers, traditions.',
+        'Mais les enfants ont besoin de liberté et de confiance pour grandir et choisir leur voie.',
+        'Conclusion : le dialogue et le respect mutuel valent mieux que l’autorité seule.'],
+      model: [
+        'Dans Antigone, Hémon refuse la décision de son père et le conflit finit en tragédie. Sans aller si loin, beaucoup de familles connaissent des désaccords entre parents et enfants. Je pense que ces conflits sont normaux, mais qu’ils doivent se régler par le dialogue.',
+        'Les parents s’opposent souvent pour protéger leurs enfants : ils ont l’expérience de la vie et craignent qu’un choix d’études ou une mauvaise fréquentation gâche leur avenir. Ils veulent aussi transmettre les valeurs de la famille.',
+        'Cependant, un adolescent a besoin de liberté pour se construire. Lui interdire une passion, comme la musique ou le dessin, peut le rendre malheureux et le pousser à mentir. Un jeune à qui l’on fait confiance apprend au contraire à être responsable.',
+        'En conclusion, ni l’autorité seule ni la liberté totale ne sont la solution : parents et enfants doivent s’écouter, expliquer leurs raisons et trouver ensemble un accord.'
+      ]
+    },
+    source: src('casablanca-settat-2022')
+  },
+
+// ------------------------------------------------------------ Dakhla-Oued Ed-Dahab 2022 · Antigone
+  {
+    id: 'reel-dod-2022', type: 'reel', book: 'antigone', title: '« Ô tombeau ! ô lit nuptial ! »',
+    region: 'Dakhla-Oued Ed-Dahab', city: 'Dakhla', year: 2022, session: 'Session normale (juin)', filiere: 'Pôle scientifique et technique',
+    extrait: { chapter: 12, desc: 'Seule avec le Garde qui la surveille, Antigone lui demande comment on va la faire mourir : il croit avoir entendu qu’on va la murer vivante dans un trou, pour ne pas souiller la ville de son sang. Le Garde parle surtout de lui, de sa solde et de son avancement. Antigone, effrayée, appelle le tombeau son « lit nuptial » et se sent toute seule. Elle lui demande de remettre une lettre ; il refuse par peur des ennuis, puis accepte d’écrire sous sa dictée dans son carnet quand elle lui offre sa bague en or.' },
+    questions: [
+      { q: 'Complétez le tableau : auteur, titre de l’œuvre, genre, date d’écriture (0,25 × 4).', pts: 1, keys: AN.concat(['194[24]']),
+        model: 'Jean Anouilh ; Antigone ; tragédie moderne ; 1942 (pièce jouée en 1944).' },
+      { q: 'Pour situer l’extrait, vrai ou faux ? a) Créon a convaincu sa nièce de renoncer à son projet d’enterrement. b) Ismène décide enfin d’accompagner Antigone. c) Hémon supplie son père d’épargner Antigone. d) Créon accepte de faire fuir Antigone. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux. b) Vrai : Ismène vient dire qu’elle veut mourir avec elle (Antigone refuse). c) Vrai. d) Faux.' },
+      { q: 'Quels sont les personnages de cette scène ? Est-ce leur première rencontre ? (0,5 × 2)', pts: 1, keys: ['Garde', 'non|déjà|arrêt'],
+        model: 'Antigone et le Garde. Ce n’est pas leur première rencontre : c’est ce Garde qui l’avait arrêtée près du corps de Polynice.' },
+      { q: 'Comment Antigone va-t-elle mourir ?', pts: 1, keys: ['murer|trou|vivante|emmur|caverne'],
+        model: 'Elle sera murée vivante dans un trou (une caverne), pour ne pas souiller la ville de son sang.' },
+      { q: 'Quel sentiment éprouve-t-elle ? Justifiez par le texte. (0,5 × 2)', pts: 1, keys: ['peur|angoisse|solitude|tristesse', 'toute seule|entoure de ses bras|murmure|froid'],
+        model: 'La peur et la solitude : elle « s’entoure de ses bras », elle murmure, et elle dit qu’elle est « toute seule ».' },
+      { q: 'a) Que demande Antigone au Garde ? b) Que lui donne-t-elle en échange ? (0,5 + 0,5)', pts: 1, keys: ['lettre', 'bague|anneau|or'],
+        model: 'a) De remettre une lettre qu’elle va écrire (finalement, d’écrire dans son carnet sous sa dictée). b) Sa bague en or.' },
+      { q: 'Relevez quatre termes ou expressions du champ lexical de la mort (0,25 × 4).', pts: 1, keys: ['mourir|tombeau|morte|souterraine|Hadès|murer|cavernes'],
+        model: 'Par exemple : mourir, tombeau, demeure souterraine, cavernes d’Hadès, murer, morte.' },
+      { q: '« Mon lit nuptial » : a) À quoi renvoie cette expression ? b) De quelle figure de style s’agit-il ? (0,5 + 0,5)', pts: 1, keys: ['tombeau|tombe|caverne', 'métaphore'],
+        model: 'a) Au tombeau où elle va être enfermée : elle n’épousera jamais Hémon, la mort remplace son mariage. b) Une métaphore.' },
+      { q: 'Acceptez-vous l’indifférence du Garde envers Antigone ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Non : une jeune fille va mourir, et il ne pense qu’à sa solde et à ses avantages ; un minimum de pitié aurait été humain.' },
+      { q: 'À la place du Garde, accepteriez-vous la demande d’Antigone ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Oui : écrire une dernière lettre est une demande simple et humaine ; je le ferais sans rien accepter en échange.' }
+    ],
+    writing: {
+      sujet: 'Contrairement au Garde, qui accepte l’anneau en or d’Antigone, certains pensent que rendre service aux autres est un devoir, loin de tout intérêt personnel. Approuvez-vous cette thèse ? Rédigez un texte argumentatif où vous donnez votre opinion avec des arguments convaincants, illustrés par des exemples tirés de vos lectures et de votre vécu.',
+      ar: 'على عكس الحارس الذي قبل خاتم أنتيغون الذهبي، يرى بعض الناس أن تقديم الخدمة للآخرين واجب بعيدا عن أي مصلحة شخصية. هل تؤيد هذه الأطروحة؟ اكتب نصا حجاجيا تعبر فيه عن رأيك بحجج مقنعة وأمثلة من قراءاتك وتجربتك.',
+      grille: GRILLE,
+      plan: ['Introduction : le Garde n’aide Antigone que contre une bague ; faut-il aider sans rien attendre ?',
+        'Oui : la solidarité est une valeur humaine et religieuse ; elle crée la confiance.',
+        'Exemples : aider un voisin âgé, un camarade en difficulté, le bénévolat après une catastrophe.',
+        'Conclusion : rendre service gratuitement grandit celui qui donne.'],
+      model: [
+        'Dans Antigone, le Garde n’accepte d’écrire la dernière lettre d’une condamnée que contre une bague en or. Cette attitude choque, car beaucoup pensent qu’aider les autres est un devoir. Je partage cette idée.',
+        'D’abord, la solidarité est au cœur de nos valeurs humaines et religieuses : tendre la main à celui qui en a besoin ne devrait pas dépendre d’une récompense. Ensuite, aider gratuitement crée la confiance et des liens solides : le voisin que j’aide aujourd’hui m’aidera peut-être demain, non par calcul, mais par amitié.',
+        'Les exemples sont nombreux : des élèves qui expliquent un cours à un camarade, des jeunes qui portent les courses d’une personne âgée, ou les milliers de bénévoles qui ont aidé les victimes après un séisme sans rien demander.',
+        'En conclusion, rendre service sans attendre de récompense n’appauvrit pas : cela rend la société plus humaine et donne un sens à nos actes.'
+      ]
+    },
+    source: src('dakhla-oued-ed-dahab-2022')
+  },
+
+// ------------------------------------------------------------ Fès-Meknès 2022 · Antigone
+  {
+    id: 'reel-fm-2022', type: 'reel', book: 'antigone', title: '« Je le devais »',
+    region: 'Fès-Meknès', city: 'Fès', year: 2022, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques, techniques et économiques',
+    extrait: { chapter: 9, desc: 'Les gardes sortis, Créon et Antigone sont seuls. Créon s’assure que personne ne sait rien et propose d’étouffer l’affaire : elle rentrera se coucher, dira qu’elle est malade, et il fera disparaître les trois gardes. Antigone répond qu’elle recommencera. Elle explique qu’elle devait enterrer son frère, car les morts sans sépulture errent sans repos, et qu’elle aurait accueilli Polynice comme un frère rentrant fatigué. Créon rappelle qu’il était un traître, qu’elle connaissait l’édit et la peine promise ; elle reconnaît tout, sans se croire au-dessus de la loi.' },
+    questions: [
+      { q: 'Complétez la présentation : Jean Anouilh est un dramaturge français du (…) siècle. Sa pièce intitulée (…) met en scène la confrontation tragique de deux nécessités : celle d’(…) son frère pour Antigone, et celle pour (…) de faire respecter la loi. (0,25 × 4)', pts: 1, keys: ['XX|20', 'Antigone', 'enterrer', 'Créon'],
+        model: 'XXe siècle ; Antigone ; enterrer son frère ; Créon.' },
+      { q: 'a) Cette scène se situe-t-elle après qu’Antigone a été surprise par la Nourrice, Hémon a été surpris par Antigone, ou Antigone a été surprise par les gardes ? b) Combien de fois Antigone a-t-elle tenté de couvrir le cadavre de Polynice ? (0,5 + 0,5)', pts: 1, keys: ['gardes', 'deux|2'],
+        model: 'a) Après qu’Antigone a été surprise par les gardes. b) Deux fois : la nuit, avec une petite pelle, puis en plein jour, avec ses mains.' },
+      { q: 'a) Relevez la didascalie qui montre qu’il s’agit d’une nouvelle scène. b) Par ses premières questions, Créon est-il inquiet, hésitant ou furieux ? (0,5 + 0,5)', pts: 1, keys: ['gardes sont sortis|seuls', 'inquiet'],
+        model: 'a) « Les gardes sont sortis, précédés par le petit page. Créon et Antigone sont seuls l’un en face de l’autre. » b) Inquiet : il veut savoir si quelqu’un est au courant.' },
+      { q: 'Vrai ou faux ? Justifiez par le texte. a) Antigone ne veut pas que le cadavre de son frère soit dévoré par les bêtes. b) Créon rappelle à sa nièce la peine qu’elle risque en accomplissant cet acte. (0,25 × 4)', pts: 1, keys: ['faux|vrai', 'errent|repos|sort qui était promis'],
+        model: 'a) Faux : son argument est que les morts sans sépulture « errent éternellement sans jamais trouver de repos ». b) Vrai : « Tu savais le sort qui était promis à celui […] qui oserait lui rendre les honneurs funèbres ? »' },
+      { q: 'Que veut savoir Créon juste après la deuxième didascalie ? Répondez au discours indirect en commençant par « Créon voulait savoir… ».', pts: 1.5, keys: ['Créon voulait savoir pourquoi elle avait'],
+        model: 'Créon voulait savoir pourquoi elle avait tenté d’enterrer son frère.' },
+      { q: '« Je le devais » (Antigone) et « Je l’avais interdit » (Créon) illustrent la confrontation de deux nécessités : lesquelles ? (0,5 × 2)', pts: 1, keys: ['devoir|religi|famil|dieux|cœur', 'loi|État|pouvoir|ordre|roi'],
+        model: 'Pour Antigone, le devoir religieux et familial (enterrer son frère) ; pour Créon, la loi de l’État et l’autorité du roi.' },
+      { q: 'Dans sa tirade, de « Si… » à « …son lit », la figure qu’emploie Antigone pour montrer sa fidélité totale à son frère est-elle une métaphore, une énumération ou une personnification ?', pts: 0.5, keys: ['énumération'],
+        model: 'Une énumération : enlever ses chaussures, lui faire à manger, lui préparer son lit.' },
+      { q: 'a) Les courtes répliques d’Antigone sont-elles exclamatives, impératives ou déclaratives ? b) Quel trait de caractère ce type de phrase met-il en valeur ? (0,5 + 0,5)', pts: 1, keys: ['déclaratives', 'ferm|déterm|franch|courage|assur'],
+        model: 'a) Déclaratives (« Non. », « Oui. », « Je le devais. »). b) Sa fermeté et sa franchise : elle répond sans hésiter et assume tout.' },
+      { q: 'Dans ce face-à-face, aimeriez-vous être à la place de Créon ou à celle d’Antigone ? Justifiez par un argument pertinent. (0,5 + 0,5)', pts: 1, keys: AVIS,
+        model: 'À la place d’Antigone : elle reste fidèle à ses convictions et à son frère, même face au roi ; sa liberté de conscience vaut plus que sa sécurité.' },
+      { q: 'Pour mieux convaincre quelqu’un, faut-il parler peu ou parler beaucoup ? Justifiez par un argument personnel. (0,5 + 0,5)', pts: 1, keys: AVIS,
+        model: 'Parler peu mais juste : quelques mots clairs et sincères, comme les réponses d’Antigone, frappent plus qu’un long discours qui lasse.' }
+    ],
+    writing: {
+      sujet: 'Lors de leur célèbre face-à-face, Antigone défend une conception du bonheur très différente de celle que lui propose son oncle Créon. Et vous, qu’est-ce qui pourrait vous rendre heureux ou heureuse ? Rédigez un texte où vous développez votre point de vue à l’aide d’arguments pertinents et d’exemples appropriés.',
+      ar: 'خلال مواجهتهما الشهيرة، تدافع أنتيغون عن تصور للسعادة يختلف تماما عن التصور الذي يقترحه عليها خالها كريون. وأنت، ما الذي يمكن أن يجعلك سعيدا أو سعيدة؟ اكتب نصا تطور فيه وجهة نظرك بحجج وجيهة وأمثلة مناسبة.',
+      grille: 'Respect de la consigne 1 pt · Structure cohérente de l’argumentation 2 pts · Qualité et pertinence des arguments 2 pts · Langue 5 pts',
+      plan: ['Introduction : le petit bonheur tranquille de Créon contre le « tout ou rien » d’Antigone ; et moi ?',
+        'Le bonheur des liens : famille, amis, se sentir aimé et utile.',
+        'Le bonheur de réussir par l’effort et de rester fidèle à ses valeurs.',
+        'Conclusion : un bonheur simple mais honnête.'],
+      model: [
+        'Créon propose à Antigone un bonheur calme et raisonnable ; elle le refuse, car elle veut tout, tout de suite, ou rien. Pour moi, le bonheur se trouve entre les deux : dans des choses simples, mais vraies.',
+        'D’abord, je serais heureux entouré des miens : partager un repas en famille, rire avec des amis, savoir que l’on compte pour quelqu’un. Ces moments ne coûtent rien et pourtant ils nous portent dans les jours difficiles.',
+        'Ensuite, le bonheur vient de la réussite gagnée par l’effort : obtenir son bac après des mois de travail donne une joie plus profonde qu’un cadeau. Enfin, comme Antigone, je pense qu’on ne peut pas être heureux en trahissant ses valeurs : un bonheur bâti sur le mensonge ne dure pas.',
+        'En conclusion, mon bonheur serait d’aimer et d’être aimé, de réussir honnêtement et de rester fidèle à moi-même.'
+      ]
+    },
+    source: src('fes-meknes-2022')
+  },
+
+// ------------------------------------------------------------ Rabat-Salé-Kénitra 2022 · Le Dernier Jour
+  {
+    id: 'reel-rsk-2022', type: 'reel', book: 'dernier-jour', title: 'Les inscriptions du cachot',
+    region: 'Rabat-Salé-Kénitra', city: 'Rabat', year: 2022, session: 'Session normale (juin)', filiere: 'Pôle scientifique, technique et professionnel',
+    extrait: { chapter: 11, desc: 'La nuit, à Bicêtre, le condamné promène sa lampe sur les murs de son cachot, couverts d’inscriptions laissées par d’anciens prisonniers : cœurs, noms, dates, une devise politique, le nom de l’assassin Papavoine, celui de Bories, exécuté pour un complot. Soudain il découvre, dessinée à la craie, l’image de l’échafaud, et sa lampe manque de lui tomber des mains.',
+      texte: [
+        "Puisque le jour ne paraît pas encore, que faire de la nuit ? Il m’est venu une idée. Je me suis levé et j’ai promené ma lampe sur les quatre murs de ma cellule. Ils sont couverts d’écritures, de dessins, de figures bizarres, de noms qui se mêlent et s’effacent les uns les autres. Il semble que chaque condamné ait voulu laisser trace, ici du moins. C’est du crayon, de la craie, du charbon, des lettres noires, blanches, grises, souvent de profondes entailles dans la pierre, ça et là des caractères rouilles qu’on dirait écrits avec du sang. Certes, si j’avais l’esprit plus libre, je prendrais intérêt à ce livre étrange qui se développe page à page à mes yeux sur chaque pierre de ce cachot. J’aimerais à recomposer un tout de ces fragments de pensée, épars sur la dalle ; à retrouver chaque homme sous chaque nom ; à rendre le sens et la vie à ces inscriptions mutilées, à ces phrases démembrées, à ces mots tronqués, corps sans tête, comme ceux qui les ont écrits.",
+        "À la hauteur de mon chevet, il y a deux coeurs enflammés, percés d’une flèche, et au-dessus : Amour pour la vie. Le malheureux ne prenait pas un long engagement.",
+        "À côté, une espèce de chapeau à trois cornes avec une petite figure grossièrement dessinée au-dessus, et ces mots : Vive l’empereur !",
+        "Encore des coeurs enflammés, avec cette inscription, caractéristique dans une prison : J’aime et j’adore Mathieu Danvin. JACQUES.",
+        "Sur le mur opposé on lit ce mot : Papavoine. Le P majuscule est brodé d’arabesques et enjolivé avec soin.",
+        "Un couplet d’une chanson obscène.",
+        "Un bonnet de liberté sculpté assez profondément dans la pierre, avec ceci dessous : — Bories. — La République. C’était un des quatre sous-officiers de La Rochelle. Pauvre jeune homme ! Que leurs prétendues nécessités politiques sont hideuses ! Pour une idée, pour une rêverie, pour une abstraction, cette horrible réalité qu’on appelle la guillotine ! Et moi qui me plaignais, moi, misérable qui ai commis un véritable crime, qui ai versé du sang !",
+        "Je n’irai pas plus loin dans ma recherche. — Je viens de voir, crayonnée en blanc au coin du mur, une image épouvantable, la figure de cet échafaud qui, à l’heure qu’il est, se dresse peut-être pour moi. — La lampe a failli me tomber des mains."
+      ] },
+    questions: [
+      { q: 'Complétez : Ce passage est extrait de (…), écrit par (…) en (…), et dont le genre est (…). (0,25 × 4)', pts: 1, keys: DJ.concat(['1829']),
+        model: 'Le Dernier Jour d’un condamné, écrit par Victor Hugo en 1829 ; c’est un roman à thèse.' },
+      { q: 'Pour situer l’extrait, vrai ou faux ? a) Le condamné se trouve en face de la place de Grève. b) Il est marié et lettré. c) Il est dans son cachot à Bicêtre. d) Il est célibataire et analphabète. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux. b) Vrai : il a une femme et une fille, et il écrit son journal. c) Vrai. d) Faux.' },
+      { q: 'Quelle distraction le condamné a-t-il trouvée pour remplir son temps la nuit ?', pts: 1, keys: ['lampe|murs|inscriptions|lire|déchiffrer'],
+        model: 'Il promène sa lampe sur les murs de sa cellule pour lire les inscriptions laissées par les anciens condamnés.' },
+      { q: 'a) Que découvre-t-il ? b) Justifiez à l’aide d’une figure de style. (0,5 + 0,5)', pts: 1, keys: ['inscriptions|écritures|dessins|noms|traces', 'comparaison|métaphore|livre|corps sans tête'],
+        model: 'a) Les traces des anciens condamnés : écritures, dessins, noms, dates. b) La métaphore du « livre étrange » qui se développe page à page sur chaque pierre (ou la comparaison « corps sans tête comme ceux qui les ont écrits »).' },
+      { q: 'a) Relevez deux mots du champ lexical de l’écriture. b) Ce champ lexical permet-il ici de raconter, de décrire ou de convaincre ? (0,25 × 2 + 0,5)', pts: 1, keys: ['écritures|crayon|craie|lettres|inscriptions|phrases|mots|noms', 'décrire'],
+        model: 'a) Par exemple : écritures, lettres, inscriptions, crayon, phrases, mots. b) De décrire les murs du cachot.' },
+      { q: '« Je prendrais intérêt à ce livre étrange. » a) De quel livre s’agit-il ? b) Quelle est la figure de style ? (0,5 + 0,5)', pts: 1, keys: ['murs|pierre|inscriptions|cachot', 'métaphore'],
+        model: 'a) Des murs du cachot couverts d’inscriptions, qu’il lit comme les pages d’un livre. b) Une métaphore.' },
+      { q: 'Reliez chaque personnage à son crime : 1) Papavoine, 2) Bories ; a) vol qualifié, b) crime politique, c) homicide volontaire. (0,5 × 2)', pts: 1, keys: ['Papavoine.{0,20}(c|homicide)|1.{0,3}c', 'Bories.{0,20}(b|politique)|2.{0,3}b'],
+        model: 'Papavoine → c) homicide volontaire (il a tué deux enfants) ; Bories → b) crime politique (une tentative d’insurrection).' },
+      { q: 'Quel sentiment éprouve le narrateur à la fin du texte ? Justifiez.', pts: 1, keys: ['peur|terreur|effroi|épouvante|angoisse', 'lampe|épouvantable|échafaud'],
+        model: 'La terreur : il découvre une « image épouvantable », l’échafaud qui se dresse peut-être pour lui, et « la lampe a failli [lui] tomber des mains ».' },
+      { q: 'Le condamné souffre énormément dans son cachot. Avez-vous pitié de lui ? Donnez votre avis en deux ou trois phrases.', pts: 1, keys: AVIS,
+        model: 'Oui : même s’il a commis un crime, il vit seul, dans le froid et la peur, en attendant la mort. Cette souffrance de chaque nuit est déjà une punition terrible.' },
+      { q: 'On dit que la peine de mort sert d’exemple. Qu’en pensez-vous ? Donnez votre avis en deux ou trois phrases.', pts: 1, keys: AVIS,
+        model: 'Je n’en suis pas convaincu : les murs du cachot montrent que les condamnés se succèdent ; l’exemple de l’échafaud n’a pas empêché les crimes, et une erreur judiciaire ne se répare jamais.' }
+    ],
+    writing: {
+      sujet: 'Certains jeunes écrivent, dessinent, font des graffitis… sur les murs des lycées, les portes des toilettes ou les tables des classes. Approuvez-vous cette forme d’expression ? Développez votre réflexion en vous appuyant sur des arguments pertinents et des exemples précis.',
+      ar: 'يكتب بعض الشباب ويرسمون ويخطّون «غرافيتي» على جدران الثانويات وأبواب المراحيض وطاولات الأقسام... هل تؤيد هذا الشكل من التعبير؟ طوّر تفكيرك معتمدا على حجج وجيهة وأمثلة دقيقة.',
+      grille: GRILLE,
+      plan: ['Introduction : comme les prisonniers de Bicêtre, des jeunes laissent leurs traces sur les murs ; est-ce acceptable ?',
+        'Ce que cela exprime : besoin d’exister, de dire ses émotions, talent artistique.',
+        'Mon avis : non sur les biens communs (dégradation, irrespect, coût) ; oui dans des lieux prévus.',
+        'Conclusion : s’exprimer, oui, mais dans le respect de l’espace de tous (fresques, journal du lycée, clubs).'],
+      model: [
+        'Dans Le Dernier Jour d’un condamné, les murs du cachot sont couverts de noms et de dessins : chacun veut laisser une trace. Au lycée aussi, certains jeunes écrivent sur les tables et les murs. Je comprends ce besoin, mais je n’approuve pas cette façon de faire.',
+        'Ces écritures disent souvent quelque chose : un amour, une colère, le désir d’exister ou même un vrai talent de dessinateur. Elles montrent que les jeunes ont besoin de s’exprimer.',
+        'Cependant, écrire sur les tables et les murs abîme un bien qui appartient à tous : les élèves suivants trouvent une classe sale, et l’école doit payer les réparations. Certains messages sont aussi insultants ou vulgaires et blessent d’autres élèves.',
+        'En conclusion, il faut donner aux jeunes d’autres espaces : une fresque autorisée, le journal du lycée, un club de dessin. Ainsi, ils peuvent s’exprimer librement tout en respectant l’espace commun.'
+      ]
+    },
+    source: src('rabat-sale-kenitra-2022')
+  },
+
+// ------------------------------------------------------------ Tanger-Tétouan-Al Hoceïma 2022 · La Boîte à merveilles
+  {
+    id: 'reel-tta-2022', type: 'reel', book: 'boite', title: 'La visite d’Allal El Yacoubi',
+    region: 'Tanger-Tétouan-Al Hoceïma', city: 'Tanger', year: 2022, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques, techniques et professionnelles',
+    extrait: { chapter: 9, desc: 'Le père est parti, et l’enfant, encore souffrant, ne va plus au Msid. On frappe : Lalla Kanza fait entrer dans le patio un petit garçon, Allal El Yacoubi, un élève de l’école coranique envoyé par le fqih pour prendre des nouvelles. L’enfant le reconnaît, panique et se cache derrière le lit, tremblant de peur. Sa mère répond que son fils n’est pas encore assez bien portant pour revenir. Quand elle l’appelle, il refuse de répondre ; elle s’énerve, l’insulte, puis se lamente sur son sort de femme abandonnée par son mari et prend le ciel à témoin.' },
+    questions: [
+      { q: 'Complétez le tableau : auteur, titre de l’œuvre, genre littéraire, date de publication (0,25 × 4).', pts: 1, keys: BAM.concat(['1954']),
+        model: 'Ahmed Sefrioui ; La Boîte à merveilles ; roman autobiographique ; 1954.' },
+      { q: 'Pour situer le passage, vrai ou faux ? a) Maâlem Abdeslam est parti travailler aux environs de Fès. b) Sidi Mohammed s’est absenté du Msid à cause de la maladie de sa mère. (0,5 × 2)', pts: 1, keys: ['vrai', 'faux'],
+        model: 'a) Vrai : ruiné, il est parti à la campagne comme moissonneur. b) Faux : c’est l’enfant lui-même qui était malade.' },
+      { q: 'Qui Lalla Kanza a-t-elle invité à entrer dans le patio ?', pts: 1, keys: ['Allal|Yacoubi|élève|garçon'],
+        model: 'Allal El Yacoubi, un petit garçon, élève de l’école coranique, envoyé par le fqih.' },
+      { q: 'a) Quel sentiment Sidi Mohammed a-t-il éprouvé en reconnaissant le visiteur ? b) Justifiez par une phrase du texte. (0,5 + 0,5)', pts: 1, keys: ['peur|panique|frayeur|terreur', 'panique|cachette|tremblaient|claquaient'],
+        model: 'a) La peur (la panique). b) « Pris de panique, je me précipitai derrière le lit, cherchant une cachette. »' },
+      { q: 'D’après la mère, pourquoi Sidi Mohammed devait-il encore s’absenter de l’école ?', pts: 1, keys: ['pas encore assez bien|malade|bien portant|guéri|santé'],
+        model: 'Parce qu’il n’est pas encore assez bien portant : il n’est pas complètement guéri.' },
+      { q: 'Quelle a été la réaction de la mère face au silence de son fils ?', pts: 1, keys: ['énerv|colère|insult|lament'],
+        model: 'Elle s’énerve et l’insulte, puis elle se lamente sur son malheur et prend le ciel à témoin.' },
+      { q: 'Relevez quatre mots ou expressions du champ lexical des sentiments (0,25 × 4).', pts: 1, keys: ['panique|intolérable|malheur|pleurs|énerva|lamenta|triste'],
+        model: 'Par exemple : panique, attente intolérable, s’énerva, se lamenta, malheur, triste sort, pleurs.' },
+      { q: '« Mes membres tremblaient, mes dents claquaient dans ma bouche, le froid s’insinuait dans ma poitrine, s’y établissait pour jamais. » La figure de style est-elle une antithèse, une anaphore ou une gradation ?', pts: 1, keys: ['gradation'],
+        model: 'Une gradation : la peur grandit d’une image à l’autre, des membres jusqu’au froid qui s’installe « pour jamais ».' },
+      { q: 'Sidi Mohammed refuse de répondre à l’appel de sa mère. Approuvez-vous son comportement ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Non : il a peur de retourner au Msid, mais en se taisant il inquiète et met en colère sa mère, déjà seule et malheureuse ; il aurait dû lui parler.' },
+      { q: 'Le fqih envoie un messager prendre des nouvelles de Sidi Mohammed. Comment trouvez-vous cette attitude ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Je la trouve bienveillante, car elle montre que le maître s’intéresse à son élève et à sa santé, malgré sa sévérité au Msid.' }
+    ],
+    writing: {
+      sujet: 'Pour se faire respecter et imposer leur autorité à leurs enfants, certains parents ont recours à l’insulte et à l’humiliation. Qu’en pensez-vous ? Rédigez un texte argumentatif où vous développez votre point de vue en l’appuyant par des arguments pertinents et des exemples précis.',
+      ar: 'لفرض احترامهم وسلطتهم على أبنائهم، يلجأ بعض الآباء إلى الشتم والإهانة. ما رأيك؟ اكتب نصا حجاجيا تطور فيه وجهة نظرك معتمدا على حجج وجيهة وأمثلة دقيقة.',
+      grille: 'Discours 5 pts (conformité à la consigne 2 · cohérence de l’argumentation 1,5 · structure du texte 1,5) · Langue 5 pts (syntaxe, vocabulaire, orthographe, conjugaison, ponctuation : 1 pt chacun)',
+      plan: ['Introduction : Lalla Zoubida insulte son fils quand il se tait ; l’insulte peut-elle fonder l’autorité ?',
+        'Non : l’insulte blesse, fait perdre confiance et crée la peur au lieu du respect.',
+        'Elle pousse au mensonge, à la révolte ou au repli ; l’enfant reproduit la violence.',
+        'Ce qui marche : dialogue, règles claires, sanctions justes, exemple des parents.',
+        'Conclusion : le respect se gagne par l’affection et la fermeté, pas par l’humiliation.'],
+      model: [
+        'Dans La Boîte à merveilles, Lalla Zoubida traite son fils de « fils de chien » parce qu’il ne répond pas. Beaucoup de parents croient ainsi se faire respecter. Je pense au contraire que l’insulte et l’humiliation détruisent l’autorité au lieu de la construire.',
+        'D’abord, une insulte blesse l’enfant et lui fait perdre confiance en lui. Il obéit peut-être sur le moment, mais par peur, non par respect. Ensuite, un enfant humilié se ferme : il cache ses fautes, ment pour éviter les cris, ou se révolte à l’adolescence. Enfin, il risque de reproduire plus tard cette violence avec ses propres enfants.',
+        'Les parents ont pourtant d’autres moyens : expliquer les règles, écouter, punir de façon juste et mesurée, et surtout donner l’exemple. Un père qui parle calmement à son fils après une mauvaise note obtient souvent plus d’efforts qu’un père qui l’insulte devant ses frères.',
+        'En conclusion, l’autorité véritable repose sur l’affection et la fermeté. L’enfant respecte les parents qui le respectent.'
+      ]
+    },
+    source: src('tanger-tetouan-al-hoceima-2022')
   }
 ];
