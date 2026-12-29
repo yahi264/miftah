@@ -9,6 +9,9 @@ import { duelsView, duelView } from './duels.js';
 import { initNotifs, refreshNotifs } from './notifs.js';
 import { reminderCard, bindReminder, syncPush } from './push.js';
 import { aboutView, privacyView, pageFoot } from './pages.js';
+import { designView } from './design.js';
+import { xrayPanel, setupXray } from './xray.js';
+import { mapView } from './progmap.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
 import { METHOD, FIGURES, CONNECTEURS, ESSAY_TOPICS } from './data/method.js';
@@ -62,6 +65,12 @@ function hasReader(b, n) { return b.id === 'boite' ? !!EXTRA.recit[n] : !!(b.ful
 // short chapter names for the journey (La Boîte à merveilles has its own), and its key moments
 // An exam belongs to its work, and a two-text exam (alsoBook) to the second work too.
 function examOf(e, id) { return e.book === id || e.alsoBook === id; }
+// Real exams of a work, counted from the index so it is right before the work's data loads.
+function realCount(id) {
+  const loaded = REELS.filter(function (e) { return examOf(e, id); }).length;
+  const indexed = Object.keys(EXAM_BOOK).filter(function (k) { return /^reel-/.test(k) && EXAM_BOOK[k] === id; }).length;
+  return Math.max(loaded, indexed);
+}
 function shortTitle(b, n) { return b.id === 'boite' ? SHORT[n - 1] : b.chapters[n - 1].title; }
 const KEY_CH = { boite: [9, 12], 'dernier-jour': [1, 21, 43, 49], antigone: [1, 7, 10, 13] };
 function isKey(b, n) { return (KEY_CH[b.id] || []).indexOf(n) !== -1; }
@@ -159,6 +168,7 @@ const routes = [
   [/^\/examen\/([\w-]+)$/, examView, 'exam'],
   [/^\/progres(?:\/([\w-]+))?$/, progressView, 'progres'],
   [/^\/revision$/, revisionView, 'revision'],
+  [/^\/carte$/, mapView, 'carte'],
   [/^\/mots$/, wordsView, 'mots'],
   [/^\/mots\/([\w-]+)\/jeu$/, gameView, 'mots'],
   [/^\/mots\/([\w-]+)$/, deckView, 'mots'],
@@ -169,15 +179,16 @@ const routes = [
   [/^\/profil\/modifier$/, profileEditView, 'profil'],
   [/^\/reglages$/, settingsView, 'settings'],
   [/^\/a-propos$/, aboutView, 'settings'],
-  [/^\/confidentialite$/, privacyView, 'settings']
+  [/^\/confidentialite$/, privacyView, 'settings'],
+  [/^\/design$/, designView, 'settings']
 ];
 
 let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
-const ALL_WORKS = /^\/(defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
+const ALL_WORKS = /^\/(carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 // without an account: the public home page, the sign-in pages and the legal pages
-const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite)$/;
+const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite|design)$/;
 const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
 function gate(path) {
   const acc = store.account();
@@ -299,6 +310,7 @@ function sideTree() {
     sideLink('#/mots', 'mots', 'layers', 'Mots', g.due ? '<b class="nav-badge">' + g.due + '</b>' : '') +
     sideLink('#/revision', 'revision', 'calendar', 'Révision 7 jours') +
     sideLink('#/progres', 'progres', 'target', 'Progrès et badges') +
+    sideLink('#/carte', 'carte', 'map', 'Carte du programme') +
     sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
     '<span class="side-label">En classe</span>' +
     sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : '') +
@@ -627,7 +639,7 @@ function heroStage(b, cur) {
       '<span class="book-author">' + esc(b.author) + '</span><span class="book-title">' + esc(b.title) + '</span></span>' +
     '</span></span></span>' +
     '<span class="px hs-card c-exam" data-d="14"><span class="hs-in">' +
-      '<span class="hs-ico red">' + icon('timer') + '</span><span class="hs-txt"><b>Examen régional</b><small>' + REELS.filter(function (e) { return examOf(e, b.id); }).length + ' sujets réels corrigés</small></span>' +
+      '<span class="hs-ico red">' + icon('timer') + '</span><span class="hs-txt"><b>Examen régional</b><small>' + realCount(b.id) + (realCount(b.id) > 1 ? ' sujets réels corrigés' : ' sujet réel corrigé') + '</small></span>' +
       '<span class="hs-bars"><i style="--h:.35"></i><i style="--h:.55"></i><i style="--h:.48"></i><i style="--h:.8"></i><i style="--h:1"></i></span>' +
     '</span></span>' +
     '<span class="px hs-card c-chap" data-d="20"><span class="hs-in">' +
@@ -694,7 +706,7 @@ function quickAccess() {
   return '<div class="tools hq-tools">' + [
     ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
     ['layers', 'Banque de questions', '#/examen/banque'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
-    ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
+    ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['map', 'Carte du programme', '#/carte'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
   ].map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
 }
 function worksView() {
@@ -786,7 +798,7 @@ function trialInner() {
     '<b>Une vraie question d’examen</b></span><em class="lp-try-n">' + ((TRY.i % list.length) + 1) + ' / ' + list.length + '</em></div>' + chips +
     (t.ex ? '<p class="lp-try-ex">' + icon('exam') + ' Tombée à l’examen régional · ' + t.ex + '</p>' : '') +
     '<p class="lp-q">' + t.q + '</p><div class="lp-opts">' +
-    t.o.map(function (o, j) { return '<button type="button" class="lp-opt" data-action="lp-try" data-o="' + j + '"><span>' + 'ABCD'.charAt(j) + '</span>' + o + '</button>'; }).join('') +
+    mixed(t.o.length).map(function (j, k) { return '<button type="button" class="lp-opt" data-action="lp-try" data-o="' + j + '"><span>' + 'ABCD'.charAt(k) + '</span>' + t.o[j] + '</button>'; }).join('') +
     '</div><div class="lp-why" id="lp-why" hidden></div>';
 }
 function trialHtml() { return '<section class="card lp-try" id="lp-try">' + trialInner() + '</section>'; }
@@ -806,7 +818,7 @@ function answerTrial(btn) {
   const list = TRY_QS[TRY.b], t = list[TRY.i % list.length], o = +btn.getAttribute('data-o'), ok = o === t.r;
   box.classList.add('done');
   const all = box.querySelectorAll('.lp-opt');
-  for (let k = 0; k < all.length; k++) { all[k].disabled = true; if (k === t.r) all[k].classList.add('ok'); }
+  for (let k = 0; k < all.length; k++) { all[k].disabled = true; if (+all[k].getAttribute('data-o') === t.r) all[k].classList.add('ok'); }
   if (!ok) btn.classList.add('ko');
   const last = (TRY.i % list.length) === list.length - 1;
   const why = document.getElementById('lp-why');
@@ -1618,6 +1630,7 @@ function readerView(id, nStr) {
       own,
       '<p class="small muted rd-hint">' + icon('headphones') + ' Appuie sur lecture pour écouter, ou touche un paragraphe pour commencer à cet endroit.</p>',
       arHelp,
+      b.fullText ? xrayPanel() : '',
       '<article class="card reader' + (b.fullText ? ' reader-orig' : '') + '" lang="fr">' + paras + '</article>',
       source,
       pager(b,
@@ -1625,7 +1638,10 @@ function readerView(id, nStr) {
         next ? unitCard(b, next, 'next', '#/livre/' + b.id + '/chapitre/' + next.n + '/lire', 'À lire ensuite')
           : linkCard(b, 'next', '#/livre/' + b.id, 'list', 'Œuvre terminée', 'Le sommaire', esc(b.title)))
     ]) + player,
-    after: function () { if (ok) setupReader(items, n, b.id); }
+    after: function () {
+      if (ok) setupReader(items, n, b.id);
+      if (b.fullText) setupXray(app.querySelector('.reader'));
+    }
   };
 }
 
@@ -1717,11 +1733,29 @@ function voiceSheet() {
     (anyNatural ? '' : '<p class="pls-tip">' + icon('bulb') + ' Ton appareil n’a que des voix « robot ». Pour une voix plus naturelle : ouvre Miftah dans <b>Google Chrome</b> ou <b>Microsoft Edge</b>, ou installe <b>Speech Services by Google</b> sur Android.</p>');
 }
 
+// Questions and options come in a new order each time: in the chapter data the right answer is
+// most often the second one. data-q / data-o keep the original indexes, so marking is unchanged.
+// « Aucun », « Les deux »… stay last.
+function mixed(n) {
+  const a = [];
+  for (let i = 0; i < n; i++) a.push(i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+const LAST_OPT = /^(aucun|aucune|les deux|les trois|tous|toutes|a et b)\b/i;
+// the quiz shown in a #quiz-box: a lesson's or the current chapter's
+function quizOf(box) {
+  if (box.getAttribute('data-scope') === 'lesson') return getLesson(box.getAttribute('data-lesson')).quiz;
+  const m = location.hash.match(/^#\/livre\/([\w-]+)\/chapitre\/(\d+)/);
+  return m ? getBook(m[1]).chapters[parseInt(m[2], 10) - 1].quiz : null;
+}
 function quizHtml(quiz) {
-  return quiz.map(function (q, qi) {
-    return '<div class="quiz-q" data-q="' + qi + '"><p>' + (qi + 1) + '. ' + q.q + '</p>' +
-      q.o.map(function (o, oi) {
-        return '<button type="button" class="opt" data-action="answer" data-q="' + qi + '" data-o="' + oi + '">' + o + '</button>';
+  return mixed(quiz.length).map(function (qi, pos) {
+    const q = quiz[qi];
+    const order = mixed(q.o.length).sort(function (x, y) { return (LAST_OPT.test(q.o[x]) ? 1 : 0) - (LAST_OPT.test(q.o[y]) ? 1 : 0); });
+    return '<div class="quiz-q" data-q="' + qi + '" style="--k:' + pos + '"><p>' + (pos + 1) + '. ' + q.q + '</p>' +
+      order.map(function (oi, k) {
+        return '<button type="button" class="opt" data-action="answer" data-q="' + qi + '" data-o="' + oi + '" style="--k:' + k + '"><span class="opt-k" aria-hidden="true">' + 'ABCD'.charAt(k) + '</span><span class="opt-t">' + q.o[oi] + '</span></button>';
       }).join('') + '<div class="why" hidden></div></div>';
   }).join('');
 }
@@ -2018,6 +2052,7 @@ function progressView(bookId) {
       '<div class="grid grid-2">' +
         tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un programme de 7 jours avant l’examen') +
         tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'S’entraîner par type de question') +
+        tile('#/carte', 'map', '#e3f4ec', 'Carte du programme', 'Les trois œuvres d’un coup d’œil') +
       '</div>',
       section('maitrise', 'target', 'Maîtrise des chapitres', 'Quatre niveaux : lis le chapitre, réussis le quiz, puis termine un examen sur ce chapitre.'),
       '<div class="card m-summary">' + summary + '</div>',
@@ -3032,9 +3067,11 @@ app.addEventListener('click', async function (ev) {
     const opts = qbox.querySelectorAll('.opt');
     for (let i = 0; i < opts.length; i++) {
       opts[i].disabled = true;
-      if (i === q.a) opts[i].classList.add('correct');
+      // buttons are mixed: data-o is the option's place in the data
+      if (parseInt(opts[i].getAttribute('data-o'), 10) === q.a) { opts[i].classList.add('correct'); if (!ok) opts[i].classList.add('show-right'); }
     }
     if (!ok) el.classList.add('wrong');
+    if (motionOK() && navigator.vibrate) { try { navigator.vibrate(ok ? 12 : [30, 50, 30]); } catch (e) { /* not allowed */ } }
     const why = qbox.querySelector('.why');
     why.innerHTML = (ok ? '<strong>Bravo !</strong> ' : '<strong>Pas tout à fait.</strong> ') + q.why;
     why.hidden = false;
@@ -3060,11 +3097,9 @@ app.addEventListener('click', async function (ev) {
   else if (action === 'retry') {
     quizState = {};
     const box = document.getElementById('quiz-box');
-    const opts = box.querySelectorAll('.opt');
-    for (let i = 0; i < opts.length; i++) { opts[i].disabled = false; opts[i].classList.remove('correct', 'wrong'); }
-    const whys = box.querySelectorAll('.why');
-    for (let j = 0; j < whys.length; j++) whys[j].hidden = true;
-    box.querySelector('.quiz-score').innerHTML = '';
+    // a new try: the questions and the options come in another order
+    const quiz = quizOf(box);
+    if (quiz) box.innerHTML = quizHtml(quiz) + '<div class="quiz-score"></div>';
     box.scrollIntoView({ block: 'start' });
   }
 

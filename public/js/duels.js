@@ -166,6 +166,12 @@ function bindShare(box, d) {
   });
 }
 
+function mixOrder(n) {
+  const a = [];
+  for (let i = 0; i < n; i++) a.push(i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
 function play(box, d) {
   const answers = [], t0 = Date.now();
   let i = 0;
@@ -173,7 +179,8 @@ function play(box, d) {
     const it = d.items[i];
     box.innerHTML = '<section class="card dp-q"><div class="dp-top"><span>Question ' + (i + 1) + ' / ' + d.items.length + '</span>' +
       '<span class="dp-bar"><i style="transform:scaleX(' + (i / d.items.length) + ')"></i></span></div><h2>' + esc(it.q) + '</h2><div class="dp-opts">' +
-      it.o.map(function (o, j) { return '<button type="button" class="lp-opt" data-o="' + j + '"><span>' + 'ABCD'.charAt(j) + '</span>' + esc(o) + '</button>'; }).join('') + '</div></section>';
+      // shown in a new order (in the chapter data the answer is most often the 2nd); data-o keeps the data index sent to the server
+      mixOrder(it.o.length).map(function (j, k) { return '<button type="button" class="lp-opt" data-o="' + j + '"><span>' + 'ABCD'.charAt(k) + '</span>' + esc(it.o[j]) + '</button>'; }).join('') + '</div></section>';
     const opts = box.querySelectorAll('[data-o]');
     for (let k = 0; k < opts.length; k++) opts[k].addEventListener('click', function () {
       answers.push(+this.getAttribute('data-o'));

@@ -248,6 +248,10 @@ function lev(a, b) {
   }
   return prev[n];
 }
+function buzz(ok) {
+  if (!motionOK() || !navigator.vibrate) return;
+  try { navigator.vibrate(ok ? 12 : [30, 50, 30]); } catch (e) { /* not allowed */ }
+}
 function motionOK() {
   return store.settings().anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -260,6 +264,19 @@ function distractors(word, field, n) {
   const group = shuffle(pool.filter(function (w) { return w.group === word.group && w.deck !== word.deck; }));
   const other = shuffle(pool.filter(function (w) { return w.group !== word.group; }));
   const out = [], seen = [word[field]];
+  // a trap first: the option that looks most like the answer (same start, close spelling)
+  if (field === 'w' && n > 1) {
+    const a = norm(word.w);
+    let best = null, bestScore = 0;
+    same.concat(group).forEach(function (w) {
+      if (seen.indexOf(w.w) !== -1) return;
+      const b = norm(w.w);
+      let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+      const score = p * 2 + (3 - Math.min(3, lev(a, b))) + (Math.abs(a.length - b.length) <= 2 ? 1 : 0);
+      if (score > bestScore) { bestScore = score; best = w; }
+    });
+    if (best && bestScore >= 3) { out.push(best); seen.push(best.w); }
+  }
   same.concat(group, other).forEach(function (w) {
     if (out.length < n && seen.indexOf(w[field]) === -1) { out.push(w); seen.push(w[field]); }
   });
@@ -325,7 +342,7 @@ function exFor(w, kind) {
     ex.ans = ex.truth ? 0 : 1;
   }
   if (kind === 'oeuvre') {
-    const bs = availableBooks();
+    const bs = shuffle(availableBooks());
     ex.options = labels(bs.map(function (b) { return b.title; }));
     ex.ans = bs.map(function (b) { return b.id; }).indexOf(w.book);
   }
@@ -353,22 +370,26 @@ function boxOf(w) {
   return r && !r.known ? r.box || 0 : (r && r.known ? 4 : 0);
 }
 
-// first questions after learning: recognise. For a work's facts: complete the sentence, true or false, which work.
-function easyKind(w) {
-  if (!w.ask) return 'meaning';
-  if (w.kind === 'frise') return Math.random() < 0.5 ? 'word' : 'meaning';
-  const r = Math.random();
-  return r < 0.4 ? 'word' : r < 0.7 ? 'tf' : 'oeuvre';
+// The kinds a work's fact or a word can be asked in, easy (just learnt) or hard (remember without help).
+function kindsFor(w, hard) {
+  if (!w.ask) return hard ? ['type', 'word', 'listen', 'arabic'] : ['meaning', 'word'];
+  if (w.kind === 'frise') return hard ? ['order', 'tf', 'word'] : ['word', 'meaning'];
+  if (!hard) return w.kind === 'maison' ? ['word', 'tf'] : ['word', 'tf', 'oeuvre'];
+  const typ = w.noType ? 'meaning' : 'type';
+  if (w.kind === 'persos' || w.kind === 'themes') return ['intrus', typ, 'tf', 'oeuvre'];
+  if (w.kind === 'fiche') return ['oeuvre', typ, 'tf', 'meaning'];
+  return [typ, 'tf', 'word'];
 }
-// later questions: remember without help
-function hardKind(w) {
-  if (!w.ask) return Math.random() < 0.5 ? 'type' : 'word';
-  if (w.kind === 'frise') return Math.random() < 0.55 ? 'order' : 'tf';
-  if (w.kind === 'persos' || w.kind === 'themes') return Math.random() < 0.5 ? 'intrus' : (w.noType ? 'meaning' : 'type');
-  if (w.kind === 'fiche') { const r = Math.random(); return r < 0.35 ? 'oeuvre' : r < 0.7 && !w.noType ? 'type' : r < 0.85 ? 'tf' : 'meaning'; }
-  return w.noType ? 'meaning' : 'type';
+// one exercise per item, the kinds shared out so that no kind is used twice while another is left
+function varied(words, hard) {
+  const used = {};
+  return shuffle(words).map(function (w) {
+    const ks = shuffle(kindsFor(w, hard)).sort(function (a, b) { return (used[a] || 0) - (used[b] || 0); });
+    const ex = exFor(w, ks[0]);
+    used[ks[0]] = (used[ks[0]] || 0) + 1;
+    return ex;
+  });
 }
-
 // never the same item twice in a row, and the kinds of question change as much as possible
 function spread(list) {
   const a = shuffle(list);
@@ -387,28 +408,28 @@ function spread(list) {
 function buildQueue(words) {
   const q = [], round2 = [], fresh = [], seen = [];
   words.forEach(function (w) { (boxOf(w) === 0 ? fresh : seen).push(w); });
+  // Questions wait: after a card, the student answers on the earlier cards first and on only one item of
+  // the new card, so the order of the questions never follows the order of the cards.
+  let waiting = [];
   for (let i = 0; i < fresh.length; i += 3) {
     const chunk = fresh.slice(i, i + 3);
-    if (chunk[0].ask) {
-      q.push({ type: 'study', words: chunk, w: chunk[0] });
-      q.push.apply(q, spread(chunk.map(function (w) { return exFor(w, easyKind(w)); })));
-    } else {
-      // A, B, question on A, C, question on B, question on C: never asked right after its explanation
-      q.push({ type: 'intro', w: chunk[0] });
-      if (chunk[1]) q.push({ type: 'intro', w: chunk[1] });
-      q.push(exFor(chunk[0], 'meaning'));
-      if (chunk[2]) q.push({ type: 'intro', w: chunk[2] });
-      if (chunk[1]) q.push(exFor(chunk[1], 'meaning'));
-      if (chunk[2]) q.push(exFor(chunk[2], 'meaning'));
-    }
-    chunk.forEach(function (w) { round2.push(exFor(w, hardKind(w))); });
+    if (chunk[0].ask) q.push({ type: 'study', words: chunk, w: chunk[0] });
+    else chunk.forEach(function (w) { q.push({ type: 'intro', w: w }); });
+    const mine = varied(chunk, false);
+    const now = waiting.concat(mine.slice(0, i ? 1 : 2));
+    waiting = mine.slice(i ? 1 : 2);
+    const mixedNow = spread(now), last = chunk[chunk.length - 1];
+    // never a question on the word whose card was just shown
+    if (!chunk[0].ask && mixedNow.length > 1 && mixedNow[0].w.id === last.id) { const t = mixedNow[0]; mixedNow[0] = mixedNow[1]; mixedNow[1] = t; }
+    q.push.apply(q, mixedNow);
+    round2.push.apply(round2, varied(chunk, true));
   }
   const mid = [];
   seen.forEach(function (w) {
     const box = boxOf(w);
     if (w.ask) {
-      mid.push(exFor(w, box <= 1 ? easyKind(w) : hardKind(w)));
-      if (box <= 2) round2.push(exFor(w, hardKind(w)));
+      mid.push(varied([w], box > 1)[0]);
+      if (box <= 2) round2.push(varied([w], true)[0]);
     } else if (box === 1) {
       mid.push(exFor(w, Math.random() < 0.5 ? 'word' : 'arabic'));
       round2.push(exFor(w, 'listen'));
@@ -419,7 +440,7 @@ function buildQueue(words) {
       mid.push(exFor(w, 'type'));
     }
   });
-  q.push.apply(q, spread(mid));
+  q.push.apply(q, spread(mid.concat(waiting)));
   // pairs game in the middle, with items of distinct meanings
   const pw = [], ds = [];
   shuffle(words).forEach(function (w) { if (pw.length < 4 && ds.indexOf(w.d) === -1) { pw.push(w); ds.push(w.d); } });
@@ -608,24 +629,64 @@ function feedback(ok, ex, extra) {
     '<button type="button" class="btn btn-block btn-lg wg-go" data-g="next">Continuer</button></div>';
   foot.classList.add('has-fb');
   G.state = 'fb';
+  revealAbove(foot);
   const btn = foot.querySelector('[data-g=next]');
   if (btn) btn.focus({ preventScroll: true });
 }
 
+// « +10 XP » rises from the right answer
+function floatXp(el) {
+  if (!el || !motionOK()) return;
+  const t = document.createElement('span');
+  t.className = 'wg-xp';
+  t.setAttribute('aria-hidden', 'true');
+  t.textContent = '+' + (10 + (G.combo >= 3 ? 5 : 0)) + ' XP';
+  el.appendChild(t);
+  setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1100);
+}
+// 3, 5, 10… right answers in a row: a short banner under the top bar
+function streakBanner() {
+  if ([3, 5, 10, 15, 20].indexOf(G.combo) === -1) return;
+  const top = G.root.querySelector('.wg-top');
+  if (!top) return;
+  const old = G.root.querySelector('.wg-streak'); if (old) old.parentNode.removeChild(old);
+  const b = document.createElement('div');
+  b.className = 'wg-streak';
+  b.setAttribute('role', 'status');
+  b.innerHTML = icon('flame') + '<b>' + G.combo + ' de suite !</b>';
+  top.parentNode.insertBefore(b, top.nextSibling);
+  setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 1800);
+}
+function revealAbove(foot) {
+  setTimeout(function () {
+    // the sheet is still sliding in: measure the footer it sits in, which does not move
+    const shown = G && G.root.querySelector('.wg-opts, .wg-input, .wg-order, .wg-pairs');
+    if (!shown) return;
+    const gap = shown.getBoundingClientRect().bottom - foot.getBoundingClientRect().top + 14;
+    if (gap > 0) window.scrollBy({ top: gap, behavior: motionOK() ? 'smooth' : 'auto' });
+  }, 60);
+}
 function mark(ex, ok) {
   G.answers++;
+  buzz(ok);
   if (ok) {
     G.right++; G.combo++; G.best = Math.max(G.best, G.combo);
     G.xp += 10 + (G.combo >= 3 ? 5 : 0);
     if (G.results[ex.w.id] === undefined) G.results[ex.w.id] = true;
     SFX.ok();
+    streakBanner();
   } else {
     G.combo = 0;
     G.results[ex.w.id] = false;
     SFX.ko();
     // see the word again later in the session (twice at most)
     const n = G.retries[ex.w.id] || 0;
-    if (n < 2) { G.retries[ex.w.id] = n + 1; G.queue.push(exFor(ex.w, ex.w.ask ? (ex.type === 'word' ? 'tf' : 'word') : ex.type === 'type' ? 'word' : 'meaning')); }
+    if (n < 2) {
+      G.retries[ex.w.id] = n + 1;
+      const again = exFor(ex.w, ex.w.ask ? (ex.type === 'word' ? 'tf' : 'word') : ex.type === 'type' ? 'word' : 'meaning');
+      const at = Math.min(G.queue.length, G.i + 3 + Math.floor(Math.random() * 3));
+      G.queue.splice(at, 0, again);
+    }
   }
   const c = G.root.querySelector('.wg-combo');
   if (c) {
@@ -671,11 +732,12 @@ function check() {
   for (let i = 0; i < btns.length; i++) {
     btns[i].disabled = true;
     const k = btns[i].querySelector('.k');
-    if (i === right) { btns[i].classList.add('right'); if (k) k.innerHTML = MARK_OK; }
+    if (i === right) { btns[i].classList.add('right'); if (!ok) btns[i].classList.add('show-right'); if (k) k.innerHTML = MARK_OK; }
     else if (i === G.sel) { btns[i].classList.add('wrong'); if (k) k.innerHTML = MARK_KO; }
     else btns[i].classList.add('dim');
   }
   mark(ex, ok);
+  if (ok) floatXp(btns[right]);
   feedback(ok, ex);
 }
 

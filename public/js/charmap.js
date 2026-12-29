@@ -2,6 +2,28 @@
 // Touching a character lights up their links and shows their card. Our own words, from the characters' cards in books.js.
 import { esc } from './ui.js';
 import { icon } from './icons.js';
+import * as store from './store.js';
+
+// When each character comes into the story: the first chapter (part) whose list of characters or summary names
+// them, in Miftah's own chapter data. A link shows once both characters are there (the slider under the map).
+const ALIAS = {
+  boite: { sm: 'Sidi Mohammed', lz: 'Zoubida', sa: 'Abdeslam', ch: 'Chouafa', ar: 'Arafi', fb: 'Bziouya', la: 'Aïcha', ml: 'Moulay Larbi',
+    sl: 'Salama', fq: 'fqih', ra: 'Rahma', dr: 'Driss', zi: 'Zineb' },
+  'dernier-jour': { co: 'condamné', ma: 'Marie', me: 'mère|femme|épouse', pe: 'Pepa', pr: 'prêtre|aumônier', hu: 'huissier',
+    ge: 'geôlier|guichetier|directeur|gardien', bo: 'bourreau|exécuteur', fo: 'foule|peuple', fr: 'friauche', gd: 'gendarme' },
+  antigone: { an: 'Antigone', cr: 'Créon', is: 'Ismène', no: 'Nourrice', he: 'Hémon', eu: 'Eurydice', ep: 'Étéocle|Polynice',
+    ga: 'garde', ms: 'Messager', pa: 'page', ch: 'Prologue|Chœur' }
+};
+function firstSeen(b, id) {
+  const a = ALIAS[b.id] && ALIAS[b.id][id];
+  if (!a || !b.chapters) return 1;
+  const re = new RegExp(a, 'i');
+  for (let i = 0; i < b.chapters.length; i++) {
+    const c = b.chapters[i];
+    if ((c.personnages || []).some(function (p) { return re.test(p); }) || re.test([].concat(c.resume || []).join(' '))) return c.n;
+  }
+  return 1;
+}
 
 const KINDS = {
   famille: ['Famille', '#2a6bb5'],
@@ -74,17 +96,17 @@ export function hasCharMap(bookId) { return !!MAPS[bookId]; }
 export function charMap(b) {
   const m = MAPS[b.id];
   if (!m) return '';
-  const nodes = placed(m), at = {};
-  nodes.forEach(function (n) { at[n[0]] = n; });
+  const nodes = placed(m), at = {}, from = {};
+  nodes.forEach(function (n) { at[n[0]] = n; from[n[0]] = firstSeen(b, n[0]); });
   const lines = m.links.map(function (l, i) {
-    const a = at[l[0]], z = at[l[1]];
-    return '<line class="cm-l" data-a="' + l[0] + '" data-b="' + l[1] + '" x1="' + a[3] + '" y1="' + a[4] + '" x2="' + z[3] + '" y2="' + z[4] + '" stroke="' + KINDS[l[2]][1] + '"' +
+    const a = at[l[0]], z = at[l[1]], f = Math.max(from[l[0]], from[l[1]]);
+    return '<line class="cm-l" data-from="' + f + '" data-a="' + l[0] + '" data-b="' + l[1] + '" x1="' + a[3] + '" y1="' + a[4] + '" x2="' + z[3] + '" y2="' + z[4] + '" stroke="' + KINDS[l[2]][1] + '"' +
       (l[2] === 'lien' ? ' stroke-dasharray="5 5"' : '') + '/>' +
-      '<text class="cm-lt" data-a="' + l[0] + '" data-b="' + l[1] + '" x="' + Math.round((a[3] + z[3]) / 2) + '" y="' + Math.round((a[4] + z[4]) / 2) + '" fill="' + KINDS[l[2]][1] + '">' + esc(l[3]) + '</text>';
+      '<text class="cm-lt" data-from="' + f + '" data-a="' + l[0] + '" data-b="' + l[1] + '" x="' + Math.round((a[3] + z[3]) / 2) + '" y="' + Math.round((a[4] + z[4]) / 2) + '" fill="' + KINDS[l[2]][1] + '">' + esc(l[3]) + '</text>';
   }).join('');
   const dots = nodes.map(function (n) {
     const r = n[5] ? 24 : 17, ini = n[2].replace(/^(Le |La |Les |L’|Si |Sidi |Lalla |Moulay )/, '').charAt(0);
-    return '<g class="cm-n' + (n[5] ? ' main' : '') + '" data-cm="' + n[0] + '" tabindex="0" role="button" aria-label="' + esc(n[2]) + '" transform="translate(' + n[3] + ' ' + n[4] + ')">' +
+    return '<g class="cm-n' + (n[5] ? ' main' : '') + '" data-from="' + from[n[0]] + '" data-cm="' + n[0] + '" tabindex="0" role="button" aria-label="' + esc(n[2]) + '" transform="translate(' + n[3] + ' ' + n[4] + ')">' +
       '<circle r="' + (r + 8) + '" class="cm-hit"/><circle r="' + r + '" class="cm-c"/><text class="cm-i" y="5">' + esc(ini) + '</text>' +
       '<text class="cm-t" y="' + (r + 15) + '">' + esc(n[2]) + '</text></g>';
   }).join('');
@@ -94,7 +116,36 @@ export function charMap(b) {
   return '<div class="card cm-card" id="charmap" data-book="' + b.id + '" style="--c:' + b.color + '">' +
     '<div class="cm-head">' + icon('network') + '<span><b>La carte des personnages</b><small>Touche un personnage pour voir ses liens.</small></span></div>' +
     '<svg class="cm-svg" viewBox="0 0 400 365" role="group" aria-label="Carte des personnages">' + lines + dots + '</svg>' +
+    timeline(b) +
     '<div class="cm-legend">' + legend + '</div><div class="cm-info" id="cm-info" aria-live="polite"></div></div>';
+}
+
+// the slider: see the characters and their links appear chapter after chapter
+function timeline(b) {
+  const total = (b.chapters || []).length;
+  if (total < 2) return '';
+  const last = store.last();
+  const mine = last && last.book === b.id ? last.ch : 0;
+  return '<div class="cm-time">' +
+    '<button type="button" class="cm-play" id="cm-play" aria-label="Voir les personnages arriver, chapitre après chapitre">' + icon('play') + '</button>' +
+    '<span class="cm-range"><input type="range" id="cm-range" min="1" max="' + total + '" step="1" value="' + total + '" aria-label="' + b.unitLabel + ' affiché">' +
+    '<span class="cm-ch" id="cm-ch" aria-live="polite">Toute l’œuvre</span></span>' +
+    (mine ? '<button type="button" class="btn btn-ghost btn-sm cm-mine" id="cm-mine" data-n="' + mine + '">Jusqu’à mon ' + b.unitLabel.toLowerCase() + ' (' + mine + ')</button>' : '') +
+    '</div>';
+}
+function showUntil(box, b, n) {
+  const total = b.chapters.length;
+  const els = box.querySelectorAll('[data-from]');
+  for (let i = 0; i < els.length; i++) {
+    const f = +els[i].getAttribute('data-from');
+    els[i].classList.toggle('later', f > n);
+    els[i].classList.toggle('fresh', f === n && n < total);
+  }
+  const c = b.chapters[n - 1];
+  const lab = box.querySelector('#cm-ch');
+  if (lab) lab.textContent = n >= total ? 'Toute l’œuvre' : b.unitLabel + ' ' + n + ' · ' + (c ? c.title : '');
+  const r = box.querySelector('#cm-range');
+  if (r) { r.value = n; r.style.setProperty('--p', ((n - 1) / Math.max(1, total - 1) * 100).toFixed(1) + '%'); }
 }
 
 // after the page is painted: select the main character and listen to touches
@@ -104,7 +155,13 @@ export function bindCharMap(root, b) {
   const m = MAPS[b.id], nodes = placed(m), byId = {};
   nodes.forEach(function (n) { byId[n[0]] = n; });
   const person = function (name) { return (b.personnages || []).filter(function (p) { return p.nom === name; })[0]; };
+  let picked = nodes[0][0];
+  function seenAt(cid) { const g = box.querySelector('[data-cm="' + cid + '"]'); return g ? +g.getAttribute('data-from') : 1; }
   function select(id) {
+    const rg = box.querySelector('#cm-range'), upto = rg ? +rg.value : 1e9;
+    // a character not yet in the story: back to the main one
+    if (seenAt(id) > upto) id = nodes[0][0];
+    picked = id;
     const all = box.querySelectorAll('.cm-n');
     for (let i = 0; i < all.length; i++) all[i].classList.remove('on', 'near');
     const ls = box.querySelectorAll('.cm-l, .cm-lt');
@@ -121,16 +178,45 @@ export function bindCharMap(root, b) {
     box.classList.toggle('many', m.links.filter(function (l) { return l[0] === id || l[1] === id; }).length > 4);
     const g = box.querySelector('[data-cm="' + id + '"]'); if (g) g.classList.add('on');
     const n = byId[id], p = person(n[1]);
-    const rel = m.links.filter(function (l) { return l[0] === id || l[1] === id; }).map(function (l) {
+    const mineL = m.links.filter(function (l) { return l[0] === id || l[1] === id; });
+    // only the links already in the story at the chapter shown by the slider
+    const now = mineL.filter(function (l) { return Math.max(seenAt(l[0]), seenAt(l[1])) <= upto; });
+    const later = mineL.length - now.length;
+    const rel = now.map(function (l) {
       const other = byId[l[0] === id ? l[1] : l[0]];
       return '<li><i style="background:' + KINDS[l[2]][1] + '"></i><b>' + esc(other[2]) + '</b> : ' + esc(l[3]) + '</li>';
     }).join('');
     box.querySelector('#cm-info').innerHTML = '<h3>' + esc(n[2]) + (p && p.ar ? ' <span class="ar-inline" lang="ar">' + esc(p.ar) + '</span>' : '') + '</h3>' +
-      (p ? '<p class="small">' + p.role + '</p>' : '') + (rel ? '<ul class="cm-rel">' + rel + '</ul>' : '');
+      (p ? '<p class="small">' + p.role + '</p>' : '') + (rel ? '<ul class="cm-rel">' + rel + '</ul>' : '') +
+      (later ? '<p class="small muted">' + icon('clock') + ' ' + later + ' autre' + (later > 1 ? 's liens arrivent' : ' lien arrive') + ' plus loin dans l’œuvre.</p>' : '');
   }
   box.addEventListener('click', function (ev) {
     const g = ev.target.closest('[data-cm]');
     if (g) select(g.getAttribute('data-cm'));
+  });
+  // the slider and the « play » button
+  const range = box.querySelector('#cm-range'), play = box.querySelector('#cm-play'), mine = box.querySelector('#cm-mine');
+  let timer = null;
+  function stop() { if (timer) { clearInterval(timer); timer = null; } if (play) { play.classList.remove('on'); play.innerHTML = icon('play'); } }
+  if (range) {
+    range.addEventListener('input', function () { stop(); showUntil(box, b, +range.value); select(picked); });
+    showUntil(box, b, +range.value);
+  }
+  if (mine) mine.addEventListener('click', function () { stop(); showUntil(box, b, +mine.getAttribute('data-n')); select(picked); });
+  if (play) play.addEventListener('click', function () {
+    if (timer) { stop(); return; }
+    const total = b.chapters.length;
+    let n = 1;
+    play.classList.add('on'); play.innerHTML = icon('pause');
+    showUntil(box, b, n);
+    select(picked);
+    timer = setInterval(function () {
+      if (!document.body.contains(box)) { stop(); return; }
+      n++;
+      showUntil(box, b, n);
+      select(picked);
+      if (n >= total) stop();
+    }, Math.max(260, Math.round(12000 / total)));
   });
   box.addEventListener('keydown', function (ev) {
     const g = ev.target.closest('[data-cm]');

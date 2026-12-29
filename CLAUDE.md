@@ -65,6 +65,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   one (the current work, `settings.book`, from `bookForPath()`) is a card listing its pages Chapitres / Cours / Examens /
   Production écrite with counts (`#/livre/:id`, `/cours`, `/examens`, `/ecrit`); then shared pages. The highlight takes the work's colour. Only `.nav-scroll` scrolls, so the progress card stays visible.
   The hubs show a work switcher (`bookChips()` in `booknav.js`). The sliding highlight `.tab-ind` is placed by `moveIndicator()`.
+- Design tokens (`:root` in style.css): fixed brand colours `--brand-*` (same in both themes: use them instead of a hex),
+  theme colours (`--bg`, `--surface`, `--ink`, `--primary`… changed by the dark block), text scale `--t-3xs` … `--t-5xl` (em),
+  spacing `--sp-*`, corners `--r-xs` … `--r-xl` / `--r-pill`, elevation `--e-1` … `--e-3` / `--e-press`, motion `--ease-out` /
+  `--ease-spring` / `--ease-soft`, `--dur-1` … `--dur-4`. Living style guide: `#/design` (`design.js`, open to all, not in the menus):
+  check new components there in light and dark. No star (zellige) pattern anywhere.
 - Theme: `settings.theme` = light / dark / auto, applied as `html[data-theme]` by `js/theme-boot.js` (before paint) and
   `applySettings()`; the top-bar button toggles it. Dark colours are the `html[data-theme="dark"]` block at the end of `style.css`:
   any new light-only colour needs a dark override there.
@@ -92,6 +97,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Pages `#/a-propos` and `#/confidentialite` (`pages.js`), and on every page a footer `pageFoot()` with « Signaler une erreur »
   (a GitHub issue with only the page address and title: never ask for personal details; many users are minors).
 - Share preview: Open Graph / Twitter tags in `index.html`, image `public/og.jpg` (1200×630, drawn from `tools/og.html`).
+- Quizzes are never in data order: `quizHtml()` shuffles questions and options (data-q / data-o keep the data indexes, « Aucun »…
+  stays last), as do duels and the trial question. The word game shares the kinds out (`kindsFor()` / `varied()`), asks a new card's
+  items later (never right after the card), puts a look-alike option first in `distractors()`, and brings a missed item back 3-5
+  questions later. Answer motion: `show-right` on the right option after a mistake, `floatXp()`, `streakBanner()`, `buzz()`
+  (vibration, Animations setting); `revealAbove()` scrolls so the feedback sheet never hides the answers.
 - Words: `public/js/wordgame.js` builds word decks (chapter vocab, figures de style, connecteurs), word states
   (spaced repetition, Leitner boxes in `store.words`, plus "Je connais"), and the word game (new word, meaning, word,
   Arabic, listening with the device voice, typing, pairs; XP and day streak in `store`). Pages: `#/mots`, `#/mots/:deck`,
@@ -153,6 +163,12 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Bell `#bell-btn` (`notifs.js`): advice and proposals built on the phone (streak, words due, weak type, J-x, works not started, daily tip),
   admin announcements and class challenges not played (`setRemote`); seen ids in `settings.notifSeen`.
 - Character map on the book page: `charmap.js` (`MAPS[book]` nodes + links with kinds famille / amour / conflit / pouvoir / lien).
+  A slider (and « play ») shows the story chapter by chapter: a character arrives at the first chapter whose `personnages` or
+  `resume` names it (`ALIAS[book]`), a link once both are there; the card lists only the links already in the story.
+- Programme map `#/carte` (`progmap.js`): every chapter of the 3 works as a dot coloured by `mastery()`, « Tu es ici » (store.last),
+  real exams per chapter, next step per work, days left.
+- « Radiographie du texte » in the Dernier Jour reader (`xray.js`): highlights lexical fields (mort, prison, temps, peur), the « je »,
+  connectors, comparisons (marks on text nodes), direct speech and !/? sentences, with counts; says the clues are automatic.
 - Exam-eve sheet `#/livre/:id/fiche` (`revsheet.js`, print styles at the end of style.css); quotes only from Le Dernier Jour (`QUOTES`, checked in dernier-texte.js).
 - Défis `#/defis`, `#/defi/:code` (`duels.js`): 3-6 quiz questions of a chapter, shared by code or posted to the student's Miftah class.
   Server: tables `duels`, `duel_plays` (first try counts, scored on the server, answers hidden until played), `privacy` (`hide_name`):
