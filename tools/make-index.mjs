@@ -14,7 +14,7 @@ const books = {
   antigone: ['antigone-a.js', 'antigone-b.js']
 };
 const exams = [['exams-blancs-a.js', 'BLANCS_A'], ['exams-blancs-b.js', 'BLANCS_B'], ['exams-reels.js', 'REAL_EXAMS'],
-  ['exams-dernier.js', 'BLANCS_DJ'], ['exams-antigone.js', 'BLANCS_AN'], ['exams-reels-b.js', 'REAL_EXAMS_B']];
+  ['exams-dernier.js', 'BLANCS_DJ'], ['exams-antigone.js', 'BLANCS_AN'], ['exams-reels-b.js', 'REAL_EXAMS_B'], ['exams-reels-c.js', 'REAL_EXAMS_C']];
 
 const chapters = {};
 for (const id of Object.keys(books)) {

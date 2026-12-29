@@ -709,37 +709,111 @@ function worksView() {
 }
 
 // ---------------------------------------------------------------- the trial question of the public home page
-// Three exam-style questions a visitor can answer before having an account (a different one each day).
-const TRY_QS = [
-  { k: 'Figure de style', q: '« La maison dormait encore quand l’enfant se leva. » Quelle figure de style reconnais-tu ?',
-    o: ['Une comparaison', 'Une personnification', 'Une hyperbole', 'Une antithèse'], r: 1,
-    why: 'La maison « dort » : on donne à un objet une action humaine. C’est une personnification. À l’examen, nomme la figure, cite-la, puis donne son effet : elle rend le lieu vivant.' },
-  { k: 'Fiche de l’œuvre', q: 'Antigone de Jean Anouilh est…',
-    o: ['un roman autobiographique', 'une tragédie moderne jouée en 1944', 'un roman à thèse de 1829', 'un recueil de poèmes'], r: 1,
-    why: 'Antigone est une tragédie moderne, jouée à Paris en 1944, sous l’Occupation. La fiche d’identité (auteur, genre, date) est presque toujours la 1re question de l’examen.' },
-  { k: 'Comprendre l’œuvre', q: 'Dans Le Dernier Jour d’un condamné, Victor Hugo veut surtout…',
-    o: ['raconter une histoire d’amour', 'décrire Paris au XIXe siècle', 'dénoncer la peine de mort', 'faire rire le lecteur'], r: 2,
-    why: 'C’est un roman à thèse : en faisant vivre au lecteur les dernières semaines d’un condamné, Hugo dénonce la peine de mort. Le crime n’est jamais dit, pour que chacun se sente concerné.' }
-];
-function trialHtml() {
-  const i = Math.floor(Date.now() / 86400000) % TRY_QS.length, t = TRY_QS[i];
-  return '<section class="card lp-try" id="lp-try"><div class="lp-try-head"><span class="lp-fico">' + icon('target') + '</span><span><small>Essaie maintenant · ' + t.k + '</small>' +
-    '<b>Une vraie question d’examen</b></span></div><p class="lp-q">' + t.q + '</p><div class="lp-opts">' +
-    t.o.map(function (o, j) { return '<button type="button" class="lp-opt" data-action="lp-try" data-q="' + i + '" data-o="' + j + '"><span>' + 'ABCD'.charAt(j) + '</span>' + o + '</button>'; }).join('') +
-    '</div><div class="lp-why" id="lp-why" hidden></div></section>';
+// Exam-style questions a visitor can answer before having an account: six per work, the student picks the work
+// (chips) and goes from one question to the next. `ex` names the real regional exam that asked the same thing.
+const TRY_QS = {
+  boite: [
+    { k: 'Figure de style', q: '« La maison dormait encore quand l’enfant se leva. » Quelle figure de style reconnais-tu ?',
+      o: ['Une comparaison', 'Une personnification', 'Une hyperbole', 'Une antithèse'], r: 1,
+      why: 'La maison « dort » : on donne à un objet une action humaine. C’est une personnification. À l’examen, nomme la figure, cite-la, puis donne son effet : elle rend le lieu vivant.' },
+    { k: 'Fiche de l’œuvre', q: 'La Boîte à merveilles d’Ahmed Sefrioui (1954) est…',
+      o: ['un roman autobiographique', 'une tragédie moderne', 'un roman à thèse', 'un recueil de contes'], r: 0,
+      why: 'C’est un roman autobiographique : Sefrioui, adulte, raconte à la 1re personne ses souvenirs d’enfant à Fès. Auteur, genre et date : c’est la 1re question de presque chaque examen.' },
+    { k: 'Situer l’œuvre', q: 'Dans quelle ville se déroule l’histoire de Sidi Mohammed ?',
+      o: ['Marrakech', 'Tanger', 'Fès', 'Rabat'], r: 2, ex: 'Souss-Massa 2024',
+      why: 'À Fès, dans la vieille médina, surtout dans la maison Dar Chouafa où plusieurs familles vivent ensemble.' },
+    { k: 'Personnages', q: 'Pourquoi le père, Sidi Abdeslam, quitte-t-il Fès pendant un temps ?',
+      o: ['Pour un pèlerinage', 'Il a perdu son capital et part travailler aux moissons', 'Pour se remarier', 'Pour soigner son fils'], r: 1, ex: 'Laâyoune 2024',
+      why: 'Ruiné après la perte de tout son capital au souk, il part moissonner à la campagne pour gagner de l’argent : c’est le tournant du roman (chapitre 9).' },
+    { k: 'Figure de style', q: '« Le soir, je revins à la maison mort de fatigue. » Quelle figure de style ?',
+      o: ['Une métaphore', 'Une litote', 'Une hyperbole', 'Une personnification'], r: 2, ex: 'Tanger-Tétouan 2024',
+      why: '« Mort de fatigue » exagère pour dire qu’il est épuisé : c’est une hyperbole. Elle met en valeur l’intensité de son état après le nettoyage du msid.' },
+    { k: 'Langue', q: '« Il dit à ma mère que je devenais vraiment un homme. » La subordonnée est…',
+      o: ['relative', 'circonstancielle de temps', 'complétive', 'circonstancielle de cause'], r: 2, ex: 'Tanger-Tétouan 2024',
+      why: 'Introduite par « que » après le verbe « dit », elle est complément d’objet : c’est une subordonnée complétive (conjonctive).' }
+  ],
+  antigone: [
+    { k: 'Fiche de l’œuvre', q: 'Antigone de Jean Anouilh est…',
+      o: ['un roman autobiographique', 'une tragédie moderne jouée en 1944', 'un roman à thèse de 1829', 'un recueil de poèmes'], r: 1,
+      why: 'Antigone est une tragédie moderne, jouée à Paris en 1944, sous l’Occupation. La fiche d’identité (auteur, genre, date) est presque toujours la 1re question de l’examen.' },
+    { k: 'Comprendre la pièce', q: 'Pourquoi Antigone est-elle condamnée à mort ?',
+      o: ['Elle a trahi Thèbes', 'Elle a recouvert de terre le corps de Polynice malgré l’interdiction', 'Elle a refusé d’épouser Hémon', 'Elle a menacé Créon'], r: 1, ex: 'Casablanca-Settat 2024',
+      why: 'Créon a interdit d’enterrer Polynice, traître à la cité. Antigone recouvre de terre le corps de son frère : elle choisit la loi du cœur contre la loi du roi.' },
+    { k: 'Personnages', q: 'Qui raconte à Créon la mort d’Antigone et d’Hémon dans le tombeau ?',
+      o: ['Le Garde', 'La Nourrice', 'Le Messager', 'Ismène'], r: 2, ex: 'Drâa-Tafilalet 2024',
+      why: 'C’est le Messager. Dans la tragédie, les morts violentes ne sont pas jouées sur scène : on les raconte.' },
+    { k: 'Figure de style', q: '« Créon ne peut pas éviter ce regard comme la lame. » Quelle figure de style ?',
+      o: ['Une métaphore', 'Une comparaison', 'Une antithèse', 'Une gradation'], r: 1, ex: 'Drâa-Tafilalet 2024',
+      why: 'L’outil « comme » rapproche le regard d’Hémon d’une lame : c’est une comparaison. Elle montre un regard haineux qui blesse Créon comme une arme.' },
+    { k: 'Situer le passage', q: 'Que donne Antigone au Garde pour qu’il écrive sa lettre à Hémon ?',
+      o: ['De l’argent', 'Sa bague en or', 'Son collier', 'Une promesse de grâce'], r: 1, ex: 'Casablanca-Settat 2024',
+      why: 'Elle lui offre sa bague en or. Le Garde, qui avait d’abord refusé par peur des ennuis, accepte et écrit dans son carnet.' },
+    { k: 'Structure', q: 'Dans Antigone, le Prologue…',
+      o: ['présente les personnages et annonce leur destin', 'raconte la mort d’Antigone', 'est un dialogue entre Créon et Hémon', 'n’existe pas'], r: 0,
+      why: 'Le Prologue présente chaque personnage et dit dès le début qu’Antigone va mourir : le spectateur sait tout, la tragédie est en marche.' }
+  ],
+  'dernier-jour': [
+    { k: 'Comprendre l’œuvre', q: 'Dans Le Dernier Jour d’un condamné, Victor Hugo veut surtout…',
+      o: ['raconter une histoire d’amour', 'décrire Paris au XIXe siècle', 'dénoncer la peine de mort', 'faire rire le lecteur'], r: 2,
+      why: 'C’est un roman à thèse : en faisant vivre au lecteur les dernières semaines d’un condamné, Hugo dénonce la peine de mort. Le crime n’est jamais dit, pour que chacun se sente concerné.' },
+    { k: 'Fiche de l’œuvre', q: 'Le Dernier Jour d’un condamné a été publié en…',
+      o: ['1789', '1829', '1944', '1954'], r: 1, ex: 'Casablanca-Settat 2025',
+      why: 'En 1829, par Victor Hugo. 1944 est la date d’Antigone, 1954 celle de La Boîte à merveilles : ne les mélange pas !' },
+    { k: 'Lieux', q: 'Dans quelle prison le condamné est-il d’abord enfermé ?',
+      o: ['Bicêtre', 'La Bastille', 'Toulon', 'La Grève'], r: 0,
+      why: 'À Bicêtre (chapitres 1 à 22), puis à la Conciergerie ; l’exécution a lieu place de Grève, devant l’Hôtel de Ville.' },
+    { k: 'Situer le passage', q: 'D’où le condamné regarde-t-il le départ de la chaîne des forçats ?',
+      o: ['De sa cellule', 'Du tribunal', 'De la fenêtre de l’infirmerie', 'De la cour'], r: 2, ex: 'Casablanca-Settat 2025',
+      why: 'Après son évanouissement, on le porte à l’infirmerie ; de sa fenêtre, il voit partir les forçats vers le bagne de Toulon.' },
+    { k: 'Figure de style', q: '« Je vis les coups de bâton pleuvoir au hasard dans les charrettes. » Quelle figure de style ?',
+      o: ['Une comparaison', 'Une métaphore', 'Une litote', 'Une antithèse'], r: 1, ex: 'Casablanca-Settat 2025',
+      why: 'Les coups « pleuvent » : c’est une métaphore, sans outil de comparaison. Elle montre des coups nombreux, rapides et violents.' },
+    { k: 'Point de vue', q: 'Le condamné préfère-t-il le bagne à la guillotine ?',
+      o: ['Oui, il veut vivre à tout prix', 'Non : plutôt mille fois la mort que le bagne', 'Il ne sait pas', 'Il veut s’évader'], r: 1, ex: 'Casablanca-Settat 2025',
+      why: 'Après avoir vu les forçats, il s’écrie qu’il préfère mille fois la mort, l’échafaud plutôt que le bagne : la tonalité est pathétique.' }
+  ]
+};
+const TRY_ORDER = ['boite', 'antigone', 'dernier-jour'];
+const TRY_LABEL = { boite: 'La Boîte à merveilles', antigone: 'Antigone', 'dernier-jour': 'Le Dernier Jour' };
+const TRY = { b: TRY_ORDER[Math.floor(Date.now() / 86400000) % 3], i: 0 };
+function trialInner() {
+  const list = TRY_QS[TRY.b], t = list[TRY.i % list.length];
+  const chips = '<div class="lp-try-books" role="tablist">' + TRY_ORDER.map(function (id) {
+    const b = getBook(id);
+    return '<button type="button" role="tab" class="lp-tb' + (id === TRY.b ? ' on' : '') + '" aria-selected="' + (id === TRY.b) + '" data-action="lp-try-book" data-b="' + id + '" style="--c:' + b.color + '">' + TRY_LABEL[id] + '</button>';
+  }).join('') + '</div>';
+  return '<div class="lp-try-head"><span class="lp-fico">' + icon('target') + '</span><span class="lp-try-t"><small>Essaie maintenant · ' + t.k + '</small>' +
+    '<b>Une vraie question d’examen</b></span><em class="lp-try-n">' + ((TRY.i % list.length) + 1) + ' / ' + list.length + '</em></div>' + chips +
+    (t.ex ? '<p class="lp-try-ex">' + icon('exam') + ' Tombée à l’examen régional · ' + t.ex + '</p>' : '') +
+    '<p class="lp-q">' + t.q + '</p><div class="lp-opts">' +
+    t.o.map(function (o, j) { return '<button type="button" class="lp-opt" data-action="lp-try" data-o="' + j + '"><span>' + 'ABCD'.charAt(j) + '</span>' + o + '</button>'; }).join('') +
+    '</div><div class="lp-why" id="lp-why" hidden></div>';
 }
+function trialHtml() { return '<section class="card lp-try" id="lp-try">' + trialInner() + '</section>'; }
+function trialRedraw(focusSel) {
+  const box = document.getElementById('lp-try');
+  if (!box) return;
+  box.classList.remove('done');
+  box.innerHTML = trialInner();
+  const f = box.querySelector(focusSel || '.lp-opt');
+  if (f) f.focus();
+}
+function trialBook(el) { TRY.b = el.getAttribute('data-b'); TRY.i = 0; trialRedraw('.lp-tb.on'); }
+function trialNext() { TRY.i++; trialRedraw(); }
 function answerTrial(btn) {
   const box = document.getElementById('lp-try');
   if (!box || box.classList.contains('done')) return;
-  const t = TRY_QS[+btn.getAttribute('data-q')], o = +btn.getAttribute('data-o'), ok = o === t.r;
+  const list = TRY_QS[TRY.b], t = list[TRY.i % list.length], o = +btn.getAttribute('data-o'), ok = o === t.r;
   box.classList.add('done');
   const all = box.querySelectorAll('.lp-opt');
   for (let k = 0; k < all.length; k++) { all[k].disabled = true; if (k === t.r) all[k].classList.add('ok'); }
   if (!ok) btn.classList.add('ko');
+  const last = (TRY.i % list.length) === list.length - 1;
   const why = document.getElementById('lp-why');
   why.innerHTML = '<p class="lp-verdict ' + (ok ? 'ok' : 'ko') + '">' + icon(ok ? 'check-circle' : 'refresh') + (ok ? ' Bravo, c’est juste !' : ' Pas tout à fait…') + '</p><p>' + t.why + '</p>' +
     '<p class="lp-more">Dans Miftah, chaque question est corrigée comme celle-ci, avec le prof IA pour t’expliquer.</p>' +
-    '<a class="btn btn-gold" href="#/compte/creer">' + icon('user') + ' Crée ton compte pour continuer</a>';
+    '<div class="lp-try-act"><button type="button" class="btn btn-ghost" data-action="lp-try-next">' + (last ? icon('refresh') + ' Recommencer' : 'Question suivante ' + icon('arrow')) + '</button>' +
+    '<a class="btn btn-gold" href="#/compte/creer">' + icon('user') + ' Crée ton compte pour continuer</a></div>';
   why.hidden = false;
 }
 
@@ -3059,6 +3133,8 @@ app.addEventListener('click', async function (ev) {
   else if (action === 'retry-load') render();
   else if (action === 'print') window.print();
   else if (action === 'lp-try') answerTrial(el);
+  else if (action === 'lp-try-book') trialBook(el);
+  else if (action === 'lp-try-next') trialNext();
   else if (action === 'self-q') {
     const v = parseFloat(el.getAttribute('data-v'));
     store.recordQType(el.getAttribute('data-qt'), v);

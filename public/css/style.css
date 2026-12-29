@@ -3909,7 +3909,7 @@ html[data-theme="dark"] .as-wrap { background: rgba(0,0,0,.55); }
 .lp-try { margin-top: 6px; border: 2px solid rgba(233,162,59,.45); }
 .lp-try-head { display: flex; align-items: center; margin-bottom: 10px; }
 .lp-try-head .lp-fico { margin-right: 12px; background: var(--gold-soft); color: #a0650f; }
-.lp-try-head span:last-child { display: flex; flex-direction: column; }
+.lp-try-head span:last-child, .lp-try-head .lp-try-t { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .lp-try-head small { font-size: .74em; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #a0650f; }
 .lp-try-head b { font-size: 1.1em; }
 .lp-q { font-weight: 700; margin: 0 0 12px; font-size: 1.02em; }
@@ -4288,3 +4288,21 @@ html.no-anim .lp-qi { transition: none; }
   .lp-mrow.lp-wait, .lp-count.lp-wait { opacity: 1; transform: none; }
   .lp-qi { transition: none; }
 }
+
+/* trial question: a picker of the three works, the real exam it comes from, the next question */
+.lp-try-head .lp-try-n { flex: none; white-space: nowrap; margin-left: 10px; font-style: normal; font-weight: 800; font-size: .85em; color: var(--muted); }
+.lp-try-books { display: flex; flex-wrap: wrap; margin: 0 -3px 10px; }
+.lp-tb { margin: 0 3px 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: .86em; font-weight: 700; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+.lp-tb:hover { transform: translateY(-1px); }
+.lp-tb.on { border-color: var(--c); background: var(--c); color: #fff; }
+.lp-try-ex { display: flex; align-items: center; margin: 0 0 8px; font-size: .82em; font-weight: 700; color: #a0650f; }
+.lp-try-ex svg { width: 16px; height: 16px; margin-right: 6px; flex: none; }
+.lp-try-act { display: flex; flex-wrap: wrap; margin: 4px -4px 0; }
+.lp-try-act .btn { margin: 4px; }
+.lp-try-act .btn svg { margin: 0 6px; }
+html[data-theme="dark"] .lp-tb { background: var(--surface-2); }
+html[data-theme="dark"] .lp-tb.on { background: var(--c); }
+html[data-theme="dark"] .lp-try-ex { color: #f0b55a; }
+html.no-anim .lp-tb, html.no-anim .lp-tb:hover { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) { .lp-tb { transition: none; } .lp-tb:hover { transform: none; } }

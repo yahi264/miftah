@@ -491,5 +491,18 @@ export const EXAM_BOOK = {
  "reel-lsh-2014r": "antigone",
  "reel-ss-2017r": "antigone",
  "reel-or-2018r": "antigone",
- "reel-or-2013r": "antigone"
+ "reel-or-2013r": "antigone",
+ "reel-dt-2026": "boite",
+ "reel-or-2025": "boite",
+ "reel-cs-2025": "dernier-jour",
+ "reel-dt-2024": "antigone",
+ "reel-lay-2024": "boite",
+ "reel-sm-2024": "boite",
+ "reel-dod-2024": "boite",
+ "reel-cs-2024": "antigone",
+ "reel-bmk-2024": "boite",
+ "reel-rsk-2024": "boite",
+ "reel-fm-2024": "boite",
+ "reel-tta-2024": "boite",
+ "reel-gon-2024": "boite"
 };

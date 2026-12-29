@@ -74,7 +74,8 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   the real extract in `extrait.texte` since the novel is public domain),
   `exams-reels.js` (real past regional exams: official questions, points and writing topic, with region/year/source;
   the novel extract is described, never copied; only add a real exam from a verified official paper), `exams-reels-b.js`
-  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). Finished exams and
+  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). `exams-reels-c.js` (`REAL_EXAMS_C`: the 2024-2026 regional exams of every region, read from the official papers on jihawi.page,
+  questions in our own words, BAM/Antigone extracts described, DJ extracts printed; `load.js` gives each work its own with `mine()`). Finished exams and
   scores are kept in `store.js` (`setExamDone`, `examStatus`). Method, figures, connectors, writing topics: `method.js`.
 - Progress: `public/js/progress.js` computes the mastery level per chapter (À découvrir → Maîtrisé, from read + quiz + exams
   on that chapter), the question types of the question bank (`#/examen/banque/:type`, regex on the question text) and the
@@ -119,7 +120,7 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `#/reinitialiser/:token`, `homeExtras()` on the home page, `protectStorage()`), `teach.js` (`#/prof`, `#/prof/classe/:id`,
     `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
   - Sign-in is required: `gate()` in `app.js` sends a visitor without `store.account()` to `#/connexion` (only the public home page
-    `landingView()` on `#/` (presentation, a trial exam question `TRY_QS` / `answerTrial()`, the 3 works, features marked « Avec un compte »,
+    `landingView()` on `#/` (presentation, trial exam questions `TRY_QS[book]` (6 per work, chips to pick the work, « Question suivante », `ex` = the real exam that asked it; `trialInner()` / `answerTrial()`), the 3 works, features marked « Avec un compte »,
     steps; « La méthode Miftah » `methodHtml()` with small drawn screens `demoRead/Map/Words/Exam`, the coloured feature cards, the dark countdown `countBand()`, the questions `LP_FAQ`; blocks `.lp-rv` play their entrance in view via `animateFeats()`), the sign-in pages, `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
     working offline. Pages in `auth.js`: `#/connexion`, `#/compte/creer` (Google button, strength meter, consent box),
     `#/mot-de-passe-oublie`, `#/verifier` (6-digit code). E-mails: `server/api/mail.mjs` (Resend HTTP API, `RESEND_API_KEY` +
