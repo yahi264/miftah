@@ -6,7 +6,8 @@ import { esc, view, section, toast, showAr } from './ui.js';
 import { icon } from './icons.js';
 import { EXAMS, REELS, BLANCS, examLabel } from './data/exams.js';
 import { ESSAY_TOPICS, CONNECTEURS } from './data/method.js';
-import { correct, reasonText } from './ai.js';
+import { correct, reasonText, askAI } from './ai.js';
+import { themeOf } from './data/arguments.js';
 import { photoBanner, photoMoreButton, quotaHtml, shareButton } from './coach.js';
 import { gradeEssay } from './feedback.js';
 import { getBook } from './data/books.js';
@@ -127,6 +128,7 @@ export function writingHubView(bookId) {
             '<span><b>' + (st.avg === null ? '–' : fmt(st.avg)) + '</b>moyenne /10</span></div>' +
           '<a class="btn btn-gold btn-lg" href="#/ecrit/' + nt.id + '">' + icon('play') + ' ' + (st.attempts ? 'Continuer à écrire' : 'Écrire mon premier texte') + '</a>' +
         '</div>' + PAPER + '</section>',
+      '<a class="card wr-atelier" href="#/atelier">' + icon('layers') + '<span><b>L’atelier d’argumentation</b><small>Tous les sujets sont argumentatifs : 12 thèmes, des arguments pour et contre, des exemples des trois œuvres.</small></span>' + icon('arrow') + '</a>',
       section('grille', 'scale', 'Comment ta copie est notée', 'La grille de l’examen régional : Discours sur 5, Langue sur 5.'),
       '<div class="card">' + grid + '</div>',
       section('methode', 'compass', 'La méthode en 4 étapes'),
@@ -152,11 +154,23 @@ export function writingView(id) {
   const text = store.note(t.noteKey);
   const hist = store.writings(t.id);
 
-  const planFields = [['intro', 'Introduction', 'Présente le thème et pose la question…'], ['a1', 'Argument 1 + exemple', 'D’abord…'],
+  const planFields = [['these', 'Ma thèse : ma réponse à la question', 'Je pense que… parce que…'], ['intro', 'Introduction', 'Présente le thème et pose la question…'], ['a1', 'Argument 1 + exemple', 'D’abord…'],
     ['a2', 'Argument 2 + exemple', 'Ensuite / Cependant…'], ['concl', 'Conclusion', 'Pour conclure, je pense que…']].map(function (f) {
     const k = 'plan:' + t.id + ':' + f[0];
-    return '<label class="wr-pf"><span>' + f[1] + '</span><textarea rows="2" data-note="' + k + '" placeholder="' + f[2] + '">' + esc(store.note(k)) + '</textarea></label>';
+    return '<label class="wr-pf' + (f[0] === 'these' ? ' wr-pf-these' : '') + '"><span>' + f[1] + '</span><textarea rows="2" data-note="' + k + '" placeholder="' + f[2] + '">' + esc(store.note(k)) + '</textarea></label>' +
+      (f[0] === 'these' ? '<div class="wr-these-act"><button type="button" class="btn btn-ghost btn-sm" data-action="wr-these" data-id="' + t.id + '">' + icon('target') + ' Suis-je dans le sujet ?</button>' +
+        '<div class="wr-ai-res" id="wr-these-res" aria-live="polite"></div></div>' : '');
   }).join('');
+  const th = themeOf(t.sujet);
+  const bank = th ? '<details class="wr-bank"><summary>' + icon('layers') + ' Banque d’arguments · ' + esc(th.t) + '</summary>' +
+    '<p class="small muted">Ajoute un argument à ton plan, puis trouve ton propre exemple. <a href="#/atelier/' + th.id + '">Tout le thème et les exemples des œuvres</a></p>' +
+    [th.a, th.b].map(function (sd) {
+      return '<div class="wr-bank-side"><b>' + esc(sd.t) + '</b><ul>' + sd.args.map(function (a) {
+        return '<li><span>' + esc(a.a) + '</span><span class="wr-bank-btns">' +
+          '<button type="button" class="wr-chip" data-action="wr-arg" data-f="a1" data-id="' + t.id + '" data-text="' + esc(a.a) + '">→ Argument 1</button>' +
+          '<button type="button" class="wr-chip" data-action="wr-arg" data-f="a2" data-id="' + t.id + '" data-text="' + esc(a.a) + '">→ Argument 2</button></span></li>';
+      }).join('') + '</ul></div>';
+    }).join('') + '</details>' : '';
 
   const chips = CHIPS.map(function (c) {
     return '<button type="button" class="wr-chip" data-action="wr-chip" data-w="' + c + '">' + c + '</button>';
@@ -177,7 +191,10 @@ export function writingView(id) {
 
       '<div class="card wr-plan" id="wr-plan"><div class="wr-h"><h2>' + icon('list') + ' 1. Mon plan</h2><span class="saved">' + icon('check') + ' Enregistré</span></div>' +
         '<p class="small muted">Quelques mots par case suffisent. Ton plan reste sur ton téléphone.</p>' +
-        '<div class="wr-pfs">' + planFields + '</div>' +
+        '<div class="wr-pfs">' + planFields + '</div>' + bank +
+        '<div class="wr-plan-act"><button type="button" class="wr-timer" data-action="wr-plan-timer">' + icon('timer') + '<span>Plan en 10 min</span></button>' +
+          '<button type="button" class="btn btn-sm" data-action="wr-plan-check" data-id="' + t.id + '">' + icon('sparkles') + ' Faire juger mon plan</button></div>' +
+        '<div class="wr-ai-res" id="wr-plan-res" aria-live="polite"></div>' +
         (t.plan ? '<button type="button" class="btn btn-ghost btn-sm" data-action="wr-toggle" data-t="wr-adv">' + icon('bulb') + ' Voir le plan conseillé</button>' +
           '<ol class="wr-adv" id="wr-adv" hidden>' + t.plan.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' : '') +
       '</div>',
@@ -297,7 +314,7 @@ function liveStats() {
       '<div class="wr-meter"><span style="transform:scaleX(' + pct.toFixed(3) + ')"></span><i style="left:' + (TARGET[0] / TARGET[1] * 100).toFixed(1) + '%"></i></div></div>' +
     '<div class="wr-mini"><span><b>' + paras + '</b> paragraphe' + (paras > 1 ? 's' : '') + '</span><span><b>' + conn + '</b> connecteur' + (conn > 1 ? 's' : '') + '</span></div>' +
     '<ul class="wr-checks">' + checks.map(function (c) { return '<li class="' + (c[0] ? 'on' : '') + '">' + icon('check') + c[1] + '</li>'; }).join('') + '</ul>';
-  const chips = document.querySelectorAll('.wr-chip');
+  const chips = document.querySelectorAll('.wr-chip[data-w]');
   for (let i = 0; i < chips.length; i++) {
     chips[i].classList.toggle('used', low.indexOf(chips[i].getAttribute('data-w').toLowerCase().replace(/[’']/g, ' ')) !== -1);
   }
@@ -376,6 +393,8 @@ function resultHtml(r, prev) {
       (r.source === 'ai' && (r.erreurs || []).length ? '<a class="btn btn-ghost btn-sm" href="#/fautes">' + icon('type') + ' M’entraîner sur mes fautes</a>' : '') +
       (r.share ? shareButton(r.share) : '') +
       '<a class="btn btn-ghost btn-sm" href="#wr-write" data-action="jump">' + icon('refresh') + ' Améliorer mon texte</a></span></div>' +
+    (r.source === 'ai' && r.topicId ? '<div class="wr-rw-box"><div class="wr-rw-h">' + icon('pen') + '<span><b>Réécriture guidée</b><small>L’IA te montre les 3 phrases qui te feraient gagner le plus de points. C’est toi qui les réécris, puis tu fais corriger à nouveau.</small></span></div>' +
+      '<button type="button" class="btn btn-gold btn-sm" data-action="wr-rewrite" data-id="' + r.topicId + '">' + icon('sparkles') + ' Montre-moi les 3 phrases</button><div id="wr-rw" aria-live="polite"></div></div>' : '') +
   '</div>';
 }
 
@@ -402,6 +421,7 @@ async function runCorrection(btn) {
   if (typeof r.score !== 'number') { toast('La correction n’a pas fonctionné. Réessaie.'); return; }
   store.addWriting(t.id, { s: r.score, di: r.discours, la: r.langue, w: words(text), src: r.source });
   if (r.source === 'ai') store.addMistakes(r.erreurs);
+  r.topicId = t.id;
   r.share = { kind: 'Production écrite', title: t.label, score: r.score, max: 10, sub: grade(r.score), color: '#1d4e89' };
   const slot = document.getElementById('wr-result');
   slot.innerHTML = resultHtml(r, prevRec ? prevRec.s : null);
@@ -409,6 +429,145 @@ async function runCorrection(btn) {
   const h = historyHtml(t.id);
   if (old) old.outerHTML = h; else slot.insertAdjacentHTML('afterend', h);
   slot.scrollIntoView({ behavior: store.settings().anim ? 'smooth' : 'auto', block: 'start' });
+}
+
+// ---------------------------------------------------------------- atelier: thesis, plan, guided rewriting
+const STOP = /^(rédigez|rédiger|texte|argumentatif|argumentée?|arguments?|exemples?|précis|pertinents?|justifiant|justifiez|développez|appuyant|réflexion|personnes|certains|certaines|aujourd|pensez|partagez|exprimez|exprimant|votre|point|quinzaine|lignes|lesquels|lequel|selon|comme|celle|celui|cette|autres|toujours|plusieurs|beaucoup|vraiment|encore|organisez|illustrant|défendez|défendrez|développerez|exprimerez|approuvez|pensent|pensez|partagent|considèrent|estiment|affirment)$/;
+function keyWords(sujet) {
+  // the sentences of the topic without the instructions (« Rédigez… »), the question first
+  const sents = String(sujet || '').replace(/([.?!])\s+/g, '$1\n').split('\n').filter(function (x) {
+    return x.trim() && !/^(rédigez|développez|exposez|justifiez|organisez|donnez|exprimez|appuyez|illustrez|choisissez|défendez)/i.test(x.trim());
+  });
+  const ordered = sents.filter(function (x) { return /\?/.test(x); }).concat(sents.filter(function (x) { return !/\?/.test(x); }));
+  const seen = {};
+  return (ordered.join(' ').toLowerCase().match(/[a-zàâçéèêëîïôûùüœ’'-]{6,}/g) || []).map(function (w) { return w.replace(/^[a-z]’/, '').replace(/-(vous|il|elle|ils|elles|on|je|tu)$/, ''); })
+    .filter(function (w) { if (w.length < 6 || STOP.test(w) || seen[w.slice(0, 5)]) return false; seen[w.slice(0, 5)] = 1; return true; }).slice(0, 8);
+}
+function localThese(text, sujet) {
+  const low = text.toLowerCase();
+  const pos = /\b(je pense|je crois|à mon avis|a mon avis|selon moi|pour ma part|je suis convaincu|je ne pense pas|je suis d’accord|je ne suis pas d’accord|il me semble|j’estime|oui|non)\b/.test(low);
+  const kw = keyWords(sujet), hit = kw.filter(function (w) { return low.indexOf(w.slice(0, 5)) !== -1; });
+  return { pos: pos, kw: kw, hit: hit };
+}
+function verdictHtml(r, kind) {
+  const v = r.verdict || 'partiel';
+  const t = { ok: 'Dans le sujet', partiel: 'En partie dans le sujet', hors: 'Hors sujet' }[v];
+  return '<div class="wr-v wr-v-' + v + '"><div class="wr-v-h">' + icon(v === 'ok' ? 'check-circle' : 'alert') + '<b>' + (kind === 'plan' && typeof r.score === 'number' ? 'Plan : ' + fmt(r.score) + ' / 10 · ' : '') + t + '</b></div>' +
+    (r.resume ? '<p>' + esc(r.resume) + '</p>' : '') +
+    ((r.points || []).length ? '<ul class="wr-points">' + r.points.map(function (p) {
+      return '<li class="' + (p.type === 'ok' ? 'ok' : p.type === 'err' ? 'err' : 'warn') + '">' + icon(p.type === 'ok' ? 'check' : 'alert') + '<span>' + esc(p.text) + '</span></li>';
+    }).join('') + '</ul>' : '') +
+    (r.conseil ? '<p class="wr-v-tip">' + icon('bulb') + '<span>' + esc(r.conseil) + '</span></p>' : '') +
+    (r.reformulation ? '<p class="wr-v-ref"><span class="wr-lab">Une piste, avec tes idées</span>' + esc(r.reformulation) + '</p>' : '') +
+    (r.explicationAr && showAr() ? '<p class="ar" dir="rtl" lang="ar">' + esc(r.explicationAr) + '</p>' : '') + '</div>';
+}
+function waitHtml(msg) { return '<p class="wr-wait"><span class="spinner" aria-hidden="true"></span> ' + msg + '</p>'; }
+
+async function checkThese(btn) {
+  const t = getTopic(btn.getAttribute('data-id'));
+  const ta = document.querySelector('[data-note="plan:' + (t && t.id) + ':these"]'), box = document.getElementById('wr-these-res');
+  if (!t || !ta || !box) return;
+  const text = ta.value.trim();
+  if (words(text) < 4) { toast('Écris d’abord ta thèse en une phrase : « Je pense que… parce que… ».'); ta.focus(); return; }
+  const loc = localThese(text, t.sujet);
+  const local = '<ul class="wr-checks wr-these-loc"><li class="' + (loc.pos ? 'on' : '') + '">' + icon('check') + 'Une position claire</li>' +
+    '<li class="' + (loc.hit.length ? 'on' : '') + '">' + icon('check') + (loc.hit.length ? 'Reprend des mots du sujet : ' + esc(loc.hit.join(', ')) : 'Reprend les mots-clés du sujet' + (loc.kw.length ? ' (' + esc(loc.kw.slice(0, 4).join(', ')) + '…)' : '')) + '</li></ul>';
+  box.innerHTML = local + waitHtml('L’IA vérifie ta thèse…');
+  btn.disabled = true;
+  const r = await askAI({ task: 'these', sujet: t.sujet, answer: text, arabic: showAr() });
+  btn.disabled = false;
+  box.innerHTML = local + (r.ok ? verdictHtml(r.result, 'these') :
+    '<p class="small muted">' + icon('offline') + ' Vérification IA indisponible : ' + esc(reasonText(r.reason)) + '. Relis la question du sujet : ta phrase y répond-elle par oui, non, ou une position nuancée ?</p>');
+}
+
+async function checkPlan(btn) {
+  const t = getTopic(btn.getAttribute('data-id')), box = document.getElementById('wr-plan-res');
+  if (!t || !box) return;
+  const f = function (k) { return store.note('plan:' + t.id + ':' + k).trim(); };
+  const parts = [['Thèse', 'these'], ['Introduction', 'intro'], ['Argument 1 + exemple', 'a1'], ['Argument 2 + exemple', 'a2'], ['Conclusion', 'concl']];
+  const filled = parts.filter(function (p) { return f(p[1]); }).length;
+  if (!f('these') || filled < 3) { toast('Remplis au moins ta thèse et deux autres cases du plan.'); return; }
+  if (planTimer) stopPlanTimer();
+  box.innerHTML = waitHtml('L’IA lit ton plan…');
+  btn.disabled = true;
+  const r = await askAI({ task: 'plan', sujet: t.sujet, answer: parts.map(function (p) { return p[0] + ' : ' + (f(p[1]) || '(vide)'); }).join('\n'), arabic: showAr() });
+  btn.disabled = false;
+  box.innerHTML = r.ok ? verdictHtml(r.result, 'plan') :
+    '<p class="small muted">' + icon('offline') + ' Avis de l’IA indisponible : ' + esc(reasonText(r.reason)) + '. Vérifie seul : ta thèse répond-elle au sujet ? Tes deux arguments sont-ils différents, chacun avec un exemple ?</p>';
+}
+
+let planTimer = null, planBtn = null;
+function stopPlanTimer() {
+  clearInterval(planTimer); planTimer = null;
+  if (planBtn) { planBtn.classList.remove('on', 'late'); planBtn.querySelector('span').textContent = 'Plan en 10 min'; }
+}
+function togglePlanTimer(btn) {
+  if (planTimer) { stopPlanTimer(); return; }
+  planBtn = btn;
+  const end = Date.now() + 10 * 60000, lab = btn.querySelector('span');
+  btn.classList.add('on');
+  function tick() {
+    if (!document.body.contains(btn)) { stopPlanTimer(); return; }
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    lab.textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    btn.classList.toggle('late', left < 60);
+    if (!left) { stopPlanTimer(); toast('10 minutes : fais juger ton plan, puis passe à la rédaction.'); }
+  }
+  tick();
+  planTimer = setInterval(tick, 1000);
+}
+
+function addArgument(el) {
+  const ta = document.querySelector('[data-note="plan:' + el.getAttribute('data-id') + ':' + el.getAttribute('data-f') + '"]');
+  if (!ta) return;
+  ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + el.getAttribute('data-text') + ' Exemple : ';
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.focus();
+  try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* old browsers */ }
+  toast('Ajouté. Écris maintenant ton propre exemple.');
+}
+
+let rwList = [];
+async function guidedRewrite(btn) {
+  const t = getTopic(btn.getAttribute('data-id')), ta = document.getElementById('wr-text'), box = document.getElementById('wr-rw');
+  if (!t || !ta || !box) return;
+  box.innerHTML = waitHtml('L’IA choisit les phrases à retravailler…');
+  btn.disabled = true;
+  const r = await askAI({ task: 'rewrite', sujet: t.sujet, answer: ta.value });
+  btn.disabled = false;
+  if (!r.ok || !(r.result.phrases || []).length) {
+    box.innerHTML = '<p class="small muted">' + icon('offline') + ' ' + (r.ok ? 'Aucune phrase trouvée.' : 'Indisponible : ' + esc(reasonText(r.reason))) + ' Relis les erreurs de langue ci-dessus et corrige-les dans ton texte.</p>';
+    return;
+  }
+  rwList = r.result.phrases;
+  btn.hidden = true;
+  box.innerHTML = '<ol class="wr-rw">' + rwList.map(function (p, i) {
+    return '<li class="wr-rw-i" data-i="' + i + '"><p class="wr-rw-old"><span class="wr-lab">Ta phrase</span>« ' + esc(p.avant) + ' »</p>' +
+      (p.probleme ? '<p class="wr-rw-pb">' + icon('alert') + '<span>' + esc(p.probleme) + '</span></p>' : '') +
+      (p.piste ? '<p class="wr-rw-tip">' + icon('bulb') + '<span>' + esc(p.piste) + '</span></p>' : '') +
+      (p.pisteAr && showAr() ? '<p class="ar" dir="rtl" lang="ar">' + esc(p.pisteAr) + '</p>' : '') +
+      '<label class="wr-pf"><span>Ta nouvelle phrase</span><textarea rows="2" class="wr-rw-new">' + esc(p.avant) + '</textarea></label>' +
+      '<button type="button" class="btn btn-sm" data-action="wr-rw-apply" data-i="' + i + '">' + icon('check') + ' Remplacer dans mon texte</button></li>';
+  }).join('') + '</ol><button type="button" class="btn btn-lg wr-go" data-action="wr-correct" data-id="' + t.id + '">' + icon('sparkles') + ' Corriger à nouveau</button>';
+}
+function reRe(s) { return s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'); }
+function applyRewrite(el) {
+  const i = +el.getAttribute('data-i'), item = el.closest('.wr-rw-i'), ta = document.getElementById('wr-text'), p = rwList[i];
+  if (!item || !ta || !p) return;
+  const now = item.querySelector('.wr-rw-new').value.trim();
+  if (!now || now === p.avant.trim()) { toast('Réécris d’abord la phrase avec la piste donnée.'); return; }
+  let text = ta.value, at = text.indexOf(p.avant);
+  if (at !== -1) text = text.slice(0, at) + now + text.slice(at + p.avant.length);
+  else {
+    const re = new RegExp(p.avant.trim().split(/\s+/).map(reRe).join('\\s+'));
+    if (!re.test(text)) { toast('Je ne retrouve pas cette phrase : corrige-la directement dans ton texte.'); return; }
+    text = text.replace(re, function () { return now; });
+  }
+  ta.value = text;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  item.classList.add('done');
+  el.disabled = true;
+  el.innerHTML = icon('check') + ' Remplacée';
 }
 
 // ---------------------------------------------------------------- actions (called from app.js)
@@ -432,6 +591,12 @@ export function handleWritingAction(action, el) {
   if (action === 'wr-chip') { insertWord(el.getAttribute('data-w')); return true; }
   if (action === 'wr-timer') { toggleTimer(el); return true; }
   if (action === 'wr-correct') { runCorrection(el); return true; }
+  if (action === 'wr-these') { checkThese(el); return true; }
+  if (action === 'wr-plan-check') { checkPlan(el); return true; }
+  if (action === 'wr-plan-timer') { togglePlanTimer(el); return true; }
+  if (action === 'wr-arg') { addArgument(el); return true; }
+  if (action === 'wr-rewrite') { guidedRewrite(el); return true; }
+  if (action === 'wr-rw-apply') { applyRewrite(el); return true; }
   if (action === 'wr-self' || action === 'wr-self-save') {
     const box = el.closest('.wr-self');
     if (!box) return true;

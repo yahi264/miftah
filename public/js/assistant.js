@@ -3,7 +3,7 @@
 // A signed-in student asks anything about the three works, the lessons and the exam method.
 import * as store from './store.js';
 import { BOOKS } from './data/books.js';
-import { esc, toast, dialogOpen, dialogDone, dialogGo, dialogForget } from './ui.js';
+import { esc, toast, dialogOpen, dialogDone, dialogGo, dialogForget, aiLang, aiLangPick } from './ui.js';
 import { icon } from './icons.js';
 import { askAI, reasonText } from './ai.js';
 
@@ -32,7 +32,7 @@ function context() {
 function bubbles(list) {
   return list.map(function (m) {
     return '<div class="ct-msg me"><p>' + br(m.q) + '</p></div>' +
-      '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>' + br(m.a) + '</p></div></div>';
+      '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p dir="auto">' + br(m.a) + '</p></div></div>';
   }).join('');
 }
 function chips(list) {
@@ -58,7 +58,7 @@ function panelHtml() {
   return head +
     '<div class="as-body" id="as-body"><div class="ct-log as-log" id="as-log" aria-live="polite">' + (list.length ? bubbles(list) :
       '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>Salut ' + esc(firstName()) + ' ! Pose-moi une question sur La Boîte à merveilles, Le Dernier Jour d’un condamné, Antigone, un cours ou l’examen.</p></div></div>') + '</div>' +
-    '<div class="ct-chips" id="as-chips">' + chips(list.length ? [] : STARTERS) + '</div></div>' +
+    '<div class="ct-chips" id="as-chips">' + chips(list.length ? [] : STARTERS) + '</div></div>' + aiLangPick() +
     '<div class="ct-input"><textarea id="as-text" rows="1" maxlength="1500" placeholder="Écris ta question…" aria-label="Ta question"></textarea>' +
       '<button type="button" class="ct-send" data-as="send" aria-label="Envoyer">' + icon('send') + '</button></div>' +
     '<p class="small muted as-foot">Vérifie toujours avec ton livre et ton professeur.</p>';
@@ -126,13 +126,13 @@ async function send(question) {
   busy = true;
   const arabic = showAr() || /arabe|[\u0600-\u06FF]/i.test(question);
   const r = await askAI({ task: 'ask', book: 'Programme de français de 1re année Bac (les trois œuvres)', context: context(),
-    question: question, history: store.chat(KEY).slice(-4), arabic: arabic });
+    question: question, history: store.chat(KEY).slice(-4), arabic: arabic, lang: aiLang() });
   busy = false;
   if (!panel) return;
   const wait = log.querySelector('.ct-wait');
   if (r.ok && r.result && r.result.answer) {
     store.addChat(KEY, question, r.result.answer);
-    wait.outerHTML = '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>' + br(r.result.answer) + '</p>' +
+    wait.outerHTML = '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p dir="auto">' + br(r.result.answer) + '</p>' +
       (r.result.explicationAr && arabic ? '<p class="ar" dir="rtl" lang="ar">' + br(r.result.explicationAr) + '</p>' : '') + '</div></div>';
     chipBox.innerHTML = chips(r.result.suivantes || []);
   } else {

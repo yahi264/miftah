@@ -12,10 +12,15 @@ import { aboutView, privacyView, pageFoot } from './pages.js';
 import { designView } from './design.js';
 import { xrayPanel, setupXray } from './xray.js';
 import { mapView } from './progmap.js';
+import { atelierView, themeView } from './atelier.js';
+import { darijaView } from './darija.js';
+import { prouveView } from './prouve.js';
+import { noteView, noteCard } from './estimate.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
 import { METHOD, FIGURES, CONNECTEURS, ESSAY_TOPICS } from './data/method.js';
 import { MODULES, LESSONS, getLesson } from './data/lessons.js';
+import { openHtml, sourcesHtml, handleOpenAction } from './lessonopen.js';
 import * as store from './store.js';
 import { esc, bi, arInline, section, view, progressBar, animateBars, toast, showAr } from './ui.js';
 import { icon } from './icons.js';
@@ -151,6 +156,8 @@ const routes = [
   [/^\/examen\/methode$/, methodView, 'exam'],
   [/^\/examen\/ecrit$/, writingHubView, 'ecrit'],
   [/^\/ecrit$/, writingHubView, 'ecrit'],
+  [/^\/atelier$/, atelierView, 'ecrit'],
+  [/^\/atelier\/([\w-]+)$/, themeView, 'ecrit'],
   [/^\/ecrit\/([\w-]+)$/, writingView, 'ecrit'],
   [/^\/direct$/, liveView, 'direct'],
   [/^\/direct\/seance\/(\d+)$/, liveRoomView, 'direct'],
@@ -173,6 +180,9 @@ const routes = [
   [/^\/mots\/([\w-]+)\/jeu$/, gameView, 'mots'],
   [/^\/mots\/([\w-]+)$/, deckView, 'mots'],
   [/^\/fautes$/, mistakesView, 'fautes'],
+  [/^\/darija$/, darijaView, 'darija'],
+  [/^\/prouve$/, prouveView, 'prouve'],
+  [/^\/note$/, noteView, 'note'],
   [/^\/notes$/, notesView, 'notes'],
   [/^\/inscription$/, signupView, 'profil'],
   [/^\/profil$/, profileView, 'profil'],
@@ -186,7 +196,7 @@ const routes = [
 let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
-const ALL_WORKS = /^\/(carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
+const ALL_WORKS = /^\/(atelier(\/[\w-]+)?|prouve|note|carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 // without an account: the public home page, the sign-in pages and the legal pages
 const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite|design)$/;
 const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
@@ -310,8 +320,11 @@ function sideTree() {
     sideLink('#/mots', 'mots', 'layers', 'Mots', g.due ? '<b class="nav-badge">' + g.due + '</b>' : '') +
     sideLink('#/revision', 'revision', 'calendar', 'Révision 7 jours') +
     sideLink('#/progres', 'progres', 'target', 'Progrès et badges') +
+    sideLink('#/note', 'note', 'scale', 'Ma note estimée') +
     sideLink('#/carte', 'carte', 'map', 'Carte du programme') +
+    sideLink('#/prouve', 'prouve', 'check-circle', 'Réponds, prouve') +
     sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
+    (showAr() ? sideLink('#/darija', 'darija', 'chat', 'Du darija au français') : '') +
     '<span class="side-label">En classe</span>' +
     sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : '') +
     (acc && (acc.role === 'prof' || acc.role === 'admin') ? sideLink('#/prof', 'prof', 'board', 'Espace professeur') : '') +
@@ -705,9 +718,9 @@ function worksGrid() {
 function quickAccess() {
   return '<div class="tools hq-tools">' + [
     ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
-    ['layers', 'Banque de questions', '#/examen/banque'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
-    ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['map', 'Carte du programme', '#/carte'], ['refresh', 'Mes fautes', '#/fautes'], ['note', 'Mes notes', '#/notes']
-  ].map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
+    ['layers', 'Banque de questions', '#/examen/banque'], ['target', 'Réponds, prouve', '#/prouve'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
+    ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['map', 'Carte du programme', '#/carte'], ['refresh', 'Mes fautes', '#/fautes']].concat(showAr() ? [['chat', 'Darija → français', '#/darija']] : []).concat([['note', 'Mes notes', '#/notes']
+  ]).map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
 }
 function worksView() {
   return {
@@ -1038,7 +1051,7 @@ function homeView() {
   const tools = [
     ['layers', 'Banque de questions', '#/examen/banque'], ['calendar', 'Révision 7 jours', '#/revision'],
     ['medal', 'Progrès et badges', '#/progres'], ['type', 'Mes mots', '#/mots'],
-    ['pen', 'Production écrite', '#/ecrit'], ['note', 'Mes notes', '#/notes']
+    ['pen', 'Production écrite', '#/ecrit'], ['layers', 'Atelier d’argumentation', '#/atelier'], ['note', 'Mes notes', '#/notes']
   ].map(function (t) {
     return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>';
   }).join('');
@@ -1080,6 +1093,7 @@ function homeView() {
       top,
       liveExamBanner(),
       personalPlan(bk, goCh, !!resumeCh, signed),
+      signed ? noteCard() : '',
       '<div id="home-extra"></div>',
       '<div id="install-slot">' + installCard(false) + '</div>',
       // a signed-in student sees all of Miftah at once: the three works, then every page
@@ -1824,6 +1838,8 @@ function lessonView(id) {
         return '<div class="lx"><p class="lx-q"><span class="lx-n">' + (i + 1) + '</span>' + e.q + '</p>' +
           '<details class="lx-r"><summary>' + icon('check') + ' Voir la correction</summary><p>' + e.r + '</p></details></div>';
       }).join('') + '</div>' : '',
+      l.open ? section('rediger', 'pen', 'Questions à rédiger', 'Comme à l’examen : écris ta réponse, puis fais-la corriger. ' + l.open.length + ' questions.') : '',
+      openHtml(l),
       section('exercice', 'target', 'Quiz', 'Vérifie que tu as compris : ' + l.quiz.length + ' questions.'),
       '<div class="card" id="quiz-box" data-scope="lesson" data-lesson="' + l.id + '">' + quizHtml(l.quiz) + '<div class="quiz-score"></div></div>',
       '<div class="card center"><div class="row" style="justify-content:center">' +
@@ -1832,7 +1848,8 @@ function lessonView(id) {
       '<div class="pager">' +
         (prev ? '<a class="btn btn-ghost" href="#/cours/' + prev.id + '">‹ ' + prev.title + '</a>' : '<a class="btn btn-ghost" href="#/cours">‹ Tous les cours</a>') +
         (next ? '<a class="btn" href="#/cours/' + next.id + '">' + next.title + ' ›</a>' : '<a class="btn" href="#/cours">Tous les cours ›</a>') +
-      '</div>'
+      '</div>',
+      sourcesHtml(l)
     ])
   };
 }
@@ -1902,6 +1919,8 @@ function examHubView(bookId) {
         tile('#/examen/methode', 'compass', '#ddf3e8', 'Méthode & exemples', 'Chaque type de question, avec un exemple corrigé') +
         tile(book ? '#/livre/' + book.id + '/ecrit' : '#/ecrit', 'pen', '#fdf0d8', 'Production écrite', 'Sujets, plans, textes modèles, correction') +
         tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'Toutes les questions classées par type') +
+        tile('#/prouve', 'check-circle', '#ece6f6', 'Réponds, prouve', 'La compréhension : reprendre, répondre, citer le texte') +
+        tile('#/atelier', 'pen', '#fbe7e2', 'Atelier d’argumentation', 'Arguments pour et contre, par thème, avec les œuvres') +
         tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un planning de 7 jours avant l’examen') +
       '</div>',
       exams.length ? '<div class="card ex-filters"><div class="chip-row" role="group" aria-label="Filtrer les examens">' + chips + '</div>' + regionSelect + '</div>' : '',
@@ -2049,6 +2068,7 @@ function progressView(bookId) {
         (showAr() ? '<p class="ar-title" lang="ar">تقدمي</p>' : '') +
       '</div><div class="head-art head-ico">' + icon('target') + '</div></div></div>',
       bookSwitch('#/progres', b.id),
+      noteCard(),
       '<div class="grid grid-2">' +
         tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un programme de 7 jours avant l’examen') +
         tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'S’entraîner par type de question') +
@@ -2906,6 +2926,7 @@ app.addEventListener('click', async function (ev) {
   if (!el) return;
   const action = el.getAttribute('data-action');
   if (handleWritingAction(action, el)) return;
+  if (handleOpenAction(action, el)) return;
 
   if (handleProfileAction(action, el, render)) return;
 

@@ -1,7 +1,7 @@
 // AI coach features: daily AI budget pill, AI teacher chat per chapter, photo of a handwritten copy,
 // exercises on the student's own mistakes, shareable result card, install button and exam countdown.
 import * as store from './store.js';
-import { esc, toast, view, section, showAr, dialogOpen, dialogDone, loadImage } from './ui.js';
+import { esc, toast, view, section, showAr, dialogOpen, dialogDone, loadImage, aiLang, aiLangPick } from './ui.js';
 import { icon } from './icons.js';
 import { askAI, reasonText, quotaInfo, fetchQuota } from './ai.js';
 
@@ -40,7 +40,7 @@ const STARTERS = [
 function bubbles(list) {
   return list.map(function (m) {
     return '<div class="ct-msg me"><p>' + br(m.q) + '</p></div>' +
-      '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>' + br(m.a) + '</p>' +
+      '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p dir="auto">' + br(m.a) + '</p>' +
       (m.ar && showAr() ? '<p class="ar" dir="rtl" lang="ar">' + br(m.ar) + '</p>' : '') + '</div></div>';
   }).join('');
 }
@@ -56,7 +56,7 @@ export function chatHtml(key, book, n) {
       (list.length ? '<button type="button" class="icon-btn ct-clear" data-action="chat-clear" aria-label="Effacer la conversation" title="Effacer la conversation">' + icon('refresh') + '</button>' : '') + '</div>' +
     '<div class="ct-log" id="ct-log" aria-live="polite">' + (list.length ? bubbles(list) :
       '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>Salut ! Je connais bien ce chapitre. Qu’est-ce que tu n’as pas compris ? Tu peux commencer par une de ces questions :</p></div></div>') + '</div>' +
-    '<div class="ct-chips" id="ct-chips">' + chips(list.length ? [] : STARTERS) + '</div>' +
+    '<div class="ct-chips" id="ct-chips">' + chips(list.length ? [] : STARTERS) + '</div>' + aiLangPick() +
     '<div class="ct-input"><textarea id="ct-text" rows="1" placeholder="Écris ta question…" aria-label="Ta question"></textarea>' +
       '<button type="button" class="ct-send" data-action="chat-send" aria-label="Envoyer">' + icon('send') + '</button></div>' +
     '<div class="ct-foot">' + quotaHtml() + '<span class="small muted">Vérifie toujours avec ton livre et ton professeur.</span></div></div>';
@@ -80,13 +80,13 @@ export async function sendChat(question, ctx) {
   chatBusy = true;
   const arabic = showAr() || /arabe|[\u0600-\u06FF]/i.test(question);
   const r = await askAI({ task: 'ask', book: ctx.book, chapter: ctx.chapter, chapterTitle: ctx.chapterTitle, context: ctx.context,
-    question: question, history: store.chat(key).slice(-4), arabic: arabic });
+    question: question, history: store.chat(key).slice(-4), arabic: arabic, lang: aiLang() });
   chatBusy = false;
   const wait = log.querySelector('.ct-wait');
   if (r.ok && (r.result.answer || r.result.resume)) {
     const a = r.result.answer || r.result.resume;
     store.addChat(key, question, a);
-    wait.outerHTML = '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p>' + br(a) + '</p>' +
+    wait.outerHTML = '<div class="ct-msg ai"><span class="ct-ava">' + icon('cap') + '</span><div class="ct-body"><p dir="auto">' + br(a) + '</p>' +
       (r.result.explicationAr && arabic ? '<p class="ar" dir="rtl" lang="ar">' + br(r.result.explicationAr) + '</p>' : '') + '</div></div>';
     chipBox.innerHTML = chips(r.result.suivantes || []);
     if (!box.querySelector('.ct-clear')) box.querySelector('.ct-head').insertAdjacentHTML('beforeend',
@@ -248,6 +248,7 @@ export function mistakesView() {
         'chaque erreur de langue trouvée arrive ici, avec sa règle.</p><a class="btn" href="#/ecrit">' + icon('pen') + ' Écrire un texte</a></div>',
       all.length ? '<div class="card mf-stats"><span><b>' + todo.length + '</b> à travailler</span><span><b>' + (all.length - todo.length) + '</b> maîtrisée' + (all.length - todo.length > 1 ? 's' : '') + '</span>' +
         (todo.length ? '<button type="button" class="btn btn-gold" data-action="mf-drill">' + icon('play') + ' M’entraîner</button>' : '') + '</div>' : '',
+      showAr() ? '<a class="card mf-dj" href="#/darija">' + icon('chat') + '<span><b>Du darija au français</b><small>Écris ta phrase comme tu la penses : Miftah te donne le bon français et le piège du mot à mot.</small><small class="ar-inline" lang="ar">من الدارجة إلى الفرنسية</small></span>' + icon('arrow') + '</a>' : '',
       '<div id="mf-drill"></div>',
       all.length ? section('liste', 'list', 'La liste', 'Une faute est maîtrisée quand tu réussis deux entraînements de suite.') : '',
       all.length ? '<ul class="card mf-list">' + list + '</ul>' : ''

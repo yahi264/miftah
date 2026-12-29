@@ -4,7 +4,7 @@
 import ai from '../server/ai.js';
 import { accountId } from '../server/api/index.mjs';
 
-const COST = { correct: 1, essay: 1, ask: 1, drill: 1, ocr: 2, exam: 3 };
+const COST = { correct: 1, essay: 1, ask: 1, drill: 1, ocr: 2, exam: 3, these: 1, plan: 1, rewrite: 1, darija: 1, prouve: 1 };
 const MAX_BODY = 1536 * 1024;   // a photo of a copy
 const RATE_WINDOW = 10 * 60 * 1000;
 

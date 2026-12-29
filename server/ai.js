@@ -14,7 +14,8 @@ const FACTORIES = {
   custom: function () { return compat.create('custom'); }
 };
 
-const TASKS = ['correct', 'essay', 'ask', 'ocr', 'exam', 'drill'];
+const TASKS = ['correct', 'essay', 'ask', 'ocr', 'exam', 'drill', 'these', 'plan', 'rewrite', 'darija', 'prouve'];
+const LANGS = ['fr', 'ar', 'darija'];
 const LIMITS = { book: 120, chapterTitle: 200, context: 9000, question: 1500, model: 2000, answer: 5000, sujet: 1000 };
 const MAX_IMAGE = 1400000; // characters of the data: URL (≈ 1 MB photo)
 
@@ -85,6 +86,10 @@ function validate(p) {
   if (!p || typeof p !== 'object') return { ok: false, error: 'bad_payload' };
   if (TASKS.indexOf(p.task) === -1) return { ok: false, error: 'bad_task' };
   const out = { task: p.task, arabic: !!p.arabic, chapter: parseInt(p.chapter, 10) || null };
+  // language of the AI teacher's explanations (ask only)
+  out.lang = LANGS.indexOf(p.lang) !== -1 ? p.lang : 'fr';
+  const pts = Number(p.pts);
+  out.pts = isFinite(pts) && pts > 0 && pts <= 10 ? pts : 1;
   for (const k of Object.keys(LIMITS)) {
     if (p[k] === undefined || p[k] === null) continue;
     if (typeof p[k] !== 'string') return { ok: false, error: 'bad_field_' + k };
@@ -114,7 +119,9 @@ function validate(p) {
     if (typeof p.image !== 'string' || p.image.length > MAX_IMAGE || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.image)) return { ok: false, error: 'bad_image' };
     out.image = p.image;
   }
-  if ((out.task === 'correct' || out.task === 'essay') && !(out.answer && out.answer.trim())) return { ok: false, error: 'empty_answer' };
+  if (['correct', 'essay', 'these', 'plan', 'rewrite', 'darija', 'prouve'].indexOf(out.task) !== -1 && !(out.answer && out.answer.trim())) return { ok: false, error: 'empty_answer' };
+  if (['these', 'plan', 'rewrite'].indexOf(out.task) !== -1 && !(out.sujet && out.sujet.trim())) return { ok: false, error: 'empty_sujet' };
+  if (out.task === 'prouve' && !(out.question && out.question.trim())) return { ok: false, error: 'empty_question' };
   if (out.task === 'ask' && !(out.question && out.question.trim())) return { ok: false, error: 'empty_question' };
   return { ok: true, payload: out };
 }
@@ -131,8 +138,8 @@ function buildPrompt(p) {
   const ar = p.arabic ? 'Ajoute "explicationAr": une courte explication en arabe simple de la correction.' : 'Mets "explicationAr" à null.';
   if (p.task === 'correct') {
     return [
-      'Œuvre : ' + (p.book || '') + ' — Chapitre ' + (p.chapter || '') + ' : ' + (p.chapterTitle || ''),
-      'Résumé du chapitre (contexte) : ' + (p.context || ''),
+      'Œuvre : ' + (p.book || '') + (p.chapter ? ' — Chapitre ' + p.chapter + ' : ' : ' — ') + (p.chapterTitle || ''),
+      (p.chapter ? 'Résumé du chapitre (contexte) : ' : 'Contexte et critères : ') + (p.context || ''),
       'Question d’examen : ' + p.question,
       'Réponse attendue (modèle) : ' + (p.model || ''),
       '<reponse_eleve>\n' + p.answer + '\n</reponse_eleve>',
@@ -191,7 +198,65 @@ function buildPrompt(p) {
       'Format JSON : {"exercices": [{"phrase": "...___...", "options": ["...", "...", "..."], "bonne": index de la bonne option (0, 1 ou 2), "regle": "..."}]}'
     ].join('\n\n');
   }
+  if (p.task === 'these') {
+    return [
+      'Sujet de production écrite (texte argumentatif) : ' + p.sujet,
+      '<these_eleve>\n' + p.answer + '\n</these_eleve>',
+      'L’élève a écrit sa thèse (sa position) avant de rédiger. Dis s’il répond vraiment à la question posée par le sujet, ou s’il est à côté (hors sujet) ou seulement en partie dans le sujet.',
+      'Une thèse est « ok » si elle prend clairement position sur la question exacte du sujet. « partiel » si elle parle du thème sans répondre à la question, ou sans position claire. « hors » si elle parle d’autre chose.',
+      'Ne réécris pas toute sa thèse : donne un conseil précis, et une piste de reformulation courte qui garde ses idées.',
+      'Format JSON : {"verdict": "ok"|"partiel"|"hors", "resume": "une phrase : ce que demande vraiment le sujet", "conseil": "une ou deux phrases", "reformulation": "une thèse possible en une phrase, qui garde l’idée de l’élève", "explicationAr": ...}',
+      ar
+    ].join('\n\n');
+  }
+  if (p.task === 'plan') {
+    return [
+      'Sujet de production écrite (texte argumentatif) : ' + p.sujet,
+      '<plan_eleve>\n' + p.answer + '\n</plan_eleve>',
+      'L’élève a fait son plan en quelques minutes avant de rédiger : thèse, introduction, deux arguments avec un exemple chacun, conclusion.',
+      'Juge le plan comme un professeur : la thèse répond-elle au sujet ? Les arguments soutiennent-ils la thèse, sont-ils différents l’un de l’autre ? Chaque argument a-t-il un exemple concret ? La conclusion reprend-elle la position ?',
+      'Ne rédige pas le texte à sa place. Donne au plus 5 remarques courtes et un seul conseil prioritaire.',
+      'Format JSON : {"verdict": "ok"|"partiel"|"hors", "score": note du plan de 0 à 10, "resume": "une phrase de bilan", "points": [{"type": "ok"|"warn"|"err", "text": "..."}], "conseil": "le conseil le plus important", "explicationAr": ...}',
+      ar
+    ].join('\n\n');
+  }
+  if (p.task === 'rewrite') {
+    return [
+      'Sujet de production écrite : ' + p.sujet,
+      '<texte_eleve>\n' + p.answer + '\n</texte_eleve>',
+      'Choisis les 3 phrases du texte qui feraient gagner le plus de points si l’élève les améliorait (erreur de langue, phrase confuse, argument sans exemple, connecteur absent…).',
+      'Pour chacune : recopie la phrase EXACTEMENT comme dans le texte (mêmes mots, même ponctuation), dis le problème en une phrase, et donne une piste pour la réécrire. Ne donne PAS la phrase corrigée : c’est l’élève qui doit la réécrire.',
+      'Format JSON : {"phrases": [{"avant": "la phrase exacte du texte", "probleme": "...", "piste": "...", "pisteAr": "la même piste en arabe simple"}]}'
+    ].join('\n\n');
+  }
+  if (p.task === 'darija') {
+    return [
+      '<phrase_eleve>\n' + p.answer + '\n</phrase_eleve>',
+      'L’élève est un lycéen marocain. Il a écrit une phrase comme il la pense : en darija (en lettres arabes ou latines, avec des chiffres comme 3, 7, 9), en arabe, ou dans un français approximatif.',
+      'Donne la phrase en français correct et simple, du niveau d’une copie d’examen (pas de mots rares).',
+      'Puis explique LE piège principal : le mot à mot ou le calque qu’un élève marocain écrirait (par exemple un genre pris à l’arabe, une préposition traduite mot à mot, un pronom répété, un mauvais auxiliaire) et la bonne forme, avec la règle en français et en arabe simple.',
+      'Si la phrase de l’élève est déjà en français, corrige-la et relève ses erreurs réelles (au plus 4). Si elle est déjà correcte, dis-le. Dans "erreurs", "faux" recopie EXACTEMENT ce que l’élève a écrit (par exemple « la problème »), et n’oublie pas les erreurs de genre.',
+      'Format JSON : {"francais": "la phrase correcte", "motAMot": "ce qu’un élève écrirait en traduisant mot à mot, ou null", "erreurs": [{"faux": "...", "correct": "...", "regle": "...", "regleAr": "..."}], "conseil": "une phrase", "explicationAr": "l’explication en arabe simple"}'
+    ].join('\n\n');
+  }
+  if (p.task === 'prouve') {
+    return [
+      'Œuvre : ' + (p.book || ''),
+      'Extrait de l’examen (texte ou description) : ' + (p.context || ''),
+      'Question d’examen (' + p.pts + ' pt) : ' + p.question,
+      'Réponse attendue (modèle) : ' + (p.model || ''),
+      '<reponse_eleve>\n' + p.answer + '\n</reponse_eleve>',
+      'Vérifie la méthode « Réponds, prouve » en 3 temps : (1) reprise : la réponse est une phrase complète qui reprend les mots de la question ; (2) réponse : l’idée est juste par rapport au modèle ; (3) preuve : elle est justifiée par une citation entre guillemets ou par un détail précis de l’extrait.',
+      'Note la réponse de 0 jusqu’à ' + p.pts + ' par quarts de point, comme un correcteur de l’examen régional. Dis en une phrase ce qui a fait perdre des points.',
+      'Format JSON : {"reprise": true|false, "reponse": true|false, "preuve": true|false, "note": n, "commentaire": "...", "conseil": "une phrase pour la prochaine fois", "explicationAr": ...}',
+      ar
+    ].join('\n\n');
+  }
   const hist = (p.history || []).map(function (h) { return 'Élève : ' + h.q + '\nProfesseur : ' + h.a; }).join('\n\n');
+  // the language the student chose for explanations
+  const langLine = p.lang === 'ar' ? 'Écris "answer" en arabe standard simple. Garde entre parenthèses, en français, les mots de l’examen (thèse, connecteur, figure de style, discours indirect…). Mets "explicationAr" à null.'
+    : p.lang === 'darija' ? 'Écris "answer" en darija marocaine, en lettres arabes, simple et claire, comme un bon professeur qui parle à ses élèves. Écris en lettres latines, en français, les mots de l’examen (la métaphore, la thèse, le connecteur…) et les titres des œuvres. Mets "explicationAr" à null.'
+    : '';
   // the floating assistant: no chapter, the whole programme
   if (!p.chapter) {
     return [
@@ -203,7 +268,7 @@ function buildPrompt(p) {
         'Réponds simplement, en 3 à 7 phrases, avec un exemple si c’est utile. Ne cite jamais de longs passages des œuvres. Si tu n’es pas sûr, dis-le au lieu d’inventer. ' +
         'Si la question n’a rien à voir avec le français, ramène-le gentiment au programme.',
       'Format JSON : {"answer": "...", "suivantes": ["2 ou 3 questions courtes que l’élève pourrait poser ensuite"], "explicationAr": ...}',
-      p.arabic ? 'Ajoute "explicationAr": la même explication en arabe simple.' : 'Mets "explicationAr" à null.'
+      langLine || (p.arabic ? 'Ajoute "explicationAr": la même explication en arabe simple.' : 'Mets "explicationAr" à null.')
     ].filter(Boolean).join('\n\n');
   }
   return [
@@ -215,7 +280,7 @@ function buildPrompt(p) {
       'Si la réponse n’est pas dans le chapitre, dis-le honnêtement au lieu d’inventer. Si la question n’a rien à voir avec le français ou l’œuvre, ramène-le gentiment au programme. ' +
       'Termine si c’est utile par un conseil pour l’examen.',
     'Format JSON : {"answer": "...", "suivantes": ["2 ou 3 questions courtes que l’élève pourrait poser ensuite"], "explicationAr": ...}',
-    p.arabic ? 'Ajoute "explicationAr": la même explication en arabe simple.' : 'Mets "explicationAr" à null.'
+    langLine || (p.arabic ? 'Ajoute "explicationAr": la même explication en arabe simple.' : 'Mets "explicationAr" à null.')
   ].filter(Boolean).join('\n\n');
 }
 
@@ -244,6 +309,18 @@ function clean(r) {
     out.erreurs = r.erreurs.slice(0, 10).filter(function (e) { return e && typeof e.faux === 'string' && typeof e.correct === 'string'; }).map(function (e) {
       return { faux: e.faux.slice(0, 120), correct: e.correct.slice(0, 120), regle: typeof e.regle === 'string' ? e.regle.slice(0, 200) : '',
         regleAr: typeof e.regleAr === 'string' ? e.regleAr.slice(0, 300) : '' };
+    });
+  }
+  if (['ok', 'partiel', 'hors'].indexOf(r.verdict) !== -1) out.verdict = r.verdict;
+  ['reprise', 'reponse', 'preuve'].forEach(function (k) { if (typeof r[k] === 'boolean') out[k] = r[k]; });
+  if (typeof r.note === 'number') out.note = r.note;
+  ['conseil', 'reformulation', 'francais', 'motAMot', 'commentaire'].forEach(function (k) {
+    if (typeof r[k] === 'string' && r[k].trim()) out[k] = r[k].slice(0, 600);
+  });
+  if (Array.isArray(r.phrases)) {
+    out.phrases = r.phrases.filter(function (x) { return x && typeof x.avant === 'string' && x.avant.trim(); }).slice(0, 3).map(function (x) {
+      return { avant: x.avant.slice(0, 500), probleme: typeof x.probleme === 'string' ? x.probleme.slice(0, 300) : '',
+        piste: typeof x.piste === 'string' ? x.piste.slice(0, 300) : '', pisteAr: typeof x.pisteAr === 'string' ? x.pisteAr.slice(0, 400) : '' };
     });
   }
   ['resume', 'correction', 'explicationAr', 'answer', 'remarque'].forEach(function (k) {
@@ -278,6 +355,10 @@ function clean(r) {
 async function run(provider, payload) {
   const text = await provider.complete(SYSTEM, buildPrompt(payload), payload.image ? { image: payload.image } : undefined);
   const out = clean(parseJson(String(text || '')));
+  if (payload.task === 'prouve' && typeof out.note === 'number') {
+    out.note = Math.max(0, Math.min(payload.pts, Math.round(out.note * 4) / 4));
+    out.max = payload.pts;
+  }
   if (payload.task === 'exam' && out.notes) {
     // each mark stays between 0 and the official points of its question, by quarter points
     out.notes = out.notes.filter(function (n) { return n.i >= 0 && n.i < payload.items.length; }).map(function (n) {

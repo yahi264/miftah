@@ -55,6 +55,10 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   writing method, the values of each work: `NEW_LESSONS`, inserted after the last lesson of their module) and, per lesson id,
   `LESSON_EXTRA`: `astuce` [fr, ar] (memory trick), `exos` [{q, r}] (exercises, correction in a `<details>`) and more quiz items.
   `mixOptions()` moves the right answer so it is not always first. Our own wording: never copy a school site.
+  The 21 lessons on the works are deepened by `lessons-deep-a.js` (BAM) and `lessons-deep-b.js` (DJ, Antigone): `DEEP_*[id]` =
+  more `steps`, `open` questions `{k: court|relever|transformer|completer|redaction, q, r (model), c (criteria), pts}` and `sources`
+  (real references only). `lessonopen.js` shows « Questions à rédiger » (answer autosaved as note `open:<lesson>:<i>`, AI task `correct`
+  with the criteria as context, else self-check on the criteria; both `recordQType`) and the sources at the end of the lesson.
 - Illustrations (inline SVG: Fès street, house cut-away, chapter vignettes, avatars): `public/js/art.js`. The home hero is
   `heroStage()` in `app.js` (only for a visitor without profile; a student with a profile gets `todayHero()`, « Aujourd'hui »:
   next chapter and step, streak, countdown, words of the day): a floating 3D book (`BOOK_ART[bookId]` as its cover) with cards showing the student's own
@@ -188,6 +192,22 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (real + mock) and `ESSAY_TOPICS`. Plan fields and the text autosave as notes (`plan:<id>:*`, `essay:<id>`). Mark /10 on the
   official grid: Discours /5 + Langue /5, via `/api/ai` task `essay` (fields `discours`, `langue`, `criteres`, `criteresLangue`,
   `erreurs`), else self-assessment on the grid (`gradeEssay()` in `feedback.js` only gives hints). Attempts are kept in `store.writings`.
+  - The plan starts with « Ma thèse » (`plan:<id>:these`, button « Suis-je dans le sujet ? »: local check, then task `these`), a « Banque
+    d'arguments » for the topic's theme (`themeOf(sujet)`, buttons `wr-arg` fill Argument 1/2), « Plan en 10 min » and « Faire juger mon plan »
+    (task `plan`). After an AI mark, « Réécriture guidée » (task `rewrite`: 3 sentences, problem + hint, never the corrected sentence;
+    `wr-rw-apply` replaces the sentence in `#wr-text`).
+- Atelier d'argumentation `#/atelier`, `#/atelier/:theme` (`atelier.js`, data `data/arguments.js`: 12 `THEMES` with regex `m`, weight `wt`,
+  two sides of arguments with examples, examples from the works in our own words, words, hook; `METHOD`, `TRAPS`, `themeOf()`). Every real
+  writing topic is argumentative and gets a theme.
+- « Réponds, prouve » `#/prouve` (`prouve.js`): real-exam comprehension questions that need a proof, filter by work, live checks (reprise,
+  guillemets, length), task `prouve` (3 lights + mark /pts, `recordQType('comprehension')`), self-check offline. BAM/Antigone extracts are
+  described (`extrait.desc`), DJ extracts printed.
+- Coach « Du darija au français » `#/darija` (`darija.js`, data `data/calques.js`: `CALQUES` {f, c, r, ar, k} by `KINDS`): only for students
+  with the Arabic translation on (`showAr()`; hidden from the menus otherwise). Task `darija` (French sentence, `motAMot`, `erreurs` →
+  `store.addMistakes`) and a 2-option traps game (wrong answers go to « Mes fautes »).
+- « Ma note estimée » `#/note` (`estimate.js`, `noteCard()` on the home and progress pages): question part = `qstats` per type pulled to
+  50 % (k = 3), weighted by each type's share of real-exam points; writing = last 3 marked essays (prior 4.5); finished exam reports
+  blended in; margin shrinks with practice; « Le plus rentable cette semaine » ranks types, the essay and frequent chapters not mastered.
 - Cours en direct: `public/js/live.js` (`#/direct`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). Morocco time is
   computed from UTC with the Ramadan UTC+0 table (`GMT_PERIODS`), never from the phone's time-zone data (often outdated).
   Teachers schedule sessions with a room link in `#/prof` (listed on `#/direct` by `liveSessions()`); the home page shows `liveBanner()`.
@@ -216,7 +236,8 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (groq, gemini, openrouter, custom = Ollama or any OpenAI-format server; the model is picked from the provider's list unless
   `<NAME>_MODEL` is set). A paid provider (Claude…) gets its own file in `server/providers/`, registered in `FACTORIES`.
   `npm run ai:check` tests the connection.
-  - Tasks: `correct`, `essay`, `ask`, `ocr`, `exam`, `drill`.
+  - Tasks: `correct`, `essay`, `ask`, `ocr`, `exam`, `drill`, `these`, `plan`, `rewrite`, `darija`, `prouve`.
+  - `ask` takes `lang` (`fr` / `ar` / `darija`): `aiLang()` / `aiLangPick()` in `ui.js` (`settings.aiLang`, the choice shows only with `showAr()`).
   - Photos go only to a provider that reads images (Gemini preset `vision`, or `<NAME>_VISION_MODEL`). The full Flash model is
     used for photos, with Flash-Lite as fallback.
   - Daily limit per student: `server/quota.js`, `AI_DAILY_LIMIT` (default 30 credits) and `AI_DAILY_LIMIT_IP` (default 400).

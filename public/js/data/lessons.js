@@ -510,6 +510,8 @@ export function getLesson(id) {
 
 // ---------------------------------------------------------------- more lessons, tricks and exercises (lessons-plus.js)
 import { NEW_LESSONS, LESSON_EXTRA } from './lessons-plus.js';
+import { DEEP_A } from './lessons-deep-a.js';
+import { DEEP_B } from './lessons-deep-b.js';
 
 // the right answer is not always in the same place
 function mixOptions(q) {
@@ -533,4 +535,12 @@ LESSONS.forEach(function (l) {
   if (x.astuce) l.astuce = x.astuce;
   if (x.exos) l.exos = x.exos;
   if (x.quiz) l.quiz = l.quiz.concat(x.quiz.map(mixOptions));
+});
+// the deeper lessons on the works: more steps, open questions, sources
+LESSONS.forEach(function (l) {
+  const d = DEEP_A[l.id] || DEEP_B[l.id];
+  if (!d) return;
+  if (d.steps) l.steps = l.steps.concat(d.steps);
+  if (d.open) l.open = d.open;
+  if (d.sources) l.sources = d.sources;
 });

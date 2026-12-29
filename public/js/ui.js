@@ -1,5 +1,5 @@
 // Small rendering helpers shared by all views.
-import { settings } from './store.js';
+import { settings, setSetting } from './store.js';
 import { icon, hasIcon } from './icons.js';
 
 // Escape anything typed by the student before putting it in the page.
@@ -10,6 +10,32 @@ export function esc(s) {
 }
 
 export function showAr() { return !!settings().translation; }
+
+// Language of the AI teacher's answers (settings.aiLang): French, Arabic or darija. Only a student who studies with the
+// Arabic translation gets the choice; everyone else gets French.
+export function aiLang() {
+  if (!showAr()) return 'fr';
+  const l = settings().aiLang;
+  return l === 'ar' || l === 'darija' ? l : 'fr';
+}
+export function aiLangPick() {
+  if (!showAr()) return '';
+  const cur = aiLang();
+  return '<div class="ai-lang" role="group" aria-label="Langue des réponses">' + [['fr', 'Français'], ['ar', 'العربية'], ['darija', 'Darija']].map(function (l) {
+    return '<button type="button" data-ailang="' + l[0] + '" aria-pressed="' + (cur === l[0]) + '"' + (l[0] === 'ar' ? ' lang="ar"' : '') + '>' + l[1] + '</button>';
+  }).join('') + '</div>';
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', function (ev) {
+    const b = ev.target.closest && ev.target.closest('[data-ailang]');
+    if (!b) return;
+    const l = b.getAttribute('data-ailang');
+    setSetting('aiLang', l);
+    const all = document.querySelectorAll('[data-ailang]');
+    for (let i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i].getAttribute('data-ailang') === l);
+    toast(l === 'ar' ? 'سيجيبك الأستاذ بالعربية.' : l === 'darija' ? 'الأستاذ غادي يجاوبك بالدارجة.' : 'Le prof te répondra en français.');
+  });
+}
 
 // French paragraph(s) + Arabic translation underneath when the student turned it on.
 // Content strings come from our own data files (trusted, may contain <strong>).
