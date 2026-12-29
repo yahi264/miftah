@@ -519,5 +519,11 @@ export const EXAM_BOOK = {
  "reel-dod-2022": "antigone",
  "reel-fm-2022": "antigone",
  "reel-rsk-2022": "dernier-jour",
- "reel-tta-2022": "boite"
+ "reel-tta-2022": "boite",
+ "reel-bmk-2021": "boite",
+ "reel-dod-2021": "boite",
+ "reel-lay-2021": "boite",
+ "reel-or-2021": "boite",
+ "reel-rsk-2021": "boite",
+ "reel-bmk-2022": "boite"
 };

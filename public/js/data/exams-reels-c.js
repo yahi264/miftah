@@ -1,4 +1,4 @@
-// Real regional exams (examen régional, 1re année Bac), 2022-2026, from the scanned papers published on jihawi.page.
+// Real regional exams (examen régional, 1re année Bac), 2021-2026, from the scanned papers published on jihawi.page.
 // Each exam keeps the official structure: what each question asks, its points, the writing topic and the grid.
 // The questions are written in our own words (same meaning, same points), and the extracts of La Boîte à merveilles
 // and Antigone (under copyright) are described, never copied: questions keep only the short fragments they quote.
@@ -1311,5 +1311,272 @@ export const REAL_EXAMS_C = [
       ]
     },
     source: src('tanger-tetouan-al-hoceima-2022')
+  },
+
+// ------------------------------------------------------------ Béni Mellal-Khénifra 2021 · La Boîte à merveilles
+  {
+    id: 'reel-bmk-2021', type: 'reel', book: 'boite', title: 'Le matin de l’Achoura',
+    region: 'Béni Mellal-Khénifra', city: 'Béni Mellal', year: 2021, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques, techniques et professionnelles',
+    extrait: { chapter: 7, desc: 'Le matin de l’Achoura, tout le monde se lève tôt : selon une croyance, celui qui reste au lit ce jour-là sera paresseux toute l’année. L’enfant porte ses habits neufs, trop grands pour lui : il perd ses babouches à chaque pas, mais il est heureux. Son père lui donne une pièce et le cierge acheté pour le maître. Dans les rues éclairées, les passants sourient ; l’enfant presse le pas vers le Msid, transformé par les lampes en un décor de féerie, où les élèves chantent sous la direction du fqih. Il se sent un prince, membre d’une confrérie de jeunes seigneurs autour d’un roi de légende.' },
+    questions: [
+      { q: 'Complétez le tableau : titre de l’œuvre, date de publication, auteur, nationalité (0,25 × 4).', pts: 1, keys: ['Boîte à merveilles', 'Sefrioui', '1954', 'marocain'],
+        model: 'La Boîte à merveilles ; 1954 ; Ahmed Sefrioui ; marocaine.' },
+      { q: 'Lesquels de ces événements précèdent le texte ? a) Maâlem Abdeslam a pris Sidi Mohammed chez le coiffeur. b) Il a emmené le narrateur au bain maure. c) Il a acheté des jouets à son fils. (0,5 × 2)', pts: 1, keys: ['a', 'c'],
+        model: 'a) et c) : le père l’a emmené chez le coiffeur et lui a acheté des jouets (dont une trompette et un tambourin).' },
+      { q: '« Ceux qui resteraient au lit un matin comme celui-ci se sentiraient, durant douze mois, indolents, paresseux. » a) Selon le narrateur, pourquoi tout le monde devait-il se réveiller tôt le jour de l’Achoura ? b) S’agit-il d’une réalité ou d’une croyance populaire ? (0,5 + 0,5)', pts: 1, keys: ['paresseux|indolent|douze mois', 'croyance'],
+        model: 'a) Pour ne pas être indolent et paresseux pendant les douze mois suivants. b) D’une croyance populaire.' },
+      { q: 'a) Sidi Mohammed était-il gêné dans ses nouveaux vêtements ? b) Relevez un indice du texte qui le montre. (0,5 + 0,5)', pts: 1, keys: ['oui', 'babouches|taille'],
+        model: 'a) Oui. b) « Je perdais mes babouches tous les trois pas » ; ni les vêtements ni les chaussures n’étaient à sa taille.' },
+      { q: 'Vrai ou faux ? Justifiez. a) Les parents ont acheté à leur enfant des vêtements serrés. b) L’enfant était ravi de porter ces vêtements. (0,5 × 2)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : ils sont trop grands, il perd ses babouches. b) Vrai : « Mais j’étais heureux. »' },
+      { q: 'De « je faillis lâcher… » à « je poussai la porte du Msid », Sidi Mohammed est excité et pressé de rejoindre ses camarades. Relevez deux indices qui le confirment (0,5 × 2).', pts: 1, keys: ['enthousiasme|cierge', 'hâtais|pas'],
+        model: '« Je faillis lâcher mon cierge d’enthousiasme » ; « Je hâtais le pas ».' },
+      { q: 'a) Relevez deux mots du champ lexical de la fête. b) Quel trait de caractère du narrateur ce climat de fête met-il en valeur : solitaire ou imaginatif ? (0,25 × 2 + 0,5)', pts: 1, keys: ['féerie|chant|gaîté|lumière|lampes|fête|cantiques', 'imaginatif'],
+        model: 'a) Par exemple : féerie, chantant, gaîté, lampes, cantiques. b) Imaginatif : il se voit en prince, au milieu de jeunes seigneurs.' },
+      { q: '« Je devenais un membre d’une congrégation de jeunes seigneurs… sous la direction d’un roi de légende… » Complétez le tableau : comparé / comparant (le narrateur et ses camarades → ? ; ? → un roi de légende). (0,5 × 2)', pts: 1, keys: ['seigneurs', 'fqih|maître'],
+        model: 'Le narrateur et ses camarades sont comparés à de jeunes seigneurs ; le fqih (le maître) est comparé à un roi de légende.' },
+      { q: 'Les parents du narrateur achètent à leur enfant des vêtements trop grands. D’après vous, doit-on écouter les enfants pour choisir leurs vêtements ? Pourquoi ?', pts: 1, keys: AVIS,
+        model: 'Oui, en partie : l’enfant doit se sentir à l’aise et donner son avis, car c’est lui qui porte les vêtements ; mais les parents gardent le dernier mot pour le prix et l’utilité.' },
+      { q: 'Appréciez-vous le climat dans lequel se déroulait l’Achoura durant l’enfance du narrateur ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Oui, car la fête réunissait toute la ville : les rues illuminées, les sourires des passants et les chants au Msid créaient une joie simple et partagée.' }
+    ],
+    writing: {
+      sujet: 'À l’occasion de l’Achoura, les avis sont partagés sur certaines pratiques et certains rituels : des jeunes n’hésitent pas à attaquer les passants pour les asperger d’eau (« lemouiller ») ou à allumer de grands feux sur les espaces publics. Que pensez-vous de ces comportements ? Rédigez un texte argumentatif où vous exprimez votre point de vue, justifié à l’aide d’arguments et d’exemples pertinents.',
+      ar: 'بمناسبة عاشوراء، تختلف الآراء حول بعض الممارسات والطقوس: إذ لا يتردد بعض الشباب في مهاجمة المارة لرشهم بالماء أو إشعال النيران في الأماكن العامة. ما رأيك في هذه السلوكات؟ اكتب نصا حجاجيا تعبر فيه عن وجهة نظرك معللا إياها بحجج وأمثلة مناسبة.',
+      grille: 'Discours 5 pts (conformité à la consigne 3 · cohérence de l’argumentation 1 · structure du texte 1) · Langue 5 pts (syntaxe, vocabulaire, orthographe, conjugaison, ponctuation : 1 pt chacun)',
+      plan: ['Introduction : l’Achoura de Sidi Mohammed, une fête de lumière et de chants ; aujourd’hui, certaines pratiques inquiètent.',
+        'Ce qui pose problème : agresser des passants, les feux dangereux (brûlures, incendies, pétards), le gaspillage d’eau.',
+        'Ce qu’il faut garder : les traditions de partage, les jouets, la zakat, les repas en famille, l’eau jetée entre amis consentants.',
+        'Conclusion : fêter, oui, mais dans le respect des autres et de la sécurité.'],
+      model: [
+        'Dans La Boîte à merveilles, l’Achoura est une fête douce : des habits neufs, des jouets, des rues illuminées et des chants au Msid. Aujourd’hui, certains jeunes la fêtent autrement, en aspergeant les passants ou en allumant de grands feux. Je pense que ces comportements trahissent l’esprit de la fête.',
+        'D’abord, attaquer des passants, même avec de l’eau, c’est imposer sa joie à ceux qui ne l’ont pas choisie : une personne âgée peut tomber, un employé arrive trempé au travail. Ensuite, les feux et les pétards sont dangereux : chaque année, des enfants sont brûlés et des voitures ou des arbres prennent feu. Enfin, dans un pays qui manque d’eau, la gaspiller dans la rue n’a pas de sens.',
+        'L’Achoura a pourtant de belles traditions à garder : offrir des jouets aux enfants, partager la zakat avec les pauvres, se réunir en famille autour des fruits secs. On peut même jouer avec l’eau entre amis qui sont d’accord, dans un lieu prévu.',
+        'En conclusion, fêter l’Achoura, oui, mais en respectant les autres et la sécurité de tous : c’est ainsi que la fête reste une joie pour chacun.'
+      ]
+    },
+    source: src('beni-mellal-khenifra-2021')
+  },
+
+// ------------------------------------------------------------ Dakhla-Oued Ed-Dahab 2021 · La Boîte à merveilles
+  {
+    id: 'reel-dod-2021', type: 'reel', book: 'boite', title: 'Le chef des frotteurs',
+    region: 'Dakhla-Oued Ed-Dahab', city: 'Dakhla', year: 2021, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques, techniques et professionnelles',
+    extrait: { chapter: 6, desc: 'Avant l’Achoura, on nettoie le Msid. Le fqih impose le silence et décide que seuls les grands blanchiront les murs à la chaux ; les petits attendent, déçus, toute la journée. Le lendemain, le narrateur est nommé chef des frotteurs. Les élèves portent l’eau depuis la fontaine d’une zaouïa voisine, inondent le sol, frottent, se bousculent et se taquinent. Le narrateur travaille avec ardeur malgré la fatigue et dit adieu, pour un temps, aux leçons et aux planchettes. Le soir, mort de fatigue mais très fier, il raconte ses exploits à ses parents.' },
+    questions: [
+      { q: 'Complétez le tableau : titre de l’œuvre, genre littéraire, nom de l’auteur, date de naissance de l’auteur (0,25 × 4).', pts: 1, keys: BAM.concat(['1915']),
+        model: 'La Boîte à merveilles ; roman autobiographique ; Ahmed Sefrioui ; né en 1915.' },
+      { q: 'Vrai ou faux ? a) Le narrateur, Sidi Mohammed, a beaucoup d’amis. b) L’école coranique se trouve à quelques pas de Dar Chouafa. c) Le narrateur déteste le Msid à cause de la baguette de cognassier. d) Les élèves disposent d’une semaine pour préparer le Msid à la fête de l’Achoura. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : c’est un enfant solitaire. b) Vrai. c) Vrai. d) Faux (corrigé officiel).' },
+      { q: 'Dans le premier paragraphe, relevez : a) une expression montrant que les élèves font du bruit avant l’intervention du fqih ; b) deux verbes montrant que le fqih a un caractère autoritaire. (0,5 + 0,5)', pts: 1, keys: ['imposa silence', 'imposa|décréta|releva|chargeât'],
+        model: 'a) « Le maître nous imposa silence. » b) Par exemple : « imposa » et « décréta » (aussi « releva »).' },
+      { q: 'a) Pour quelle raison le narrateur n’est-il pas chargé de passer les murs à la chaux ? b) Pourquoi devient-il important le lendemain du blanchiment ? (0,5 + 0,5)', pts: 1, keys: ['petit|grands', 'chef des frotteurs'],
+        model: 'a) Parce qu’il est petit : le fqih décide que seuls les grands blanchiront les murs. b) Parce qu’il est nommé chef des frotteurs.' },
+      { q: 'a) Dans quelle ambiance se déroulent les activités du lendemain : tristesse et dégoût, enthousiasme et rivalité, ou insouciance et désintérêt ? b) Justifiez par un indice du texte. (0,5 + 0,5)', pts: 1, keys: ['enthousiasme', 'sérieux|énergie|heureux|bousculé|insulté|paresseux'],
+        model: 'a) Enthousiasme et rivalité. b) « Je pris très au sérieux mon travail », « bousculé par celui-ci, insulté par celui-là, j’étais heureux ! »' },
+      { q: 'a) Le narrateur a-t-il hâte de reprendre les cours au Msid ? Justifiez par une expression du texte. b) Citez deux sentiments éprouvés par le narrateur pendant la journée du lavage. (0,5 + 0,5)', pts: 1, keys: ['non|adieu', 'responsabilit|enthousiasme|bonheur|liberté|fierté|fier'],
+        model: 'a) Non : « Adieu les leçons, les récitations collectives, les planchettes rigides, rébarbatives, inhumaines ! » b) Par exemple : la fierté et le bonheur (aussi l’enthousiasme, la responsabilité, la liberté).' },
+      { q: '« Le soir, je revins à la maison mort de fatigue. » a) Quelle figure de style identifiez-vous ? b) Quel est l’effet produit ? (0,5 + 0,5)', pts: 1, keys: ['hyperbole', 'fatigue|épuisement|insist'],
+        model: 'a) Une hyperbole. b) Elle insiste sur le grand épuisement du narrateur après ses efforts.' },
+      { q: '« Le fqih décréta que, seuls, les grands étaient admis à passer les murs au lait de chaux. » Indiquez la proposition principale, la subordonnée, le subordonnant et la nature de la subordonnée (0,25 × 4).', pts: 1, keys: ['Le fqih décréta', 'que', 'complétive|conjonctive'],
+        model: 'Principale : « Le fqih décréta » ; subordonnée : « que, seuls, les grands étaient admis à passer les murs au lait de chaux » ; subordonnant : « que » ; nature : proposition subordonnée conjonctive complétive.' },
+      { q: 'Certaines personnes s’épuisent au travail au point d’abîmer leur santé. Faudrait-il, selon vous, tricher au travail pour éviter ces problèmes ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Non : tricher fait perdre la confiance et peut coûter son emploi ; il vaut mieux organiser son travail, prendre de vraies pauses et demander de l’aide quand la charge est trop lourde.' },
+      { q: 'Qu’est-ce qui vous tente le plus : un travail qui vous passionne sans vous rendre riche, ou un travail que vous n’aimez pas mais qui paie beaucoup ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Un travail qui me passionne, car on y passe une grande partie de sa vie : la motivation et le bonheur de chaque jour comptent plus qu’un gros salaire.' }
+    ],
+    writing: {
+      sujet: 'Pour subvenir aux besoins de la famille, certains parents poussent leurs enfants à travailler au lieu d’aller à l’école. Ainsi, beaucoup d’enfants travaillent dans le monde, malgré l’interdiction du travail des mineurs par la loi. Le travail des enfants est-il profitable et rentable pour leur famille et pour la société ? Rédigez un texte où vous développez votre point de vue à l’aide d’arguments cohérents appuyés d’exemples.',
+      ar: 'لسد حاجيات الأسرة، يدفع بعض الآباء أبناءهم إلى العمل بدل الذهاب إلى المدرسة. وهكذا يعمل عدد كبير من الأطفال في العالم رغم أن القانون يمنع تشغيل القاصرين. هل عمل الأطفال مفيد ومربح لأسرهم وللمجتمع؟ اكتب نصا تطور فيه وجهة نظرك بحجج متماسكة مدعمة بأمثلة.',
+      grille: 'Discours 5 pts (conformité à la consigne 1 · cohérence de l’argumentation 2 · structure du texte 2) · Langue 5 pts',
+      plan: ['Introduction : le travail du Msid rend Sidi Mohammed fier, mais le vrai travail des enfants est autre chose.',
+        'Un gain apparent : un petit salaire tout de suite pour une famille pauvre.',
+        'Un coût réel : santé abîmée, exploitation, abandon de l’école, pauvreté qui se transmet.',
+        'Pour la société : main-d’œuvre sans qualification, retard du pays ; solutions : aides aux familles, école obligatoire.',
+        'Conclusion : le travail des enfants n’est pas rentable ; l’école est le meilleur investissement.'],
+      model: [
+        'Dans La Boîte à merveilles, Sidi Mohammed est fier d’avoir frotté le sol du Msid pour la fête. Mais ce jeu d’une journée n’a rien à voir avec le travail quotidien de millions d’enfants. Je pense que ce travail n’est rentable ni pour les familles ni pour la société.',
+        'Certes, pour une famille pauvre, le salaire d’un enfant semble aider tout de suite à payer le pain ou le loyer. Mais ce gain est faible et le prix est lourd : l’enfant abîme sa santé, il est souvent exploité, et surtout il quitte l’école. Adulte, il n’aura aucun diplôme et restera pauvre, comme ses parents : la misère se transmet.',
+        'La société y perd aussi : un pays qui fait travailler ses enfants manque plus tard de médecins, d’ingénieurs et d’artisans qualifiés. C’est pourquoi la loi interdit le travail des mineurs, et l’État doit aider les familles, par exemple avec des bourses scolaires, pour que les enfants restent en classe.',
+        'En conclusion, le travail des enfants rapporte un peu aujourd’hui mais coûte beaucoup demain. Le meilleur investissement d’une famille et d’un pays reste l’école.'
+      ]
+    },
+    source: src('dakhla-oued-ed-dahab-2021')
+  },
+
+// ------------------------------------------------------------ Laâyoune-Sakia El Hamra 2021 · La Boîte à merveilles
+  {
+    id: 'reel-lay-2021', type: 'reel', book: 'boite', title: 'La bagarre avec Zineb',
+    region: 'Laâyoune-Sakia El Hamra', city: 'Laâyoune', year: 2021, session: 'Session normale (juin)', filiere: 'Sciences économiques et gestion',
+    extrait: { chapter: 6, desc: 'Le chat de Zineb a emporté la chaînette, le plus beau bijou de l’enfant. Sa mère appelle les voisines à l’aide et tout le monde court sur la terrasse, mais le chat grimpe le long d’un mur très haut. Furieux, l’enfant accuse Zineb d’avoir envoyé le chat le voler. Il se jette sur elle : ongles dans les joues, cheveux arrachés, coups de pied ; elle lui tire les oreilles, le renverse et lui marche sur la poitrine. Les femmes crient et reçoivent des coups en voulant les séparer. Enfin sa mère l’emmène, lui lave le visage et le couche, encore secoué de sanglots.' },
+    questions: [
+      { q: 'Complétez le tableau : titre de l’œuvre, auteur, genre littéraire, une autre œuvre de l’auteur (0,25 × 4).', pts: 1, keys: BAM.concat(['Chapelet d’ambre|Jardin des sortilèges|Maison de servitude']),
+        model: 'La Boîte à merveilles ; Ahmed Sefrioui ; roman autobiographique ; Le Chapelet d’ambre (ou Le Jardin des sortilèges, La Maison de servitude).' },
+      { q: 'Pour situer le texte, vrai ou faux ? a) Le chat appartient à Zineb. b) Le narrateur voulait associer le chat à sa joie. c) Le chat resta près de Sidi Mohammed. d) Le narrateur voulait récupérer sa chaîne d’or. (0,25 × 4)', pts: 1, keys: ['vrai', 'faux'],
+        model: 'a) Vrai. b) Vrai. c) Faux : il s’enfuit le long du mur. d) Vrai (corrigé officiel).' },
+      { q: 'Pourquoi tout le monde se précipite-t-il sur la terrasse ?', pts: 1, keys: ['chaîne|chaînette|bijou|récupérer'],
+        model: 'Pour aider Sidi Mohammed à récupérer sa chaînette d’or emportée par le chat.' },
+      { q: '« Le chat s’usait les griffes à grimper le long du mur » veut dire : A) le chat faisait un grand effort pour grimper le mur ; B) le chat grimpa le mur facilement.', pts: 1, keys: ['grand effort|A\\)'],
+        model: 'A) Le chat faisait un grand effort pour grimper le long du mur.' },
+      { q: 'Relevez deux actions accomplies par Sidi Mohammed et deux par Zineb pendant leur dispute (0,25 × 4).', pts: 1, keys: ['ongles|cheveux|coups de pied', 'oreilles|renvers|poitrine'],
+        model: 'Sidi Mohammed : il lui enfonce les ongles dans les joues, lui arrache les cheveux par touffes, lui donne des coups de pied dans le ventre. Zineb : elle lui tire les oreilles, le renverse par terre, lui marche sur la poitrine.' },
+      { q: 'Les femmes voulaient séparer les deux adversaires. Était-ce facile ? Justifiez par le texte. (0,5 + 0,5)', pts: 1, keys: ['non', 'criaient|coups'],
+        model: 'Non : les femmes criaient, essayaient de les séparer et recevaient elles-mêmes des coups de poing et des coups de tête des deux adversaires.' },
+      { q: 'Relevez quatre termes ou expressions du champ lexical de la fureur (0,25 × 4).', pts: 1, keys: ['furieux|colère|indignation|rage|violence'],
+        model: 'Furieux, je suffoquais de colère et d’indignation, ma rage se déchaîna, avec violence.' },
+      { q: '« Le long d’un mur d’une hauteur vertigineuse » : la figure de style est-elle un oxymore, une hyperbole ou une comparaison ?', pts: 1, keys: ['hyperbole'],
+        model: 'Une hyperbole : le mur paraît immense aux yeux de l’enfant.' },
+      { q: 'À votre avis, est-il vrai que les voisins d’autrefois étaient meilleurs que ceux d’aujourd’hui ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'En partie, oui : autrefois, comme à Dar Chouafa, les voisins accouraient au moindre problème ; aujourd’hui, en ville, beaucoup ne se connaissent plus, même si la solidarité existe encore.' },
+      { q: 'À la place de Sidi Mohammed, feriez-vous la même chose (vous battre) ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Non, car la violence ne m’aurait pas rendu ma chaînette ; j’aurais expliqué ce qui s’était passé et demandé à un adulte de m’aider.' }
+    ],
+    writing: {
+      sujet: 'Certaines personnes interviennent pour mettre fin à une dispute ; d’autres préfèrent rester à l’écart, comme des spectateurs. Qu’en pensez-vous ? Rédigez un texte argumentatif où vous développez votre point de vue appuyé par des arguments et des exemples pertinents.',
+      ar: 'يتدخل بعض الناس لوضع حد لشجار، بينما يفضل آخرون البقاء بعيدا كمتفرجين. ما رأيك؟ اكتب نصا حجاجيا تطور فيه وجهة نظرك مدعمة بحجج وأمثلة مناسبة.',
+      grille: 'Respect de la consigne 1 pt · Pertinence des arguments 3 pts · Cohérence et progression des idées 3 pts · Langue 3 pts',
+      plan: ['Introduction : les voisines de Dar Chouafa séparent les enfants ; faut-il intervenir dans une dispute ?',
+        'Oui : éviter les blessures, calmer, protéger le plus faible ; c’est un devoir de solidarité.',
+        'Avec prudence : ne pas prendre de coups, appeler un adulte ou la police si c’est dangereux, ne pas filmer.',
+        'Conclusion : rester spectateur, c’est laisser faire ; intervenir avec sagesse.'],
+      model: [
+        'Dans La Boîte à merveilles, les voisines courent séparer Sidi Mohammed et Zineb, même si elles reçoivent des coups. Aujourd’hui, dans la rue ou à la sortie du lycée, beaucoup préfèrent regarder, ou même filmer. Je pense qu’il faut intervenir, mais avec prudence.',
+        'D’abord, intervenir peut éviter des blessures graves : une simple dispute peut devenir dangereuse en quelques secondes. Ensuite, quelqu’un de calme qui s’interpose aide souvent les adversaires à retrouver leur sang-froid et à parler. Enfin, c’est un devoir de solidarité, surtout quand l’un des deux est plus faible.',
+        'Cependant, il faut savoir comment agir : si la bagarre est violente ou si une arme apparaît, mieux vaut appeler un adulte, un surveillant ou la police que de risquer sa vie. Filmer la scène pour la publier, au contraire, humilie les victimes et ne règle rien.',
+        'En conclusion, rester spectateur, c’est laisser faire. Il faut intervenir, avec sagesse et selon le danger, pour que la dispute ne devienne pas un drame.'
+      ]
+    },
+    source: src('laayoune-sakia-el-hamra-2021')
+  },
+
+// ------------------------------------------------------------ Oriental 2021 · La Boîte à merveilles
+  {
+    id: 'reel-or-2021', type: 'reel', book: 'boite', title: 'Encore une dispute entre voisines',
+    region: 'Oriental', city: 'Oujda', year: 2021, session: 'Session normale (juin)', filiere: 'Filières scientifiques, techniques et économiques',
+    extrait: { chapter: 1, desc: 'Le soir, le père demande à sa femme, qui pleure, si elle s’est encore disputée. Elle explose : la femme du fabricant de charrues a sali son linge propre en étendant ses vieux vêtements le lundi, jour de sa lessive ; elle la traite de créature dégoûtante et sale, et se vante de sa propre patience. La voix de Rahma s’élève dans la nuit pour la défendre, et la querelle reprend de fenêtre en fenêtre, dans les cris et les injures. Le vacarme devient si terrible que l’enfant s’écroule, sans connaissance, aux pieds de sa mère.' },
+    questions: [
+      { q: 'Complétez le tableau : titre de l’œuvre, auteur, genre, personnage principal (0,25 × 4).', pts: 1, keys: BAM.concat(['Mohammed']),
+        model: 'La Boîte à merveilles ; Ahmed Sefrioui ; roman autobiographique ; Sidi Mohammed.' },
+      { q: 'Vrai ou faux ? a) Lalla Aïcha est la mère du narrateur. b) La famille du narrateur habite à Rabat. c) Rahma est la voisine du narrateur. d) Maâlem Abdeslam est le père du narrateur. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : c’est Lalla Zoubida ; Lalla Aïcha est son amie. b) Faux : elle habite à Fès. c) Vrai. d) Vrai.' },
+      { q: 'La mère du narrateur a l’habitude de se disputer avec les voisines : relevez la phrase du texte qui le montre.', pts: 1, keys: ['encore disputée'],
+        model: '« Avec qui t’es-tu encore disputée ? » (le mot « encore » montre l’habitude).' },
+      { q: 'a) Avec qui la mère s’est-elle encore disputée ? b) Pourquoi ? (0,5 + 0,5)', pts: 1, keys: ['charrues', 'linge|lessive|haillons|souill'],
+        model: 'a) Avec la femme du fabricant de charrues. b) Parce qu’elle a sali son linge propre en sortant ses vieux vêtements le lundi, jour de lessive de Lalla Zoubida.' },
+      { q: 'La mère décrit sa voisine de manière dévalorisante : relevez deux indices (0,5 × 2).', pts: 1, keys: ['dégoûtante|pouilleuse|ne se lave jamais|haillons'],
+        model: '« Cette dégoûtante créature », « Elle ne se lave jamais », « pouilleuse ».' },
+      { q: 'Quel effet la dispute des deux femmes a-t-elle eu sur le narrateur ?', pts: 1, keys: ['écroul|connaissance|évanoui'],
+        model: 'Il ne supporte plus le bruit et s’écroule, sans connaissance (évanoui), aux pieds de sa mère.' },
+      { q: '« Tu connais ma patience », annonça ma mère à mon père. Réécrivez cet énoncé au discours indirect.', pts: 1, keys: ['qu’il connaissait sa patience|qu\'il connaissait sa patience'],
+        model: 'Ma mère annonça à mon père qu’il connaissait sa patience.' },
+      { q: '« La voix de Rahma troua la nuit. » a) La figure de style est-elle une comparaison, une hyperbole ou une personnification ? b) Par cette figure, on insiste sur : la voix forte de Rahma, la voix faible de Rahma, ou la belle voix de Rahma ? (0,5 + 0,5)', pts: 1, keys: ['hyperbole', 'voix forte'],
+        model: 'a) Une hyperbole : la voix semble percer la nuit. b) Sur la voix forte de Rahma.' },
+      { q: 'Dites, en une ou deux phrases, ce que vous pensez des voisins qui se disputent.', pts: 1, keys: AVIS,
+        model: 'Je pense que c’est dommage, car des voisins vivent côte à côte et devraient s’entraider ; une petite gêne peut se régler par le dialogue plutôt que par les cris.' },
+      { q: 'La mère du narrateur se croit supérieure à sa voisine. Dites, en une ou deux phrases, ce que vous en pensez.', pts: 1, keys: AVIS,
+        model: 'Je ne suis pas d’accord, car personne n’est supérieur aux autres ; mépriser sa voisine ne fait qu’envenimer la querelle.' }
+    ],
+    writing: {
+      sujet: '« Dans nos quartiers, certains voisins ont parfois recours à la violence pour régler leurs problèmes. » Comment jugez-vous ce comportement ? Rédigez un texte où vous justifiez votre point de vue à l’aide d’arguments et d’exemples.',
+      ar: '«في أحيائنا، يلجأ بعض الجيران أحيانا إلى العنف لحل مشاكلهم.» كيف تحكم على هذا السلوك؟ اكتب نصا تعلل فيه وجهة نظرك بحجج وأمثلة.',
+      grille: GRILLE,
+      plan: ['Introduction : à Dar Chouafa, une histoire de linge devient une tempête de cris ; la violence entre voisins règle-t-elle quelque chose ?',
+        'Je condamne : elle aggrave le conflit, blesse, choque les enfants, détruit la confiance.',
+        'Les autres solutions : parler calmement, un médiateur (sage du quartier, syndic), règles communes, la justice en dernier recours.',
+        'Conclusion : le bon voisinage est une valeur ; le dialogue protège tout le quartier.'],
+      model: [
+        'Dans La Boîte à merveilles, une simple histoire de linge étendu provoque entre voisines une dispute si violente que le petit Sidi Mohammed s’évanouit. Aujourd’hui encore, certains voisins règlent leurs problèmes par les insultes ou les coups. Je condamne fermement ce comportement.',
+        'D’abord, la violence ne règle rien : elle transforme un petit désaccord en haine durable. Ensuite, elle peut blesser gravement et finir devant la police. Enfin, elle choque les enfants, qui grandissent dans la peur, comme le narrateur, ou qui apprennent à leur tour à frapper.',
+        'Il existe d’autres solutions : frapper à la porte et parler calmement, demander l’aide d’un voisin respecté ou du syndic de l’immeuble, fixer ensemble des règles (jours de lessive, bruit le soir). Si le conflit est grave, on peut s’adresser aux autorités plutôt que de se faire justice soi-même.',
+        'En conclusion, le bon voisinage est une valeur précieuse de notre culture. Le dialogue et le respect protègent la paix de tout le quartier.'
+      ]
+    },
+    source: src('oriental-2021')
+  },
+
+// ------------------------------------------------------------ Rabat-Salé-Kénitra 2021 · La Boîte à merveilles
+  {
+    id: 'reel-rsk-2021', type: 'reel', book: 'boite', title: 'L’annonce du départ du père',
+    region: 'Rabat-Salé-Kénitra', city: 'Rabat', year: 2021, session: 'Session normale (juin)', filiere: 'Pôle scientifique et technique',
+    extrait: { chapter: 9, desc: 'Ruiné, le père annonce qu’il part un mois travailler loin de Fès et qu’il économisera tout son salaire. Un silence lourd et noir tombe sur la pièce. Aux yeux de l’enfant, ses parents deviennent des personnages de cauchemar ; une boule lui serre la poitrine, il se sent seul, au bord de l’Enfer. À l’aube, le père s’en va avec un sac de provisions préparé par la mère. Celle-ci reste prostrée, le visage dans les mains ; la mère et l’enfant se sentent abandonnés, comme orphelins, et redoutent la pitié humiliante des voisins. Pour le narrateur, le père est une protection invisible pour toute la famille.' },
+    questions: [
+      { q: 'Complétez le tableau : auteur, titre, genre, siècle (0,25 × 4).', pts: 1, keys: BAM.concat(['XX|20']),
+        model: 'Ahmed Sefrioui ; La Boîte à merveilles ; roman autobiographique ; XXe siècle (publié en 1954).' },
+      { q: 'Pour situer le passage : a) Pour quelle raison le père quitte-t-il sa femme et son fils ? b) Quel métier va-t-il exercer ? (0,5 × 2)', pts: 1, keys: ['ruin|capital|argent', 'moissonneur|moisson'],
+        model: 'a) Il est ruiné : il a perdu tout son capital et part gagner de l’argent. b) Il va travailler comme moissonneur, à la campagne.' },
+      { q: '« Un grand silence s’établit, un silence lourd, moite, huileux et noir comme la suie. » a) À quoi est dû ce silence ? b) Relevez deux figures de style de cette phrase. (1 + 0,5 × 2)', pts: 2, keys: ['départ|annonce|partir', 'comparaison', 'énumération|gradation|répétition'],
+        model: 'a) À l’annonce du départ du père, qui laisse toute la famille sous le choc. b) Une comparaison (« noir comme la suie ») et une énumération d’adjectifs (« lourd, moite, huileux et noir ») ; on peut aussi citer la répétition du mot « silence ».' },
+      { q: 'Dans le paragraphe « Mes parents… l’Enfer » : a) Quel est le sentiment dominant ? b) Justifiez à l’aide de quatre mots ou expressions. (0,5 + 0,5)', pts: 1, keys: ['peur|angoisse|tristesse|détresse', 'cauchemar|agressif|boule|Enfer|solitude'],
+        model: 'a) La peur et la détresse (l’angoisse). b) « personnages de cauchemar », « agressif », « une boule se forma dans ma poitrine », « abandonné aux portes de l’Enfer ».' },
+      { q: 'Mettez au discours indirect : Mon père nous annonça : « Je vous laisserai seuls pendant un mois. Je tâcherai de ne rien dépenser de mon salaire. »', pts: 1, keys: ['qu’il nous laisserait|qu\'il nous laisserait', 'tâcherait'],
+        model: 'Mon père nous annonça qu’il nous laisserait seuls pendant un mois et qu’il tâcherait de ne rien dépenser de son salaire.' },
+      { q: 'Complétez par deux mots ou expressions du texte par ligne : réactions et sentiments après le départ du père — la femme ; la femme et l’enfant. (0,25 × 4)', pts: 1, keys: ['prostrée|visage caché|mains', 'abandonnés|orphelins'],
+        model: 'La femme : prostrée sur son lit, le visage caché dans ses deux mains. La femme et l’enfant : ils se sentent abandonnés, comme devenus orphelins.' },
+      { q: 'a) Comment les voisins réagiraient-ils au départ du père ? b) Pourquoi le narrateur craint-il cette réaction ? (0,5 + 0,5)', pts: 1, keys: ['pitié', 'humili|mépris'],
+        model: 'a) Ils montreraient une pitié exagérée, ostentatoire. b) Parce que cette pitié serait plus humiliante que le pire mépris.' },
+      { q: 'Que pensez-vous de la décision du père de quitter sa famille ? Répondez en deux lignes au plus.', pts: 2, keys: AVIS,
+        model: 'Je l’approuve, car il ne fuit pas : il part travailler dur pour nourrir sa famille et revenir. C’est un sacrifice courageux, même s’il laisse sa femme et son fils dans la tristesse.' }
+    ],
+    writing: {
+      sujet: 'Dans La Boîte à merveilles, les femmes sont, comme autrefois, ignorantes, soumises et superstitieuses. Pensez-vous qu’il en est toujours de même dans la société marocaine d’aujourd’hui ? Développez votre point de vue en vous appuyant sur des arguments et des exemples précis.',
+      ar: 'في «الصندوق العجيب»، النساء جاهلات وخاضعات ومؤمنات بالخرافات كما كان الحال قديما. هل تعتقد أن الأمر ما يزال كذلك في المجتمع المغربي اليوم؟ طوّر وجهة نظرك معتمدا على حجج وأمثلة دقيقة.',
+      grille: GRILLE,
+      plan: ['Introduction : Lalla Zoubida, illettrée, dépendante de son mari, croit aux voyants et aux marabouts ; qu’en est-il aujourd’hui ?',
+        'Non, la situation a beaucoup changé : scolarisation des filles, réussite au bac et à l’université, métiers, Code de la famille (2004).',
+        'Mais tout n’est pas réglé : analphabétisme rural, mariage précoce, inégalités au travail, certaines superstitions persistent.',
+        'Conclusion : la femme marocaine n’est plus celle de Dar Chouafa ; poursuivre l’effort par l’école.'],
+      model: [
+        'Dans La Boîte à merveilles, Lalla Zoubida ne sait pas lire, dépend entièrement de son mari et consulte voyants et marabouts pour régler ses malheurs. Je pense que la femme marocaine d’aujourd’hui n’est plus dans cette situation, même si des progrès restent à faire.',
+        'D’abord, les filles vont à l’école comme les garçons : elles réussissent souvent mieux au baccalauréat et sont nombreuses à l’université. Ensuite, elles exercent tous les métiers : médecins, enseignantes, ingénieures, cheffes d’entreprise ou députées. Enfin, le Code de la famille de 2004 leur a donné des droits nouveaux dans le mariage et le divorce. Elles ne sont donc plus ni ignorantes ni soumises par principe.',
+        'Cependant, tout n’est pas réglé : dans certaines campagnes, des filles quittent encore l’école trop tôt ou sont mariées jeunes, et certaines superstitions survivent, chez les femmes comme chez les hommes.',
+        'En conclusion, la femme marocaine a beaucoup changé depuis l’époque de Lalla Zoubida. Pour que ce progrès touche toutes les femmes, l’école reste la clé.'
+      ]
+    },
+    source: src('rabat-sale-kenitra-2021')
+  },
+
+// ------------------------------------------------------------ Béni Mellal-Khénifra 2022 · La Boîte à merveilles + Antigone
+  {
+    id: 'reel-bmk-2022', type: 'reel', book: 'boite', alsoBook: 'antigone', title: 'Deux textes : le chat de Zineb et la chienne Douce',
+    region: 'Béni Mellal-Khénifra', city: 'Béni Mellal', year: 2022, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques et techniques',
+    extrait: { chapter: 6, desc: 'Texte 1 (La Boîte à merveilles, chap. 6) : un chat vient ronronner contre l’enfant, qui veut l’associer à sa joie et lui montre les trésors de sa boîte. Le chat touche la chaînette, l’enfant essaie de la lui reprendre ; le chat se fâche, s’enfuit avec et grimpe un mur très haut. Furieux, l’enfant accuse Zineb, à qui le chat appartient. Texte 2 (Antigone, partie 4) : Antigone fait promettre à la Nourrice de ne pas gronder sa chienne Douce, de lui parler comme à une personne et, si elle est trop triste, de la faire tuer plutôt que de la laisser attendre à la porte. La Nourrice ne comprend pas et la croit folle ; Hémon paraît.' },
+    questions: [
+      { q: 'Complétez le tableau : source et genre littéraire du texte 1 et du texte 2 (0,25 × 4).', pts: 1, keys: ['Boîte à merveilles', 'Antigone', 'autobiograph', 'tragédie|théâtre'],
+        model: 'Texte 1 : La Boîte à merveilles (Ahmed Sefrioui), roman autobiographique. Texte 2 : Antigone (Jean Anouilh), tragédie moderne (théâtre).' },
+      { q: 'a) Texte 1 : quel triste événement précède ce passage ? b) Texte 2 : s’agit-il de la première ou de la deuxième entrevue entre Antigone et sa Nourrice ? (0,5 + 0,5)', pts: 1, keys: ['coiffeur|barbier', 'deuxième'],
+        model: 'a) La mort du coiffeur, le maître de l’enfant chez qui il allait (chapitre 5). b) La deuxième entrevue : la Nourrice revient la consoler après la scène avec Ismène.' },
+      { q: 'a) Texte 1 : à quel objet concret renvoie « mon univers » dans « ouvrir les portes de mon univers » ? b) Texte 2 : à quoi pense Antigone quand elle dit « Si moi, pour une raison ou pour une autre, je ne pouvais plus lui parler… » ? (0,5 + 0,5)', pts: 1, keys: ['boîte', 'mort|mourir'],
+        model: 'a) À sa boîte à merveilles, où il garde ses trésors. b) À sa mort prochaine : elle sait qu’elle va mourir pour avoir enterré Polynice.' },
+      { q: 'D’après les mots soulignés, l’animal est-il évoqué « avec amour » ou « avec mépris » dans le texte 1 (« maudit », « démon ») et dans le texte 2 (« ne la gronderas », « tu lui parleras ») ? (0,5 × 2)', pts: 1, keys: ['mépris', 'amour'],
+        model: 'Texte 1 : avec mépris (le chat est un « maudit », un « démon »). Texte 2 : avec amour (Antigone veut qu’on la traite avec douceur).' },
+      { q: 'Complétez : a) Le chat est en colère parce que… b) Le narrateur est furieux parce que… (0,5 × 2)', pts: 1, keys: ['arracher|reprendre', 'chaîne|chaînette|bijou'],
+        model: 'a) Le chat est en colère parce que l’enfant essaie de lui arracher la chaînette. b) Le narrateur est furieux parce que le chat lui a volé sa chaînette, son plus beau bijou, et ne la rend pas.' },
+      { q: '« Il se mit en colère, s’affola et partit en flèche. » a) Gradation ou énumération ? b) Effet recherché : mettre en valeur l’intensité ou souligner l’opposition ? (0,5 + 0,5)', pts: 1, keys: ['gradation', 'intensité'],
+        model: 'a) Une gradation. b) Elle met en valeur l’intensité de la réaction du chat.' },
+      { q: 'Texte 2 : la Nourrice ne semble pas comprendre ce qui se passe dans la tête d’Antigone. Relevez deux indices (0,5 × 2).', pts: 1, keys: ['ne comprend pas|hausse les épaules|folle|idiote'],
+        model: 'La didascalie « qui ne comprend pas », « hausse les épaules », « Mais tu es folle ce matin ! »' },
+      { q: 'a) L’extrait du texte 2 se situe-t-il en début ou en fin de scène ? b) Quelle didascalie le précise ? (0,5 + 0,5)', pts: 1, keys: ['fin', 'Hémon paraît'],
+        model: 'a) En fin de scène. b) « (Hémon paraît) » : un nouveau personnage arrive, la scène suivante commence.' },
+      { q: 'Partagez-vous l’idée que les animaux sont mieux traités et respectés dans les pays développés que chez nous ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'En partie, oui : beaucoup de pays ont des lois et des refuges pour protéger les animaux, alors que chez nous on voit encore des chiens errants maltraités, même si beaucoup de familles soignent bien leurs animaux.' },
+      { q: 'Adopteriez-vous un animal domestique ? Pourquoi ?', pts: 1, keys: AVIS,
+        model: 'Oui, car un animal apporte de la compagnie et apprend la responsabilité ; mais il faut avoir le temps et les moyens de bien s’en occuper.' }
+    ],
+    writing: {
+      sujet: 'De nos jours, de plus en plus de jeunes adoptent un chien de race. Ce phénomène mécontente ceux qui y voient une mode étrangère à notre société, avec des inconvénients pour les jeunes eux-mêmes, pour la famille et pour la société. Partagez-vous le point de vue de ces jeunes ? Exprimez votre point de vue dans une réflexion soutenue par des arguments et des exemples pertinents.',
+      ar: 'في أيامنا، يتبنى عدد متزايد من الشباب كلابا من سلالات معينة. وتثير هذه الظاهرة استياء من يرون فيها موضة غريبة عن مجتمعنا لها مساوئ على الشباب أنفسهم وعلى الأسرة والمجتمع. هل تشاطر هؤلاء الشباب وجهة نظرهم؟ عبّر عن رأيك في نص مدعم بحجج وأمثلة مناسبة.',
+      grille: GRILLE,
+      plan: ['Introduction : Antigone aime Douce, l’enfant déteste le chat ; aujourd’hui des jeunes adoptent des chiens de race.',
+        'Ce que les jeunes y gagnent : compagnie, sport, sens des responsabilités ; l’amour des animaux est universel.',
+        'Les vrais inconvénients : coût, temps, place, voisins, chiens dangereux, mode passagère puis abandon.',
+        'Conclusion : oui, si c’est un choix réfléchi et responsable, pas une mode.'],
+      model: [
+        'Antigone confie sa chienne Douce à sa Nourrice avec tendresse : l’amour des animaux n’est pas nouveau. Aujourd’hui, de nombreux jeunes Marocains adoptent un chien de race, et certains y voient une mode étrangère. Je partage l’avis de ces jeunes, à condition que leur choix soit responsable.',
+        'D’abord, un chien est un compagnon fidèle qui aide à lutter contre la solitude. Ensuite, il oblige à sortir, à marcher, à faire du sport. Enfin, s’occuper d’un animal apprend la régularité et le sens des responsabilités : il faut le nourrir, le soigner, l’éduquer chaque jour.',
+        'Cependant, les critiques ne sont pas sans fondement : un chien de race coûte cher en nourriture et en vétérinaire, il demande de la place et du temps, et certains chiens mal éduqués font peur aux voisins. Le pire est la mode passagère : après quelques mois, des chiens sont abandonnés dans la rue.',
+        'En conclusion, adopter un chien n’est pas un problème en soi. Ce qui compte, c’est de le faire par amour et avec réflexion, en respectant l’animal, sa famille et ses voisins.'
+      ]
+    },
+    source: src('beni-mellal-khenifra-2022')
   }
 ];
