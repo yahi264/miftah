@@ -504,5 +504,14 @@ export const EXAM_BOOK = {
  "reel-rsk-2024": "boite",
  "reel-fm-2024": "boite",
  "reel-tta-2024": "boite",
- "reel-gon-2024": "boite"
+ "reel-gon-2024": "boite",
+ "reel-dt-2023": "antigone",
+ "reel-lay-2023": "boite",
+ "reel-gon-2023": "antigone",
+ "reel-cs-2023": "dernier-jour",
+ "reel-bmk-2023": "dernier-jour",
+ "reel-sm-2023": "dernier-jour",
+ "reel-tta-2023": "antigone",
+ "reel-dod-2023": "boite",
+ "reel-fm-2023": "antigone"
 };

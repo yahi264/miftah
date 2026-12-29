@@ -74,7 +74,7 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   the real extract in `extrait.texte` since the novel is public domain),
   `exams-reels.js` (real past regional exams: official questions, points and writing topic, with region/year/source;
   the novel extract is described, never copied; only add a real exam from a verified official paper), `exams-reels-b.js`
-  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). `exams-reels-c.js` (`REAL_EXAMS_C`: the 2024-2026 regional exams of every region, read from the official papers on jihawi.page,
+  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). `exams-reels-c.js` (`REAL_EXAMS_C`: the 2023-2026 regional exams of every region, read from the official papers on jihawi.page,
   questions in our own words, BAM/Antigone extracts described, DJ extracts printed; `load.js` gives each work its own with `mine()`). Finished exams and
   scores are kept in `store.js` (`setExamDone`, `examStatus`). Method, figures, connectors, writing topics: `method.js`.
 - Progress: `public/js/progress.js` computes the mastery level per chapter (À découvrir → Maîtrisé, from read + quiz + exams

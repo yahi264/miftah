@@ -1,4 +1,4 @@
-// Real regional exams (examen régional, 1re année Bac), 2024-2026, from the scanned papers published on jihawi.page.
+// Real regional exams (examen régional, 1re année Bac), 2023-2026, from the scanned papers published on jihawi.page.
 // Each exam keeps the official structure: what each question asks, its points, the writing topic and the grid.
 // The questions are written in our own words (same meaning, same points), and the extracts of La Boîte à merveilles
 // and Antigone (under copyright) are described, never copied: questions keep only the short fragments they quote.
@@ -607,5 +607,428 @@ export const REAL_EXAMS_C = [
       ]
     },
     source: src('guelmim-oued-noun-2024')
+  },
+
+// ------------------------------------------------------------ Drâa-Tafilalet 2023 · Antigone
+  {
+    id: 'reel-dt-2023', type: 'reel', book: 'antigone', title: 'Antigone surprise près du cadavre',
+    region: 'Drâa-Tafilalet', city: 'Errachidia', year: 2023, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 8, desc: 'Les trois gardes amènent Antigone à Créon. Le Garde raconte : sous le soleil de midi, gêné par l’odeur du corps, il a tourné la tête un instant ; Antigone était là, grattant la terre de ses mains en plein jour, et elle a continué même quand il a couru vers elle, se débattant pour finir de recouvrir son frère. Antigone avoue tout : c’est elle aussi qui l’avait recouvert la première nuit, avec la petite pelle d’enfant de Polynice. Créon renvoie les gardes au secret et demande à rester seul avec elle.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : titre de l’œuvre, auteur, genre, une autre œuvre du même auteur.', pts: 1, keys: AN.concat(['Médée|Becket|Eurydice|Sauvage|Voyageur|Bal des voleurs|Alouette|Colombe']),
+        model: 'Titre : Antigone ; auteur : Jean Anouilh ; genre : tragédie moderne ; autre œuvre : Becket ou l’Honneur de Dieu (ou Médée, Eurydice, Le Voyageur sans bagage).' },
+      { q: 'Quels événements se sont produits avant cette scène ? a) Antigone charge le garde de remettre une lettre à Hémon. b) Les gardes ont surpris Antigone en train d’enterrer le cadavre. c) Hémon s’est donné la mort. d) Antigone est sortie à quatre heures du matin sans que sa famille le sache.', pts: 1, keys: ['b', 'd'],
+        model: 'b) et d). La lettre (a) et la mort d’Hémon (c) viennent plus tard, à la fin de la pièce.' },
+      { q: 'Pourquoi les gardes amènent-ils Antigone auprès de Créon ?', pts: 1, keys: ['recouvr|enterr|terre|cadavre|corps'],
+        model: 'Parce qu’ils l’ont surprise en train de recouvrir de terre le corps de Polynice, ce que Créon avait interdit.' },
+      { q: 'Pourquoi Antigone se défend-elle contre le garde Jonas ?', pts: 1, keys: ['finir|continuer|pas encore|recouvert'],
+        model: 'Elle veut continuer : elle crie qu’on la laisse, car le corps n’était pas encore tout à fait recouvert.' },
+      { q: 'a) Antigone renie-t-elle son acte ? b) Quel trait moral montre-t-elle dans cette scène ? (0,5 + 0,5)', pts: 1, keys: ['non|avoue|c’est vrai|c’était moi', 'courage|franchise|détermin|fierté|sincér'],
+        model: 'a) Non : elle répond « Oui, c’est vrai » et avoue aussi le premier enterrement (« C’était moi »). b) Le courage et la franchise : elle assume son acte devant le roi.' },
+      { q: 'Quel ordre le « petit » reçoit-il de Créon ?', pts: 1, keys: ['conduire|conduis|à côté', 'secret'],
+        model: 'Il doit conduire les gardes dans la pièce d’à côté, où ils resteront au secret jusqu’au retour de Créon.' },
+      { q: 'Relevez deux mots ou expressions qui expriment l’ordre dans la scène.', pts: 1, keys: ['interdit|conduis|laissez-moi|renvoyer|t’avais dit|qu’ils restent'],
+        model: 'Par exemple : « j’avais interdit », « Laissez-moi seul », « Conduis ces hommes », « Je t’avais dit de ne rien dire ».' },
+      { q: '« …elle se débattait comme une diablesse. » a) Quelle figure de style ? b) Renforce-t-elle la fragilité d’Antigone, une atmosphère de calme, l’image de sa force et de sa détermination, ou une atmosphère humoristique ? (0,5 + 0,5)', pts: 1, keys: ['comparaison', 'force|détermination'],
+        model: 'a) Une comparaison (« comme une diablesse »). b) Elle renforce l’image de la force et de la détermination d’Antigone.' },
+      { q: '« Laissez-moi seul avec elle. » Pourquoi, selon vous, Créon veut-il parler en tête-à-tête avec Antigone ? Répondez en deux ou trois lignes.', pts: 1, keys: ['sauver|étouffer|secret|personne|gardes|nièce|famille|scandale'],
+        model: 'Il veut la sauver : sans témoins, il peut étouffer l’affaire, faire disparaître les gardes et la convaincre de renoncer, car elle est sa nièce et la fiancée de son fils.' },
+      { q: 'Partagez-vous l’avis de Créon lorsqu’il traite les gardes d’« imbéciles » ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS,
+        model: 'Non : les gardes ont fait leur devoir en arrêtant la coupable. Créon les insulte surtout parce qu’ils ont rendu l’affaire publique, alors qu’il voulait la cacher.' }
+    ],
+    writing: {
+      sujet: 'Beaucoup pensent qu’aujourd’hui on ne peut pas échapper au stress et à la tension psychologique, qu’il n’y a aucun moyen de les éviter, et que c’est une fatalité de notre époque. Partagez-vous ce point de vue ? Rédigez un texte argumentatif où vous développez votre point de vue à l’aide d’arguments et d’exemples pertinents.',
+      ar: 'يعتقد كثير من الناس أننا اليوم لا نستطيع الإفلات من لحظات التوتر والضغط النفسي، ولا وسيلة لتجنبها، ويعتبرون ذلك قدرا محتوما في عصرنا. هل تشاطر هذا الرأي؟ اكتب نصا حجاجيا تطور فيه وجهة نظرك بحجج وأمثلة وجيهة.',
+      grille: GRILLE,
+      plan: ['Introduction : le stress est partout (examens, travail, écrans) ; est-ce une fatalité ?',
+        'Ce qui est vrai : rythme rapide, pression des résultats, réseaux sociaux.',
+        'Mon avis : on peut le réduire (organisation, sommeil, sport, parler, déconnexion).',
+        'Conclusion : le stress existe, mais on peut apprendre à le gérer.'],
+      model: [
+        'Avant un examen, un entretien ou dans une ville bruyante, nous ressentons tous du stress. Certains pensent que c’est une fatalité de notre époque. Je ne partage pas entièrement cet avis.',
+        'Il est vrai que la vie moderne est rapide : les élèves ont des programmes chargés, les adultes des objectifs à atteindre, et les téléphones nous dérangent sans arrêt.',
+        'Pourtant, on peut réduire le stress. D’abord, en s’organisant : un élève qui révise un peu chaque jour est moins angoissé la veille de l’examen. Ensuite, le sport, le sommeil et les moments sans écran détendent le corps et l’esprit. Enfin, parler de ses inquiétudes à un proche aide beaucoup.',
+        'En conclusion, le stress fait partie de la vie, mais ce n’est pas une fatalité : chacun peut apprendre à le gérer.'
+      ]
+    },
+    source: src('draa-tafilalet-2023')
+  },
+
+// ------------------------------------------------------------ Laâyoune-Sakia El Hamra 2023 · La Boîte à merveilles
+  {
+    id: 'reel-lay-2023', type: 'reel', book: 'boite', title: 'Les oreilles de Sidi Mohammed',
+    region: 'Laâyoune-Sakia El Hamra', city: 'Laâyoune', year: 2023, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 11, desc: 'Chez Lalla Aïcha, une voisine du rez-de-chaussée menace l’enfant, qui se met à hurler que cette femme veut lui couper les oreilles. Lalla Aïcha et sa mère se penchent à la fenêtre, d’autres voisines accourent : une dispute menace. Salama calme tout le monde : ce n’est qu’un enfant, on ne se querelle pas pour une gaminerie, et elle promet à Sidi Mohammed une corne de gazelle. Il monte fièrement l’escalier, mais le regard sévère de sa mère le foudroie ; Salama lui offre sa protection.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : titre de l’œuvre, genre littéraire, date d’écriture, une autre œuvre de l’auteur (0,25 × 4).', pts: 1, keys: BAM.concat(['1954', 'Chapelet d’ambre|Maison de servitude|Jardin des sortilèges|Sefrioui']),
+        model: 'La Boîte à merveilles ; roman autobiographique ; 1954 ; autre œuvre d’Ahmed Sefrioui : Le Chapelet d’ambre (ou La Maison de servitude).' },
+      { q: 'Pour situer le passage : lequel de ces événements a lieu avant ce texte ? A) Lalla Zoubida reçoit un envoyé de son mari. B) La visite de Salama et ce qu’elle raconte sur Moulay Larbi. C) Une dispute de Lalla Aïcha avec la mère du narrateur. D) Le narrateur se souvient du voyant Si El Arafi.', pts: 1, keys: ['B|Salama|Moulay Larbi'],
+        model: 'B : la scène se passe au chapitre 11, juste après l’arrivée de Salama qui annonce le divorce de Moulay Larbi. (L’envoyé du père et la visite à Si El Arafi, au chapitre 10, sont eux aussi antérieurs.)' },
+      { q: 'a) Les femmes s’intéressent-elles au hurlement de Sidi Mohammed ? b) Justifiez par une phrase du texte. (0,5 + 0,5)', pts: 1, keys: ['oui', 'voisines|explications|fenêtre|penchée'],
+        model: 'a) Oui. b) Lalla Aïcha se penche à la fenêtre, la mère demande des explications, et des voisines sortent de leur pièce pour aider la femme du rez-de-chaussée.' },
+      { q: 'Quel sentiment exprime chacune de ces phrases ? « Je montai fièrement l’escalier. » ; « Maman ! Lalla Aïcha ! Cette femme veut me couper les oreilles ! » (0,5 × 2)', pts: 1, keys: ['fierté|orgueil|victoire', 'peur|frayeur|panique|angoisse'],
+        model: 'La première exprime la fierté (il se sent vainqueur, protégé par Salama) ; la seconde exprime la peur, la panique.' },
+      { q: 'Salama offre sa protection à l’enfant. Pourquoi ?', pts: 1, keys: ['enfant|dispute|calmer|pitié|défendre|regard|mère'],
+        model: 'Parce qu’il n’est qu’un enfant qui ne mérite pas qu’on lui en veuille, et pour le protéger du regard furieux de sa mère : elle veut aussi éviter une dispute entre les femmes.' },
+      { q: '« Les femmes avaient repris leurs besognes. » Le mot « besognes » signifie : a) travaux, b) discussions, c) explications.', pts: 1, keys: ['travaux|^a'],
+        model: 'a) travaux : les femmes reprennent leurs tâches de ménage.' },
+      { q: 'Relevez quatre mots du texte qui appartiennent au champ lexical du bruit (0,25 × 4).', pts: 1, keys: ['hurlement|criais|brailler|voix|trépigner|silence'],
+        model: 'Par exemple : hurlement, je criais, brailler, trépigner, la voix (et, par contraste, le silence).' },
+      { q: '« Il me foudroyait, me réduisait à néant. » a) La figure soulignée est-elle une personnification, une anaphore, une hyperbole ou une antithèse ? b) Elle montre que la mère est : timide, en colère ou calme ? (0,5 + 0,5)', pts: 1, keys: ['hyperbole', 'colère'],
+        model: 'a) Une hyperbole : un regard ne foudroie pas, l’image est exagérée. b) Elle montre que la mère est en colère.' },
+      { q: '« Il ne serait pas raisonnable qu’une dispute éclatât à cause d’une gaminerie. » Partagez-vous ce point de vue ? Justifiez par deux arguments personnels.', pts: 1, keys: AVIS,
+        model: 'Oui : les bêtises d’un enfant sont normales et passagères ; se fâcher entre voisins pour si peu briserait des liens précieux, alors qu’il suffit d’expliquer calmement à l’enfant son erreur.' },
+      { q: 'Salama intervient pour éviter une dispute entre la mère du narrateur et les autres femmes. Que pensez-vous de son comportement ? Justifiez.', pts: 1, keys: AVIS.concat(['sage|paix|calme|intelligen|apais']),
+        model: 'Je le trouve sage : avec quelques mots et un petit cadeau, elle calme l’enfant, rassure les voisines et ramène la paix dans la maison.' }
+    ],
+    writing: {
+      sujet: 'Beaucoup de jeunes pensent que les adultes (parents, professeurs, proches…) ne les comprennent pas. Partagez-vous ce point de vue ? Développez votre réflexion en l’appuyant sur des arguments pertinents et des exemples précis.',
+      ar: 'يعتقد كثير من الشباب أن الكبار (الآباء، الأساتذة، الأقارب...) لا يفهمونهم. هل تشاطر هذا الرأي؟ طوّر تفكيرك معتمدا على حجج وجيهة وأمثلة دقيقة.',
+      grille: GRILLE,
+      plan: ['Introduction : le « fossé des générations » ; les adultes nous comprennent-ils ?',
+        'Ce qui donne raison aux jeunes : époques différentes, écrans, manque de temps pour écouter.',
+        'Mais : les adultes ont été jeunes, ils veulent nous protéger ; le dialogue est possible.',
+        'Conclusion : la compréhension se construit des deux côtés.'],
+      model: [
+        'On entend souvent les jeunes dire : « Mes parents ne me comprennent pas. » Ce sentiment est-il juste ? Je pense qu’il est en partie vrai, mais qu’il dépend surtout du dialogue.',
+        'D’un côté, les adultes ont grandi dans un autre monde : sans réseaux sociaux, avec d’autres musiques et d’autres rêves. Pris par le travail, ils n’ont pas toujours le temps d’écouter, et un adolescent qui se sent jugé finit par se taire.',
+        'De l’autre, les adultes ont eux aussi été jeunes. S’ils interdisent ou conseillent, c’est souvent pour nous protéger de dangers qu’ils connaissent. Un professeur qui insiste sur les révisions veut notre réussite. Quand un jeune explique calmement ce qu’il ressent, il découvre souvent que ses parents comprennent plus qu’il ne le croyait.',
+        'En conclusion, l’incompréhension existe, mais elle n’est pas une fatalité : elle disparaît quand chacun fait un pas vers l’autre et prend le temps de parler.'
+      ]
+    },
+    source: src('laayoune-sakia-el-hamra-2023')
+  },
+
+// ------------------------------------------------------------ Guelmim-Oued Noun 2023 · Antigone
+  {
+    id: 'reel-gon-2023', type: 'reel', book: 'antigone', title: 'La vérité sur Polynice',
+    region: 'Guelmim-Oued Noun', city: 'Guelmim', year: 2023, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 10, desc: 'Créon parle à Antigone de la « fleur de cotillon » que Polynice lui avait donnée, puis lui révèle qui était vraiment son frère : un jeune fêtard sans cœur, joueur et dépensier, qui a un jour levé la main sur Œdipe parce que celui-ci refusait de payer ses dettes de jeu. Antigone nie, supplie, puis avoue tout bas qu’elle n’a plus revu son frère après cette dispute. Créon raconte que Polynice a rejoint l’armée d’Argos et payé des tueurs contre son père, puis dénonce les funérailles grandioses d’Étéocle : lui aussi avait voulu vendre Thèbes.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : œuvre, auteur, genre littéraire, siècle (0,25 × 4).', pts: 1, keys: AN.concat(['XX|20']),
+        model: 'Antigone ; Jean Anouilh ; tragédie moderne ; XXe siècle (1944).' },
+      { q: 'a) Situez le texte par rapport à ce qui précède : Créon dit à Antigone que ses frères la méprisaient, ou Créon lui révèle la vraie histoire de ses deux frères ? b) La « fleur de cotillon » lui avait été offerte par Hémon, Polynice ou la Nourrice ? (0,5 + 0,5)', pts: 1, keys: ['vraie histoire|dévoile|révèle', 'Polynice'],
+        model: 'a) Créon dévoile à Antigone la vraie histoire de ses deux frères. b) Par Polynice.' },
+      { q: '« Sais-tu qui était ton frère ? » a) De quel frère s’agit-il ? b) Est-il présenté de façon valorisante ou dévalorisante ? Justifiez par un indice du texte. (0,5 + 0,25 × 2)', pts: 1, keys: ['Polynice', 'dévalorisant|péjoratif|négati', 'fêtard|brute|imbécile|carnassier|sans âme'],
+        model: 'a) De Polynice. b) De façon dévalorisante : Créon le traite de « petit fêtard imbécile », de « petite brute ».' },
+      { q: 'Pourquoi Polynice a-t-il insulté et frappé son père ?', pts: 1, keys: ['refus|argent|somme|jeu|perdu'],
+        model: 'Parce qu’Œdipe refusait de lui donner une grosse somme d’argent qu’il avait perdue au jeu.' },
+      { q: 'Vrai ou faux ? Justifiez par le texte. a) Œdipe a réagi violemment au coup de son fils. b) Après leur dispute, Œdipe a fait emprisonner Polynice. (0,25 × 4)', pts: 1, keys: ['faux', 'pleurait|saignait|tête dans ses mains|juger|armée|argienne'],
+        model: 'a) Faux : il est resté assis, la tête dans les mains, le nez en sang, et il pleurait. b) Faux : il n’a pas voulu le faire juger, et Polynice est parti s’engager dans l’armée d’Argos.' },
+      { q: 'Relisez la dernière réplique de Créon : comment a-t-il su que Polynice voulait assassiner son père ?', pts: 1, keys: ['tueurs|attentats|avouer|argent'],
+        model: 'Par les tueurs arrêtés après les attentats contre Œdipe : ils finissaient toujours par avouer qu’ils avaient été payés par Polynice.' },
+      { q: 'Les deux didascalies du texte (« supplie presque maintenant », « sourdement ») montrent-elles qu’Antigone devient faible ou forte après avoir découvert la réalité amère de son frère ?', pts: 1, keys: ['faible'],
+        model: 'Elle devient faible : elle supplie, puis avoue à voix basse ; la vérité l’ébranle.' },
+      { q: '« Un petit fêtard imbécile » : est-ce une personnification, une hyperbole ou une périphrase ?', pts: 1, keys: ['périphrase'],
+        model: 'Une périphrase : Créon désigne Polynice sans le nommer, par une expression qui le rabaisse.' },
+      { q: 'Le mauvais comportement de Polynice envers son père est-il acceptable ? Justifiez par un argument.', pts: 1, keys: AVIS,
+        model: 'Non : rien ne justifie de frapper son père, qui l’a élevé et qu’il doit respecter ; un refus d’argent se discute, il ne se règle pas par la violence.' },
+      { q: 'Certaines personnes sont prêtes à mentir pour arriver à leurs objectifs. Qu’en pensez-vous ? Justifiez par un argument.', pts: 1, keys: AVIS,
+        model: 'Je pense que c’est une erreur : un succès bâti sur le mensonge est fragile, car le jour où la vérité éclate, on perd la confiance des autres.' }
+    ],
+    writing: {
+      sujet: 'Certains adolescents veulent quitter la maison familiale en pensant que c’est la bonne solution pour échapper aux problèmes. Rédigez un texte argumentatif où vous exprimez votre point de vue en l’appuyant sur des arguments pertinents et des exemples précis.',
+      ar: 'يريد بعض المراهقين مغادرة بيت الأسرة ظنا منهم أن ذلك هو الحل الأمثل للهروب من المشاكل. اكتب نصا حجاجيا تعبر فيه عن وجهة نظرك معتمدا على حجج وجيهة وأمثلة دقيقة.',
+      grille: GRILLE,
+      plan: ['Introduction : des conflits en famille ; partir est-il une solution ?',
+        'Pourquoi certains y pensent : disputes, sentiment de ne pas être compris, envie de liberté.',
+        'Mon avis : fuir ne règle rien (dangers de la rue, études abandonnées, solitude) ; mieux vaut le dialogue et l’aide d’un adulte de confiance.',
+        'Conclusion : affronter les problèmes plutôt que les fuir.'],
+      model: [
+        'À l’adolescence, les disputes avec les parents sont fréquentes, et certains jeunes rêvent de partir. Mais quitter la maison est-il vraiment la solution ? Je ne le pense pas.',
+        'On comprend ce désir : un adolescent qui se sent incompris ou trop contrôlé croit qu’ailleurs il sera libre et heureux.',
+        'Pourtant, fuir ne fait que déplacer les problèmes. Sans argent ni diplôme, un jeune seul est exposé aux dangers de la rue et aux mauvaises rencontres ; il abandonne souvent ses études. De plus, il se coupe des personnes qui l’aiment le plus. Il vaut mieux parler : un parent, un oncle, un professeur ou un conseiller peut aider à renouer le dialogue.',
+        'En conclusion, partir n’est qu’une fausse solution : c’est en affrontant ses difficultés, avec l’aide des autres, qu’on les dépasse.'
+      ]
+    },
+    source: src('guelmim-oued-noun-2023')
+  },
+
+// ------------------------------------------------------------ Casablanca-Settat 2023 · Le Dernier Jour
+  {
+    id: 'reel-cs-2023', type: 'reel', book: 'dernier-jour', title: 'Le journal de mes souffrances',
+    region: 'Casablanca-Settat', city: 'Casablanca', year: 2023, session: 'Session normale (juin)', filiere: 'Filières scientifiques, techniques, économiques et arts appliqués',
+    extrait: { chapter: 6, desc: 'À Bicêtre, le condamné décide d’écrire le journal de ses souffrances : décrire ses angoisses l’aidera à moins souffrir, et ces pages pourront peut-être faire réfléchir ceux qui condamnent, qui ne voient que la chute du couteau et ignorent la torture morale du condamné.',
+      texte: [
+        "Certes, la matière est riche ; et, si abrégée que soit ma vie, il y aura bien encore dans les angoisses, dans les terreurs, dans les tortures qui la rempliront, de cette heure à la dernière, de quoi user cette plume et tarir cet encrier. — D’ailleurs ces angoisses, le seul moyen d’en moins souffrir, c’est de les observer, et les peindre m’en distraira.",
+        "Et puis, ce que j’écrirai ainsi ne sera peut-être pas inutile. Ce journal de mes souffrances, heure par heure, minute par minute, supplice par supplice, si j’ai la force de le mener jusqu’au moment où il me sera physiquement impossible de continuer, cette histoire, nécessairement inachevée, mais aussi complète que possible, de mes sensations, ne portera-t-elle point avec elle un grand et profond enseignement ? N’y aurait-il pas dans ce procès-verbal de la pensée agonisante, dans cette progression toujours croissante de douleurs, dans cette espèce d’autopsie intellectuelle d’un condamné, plus d’une leçon pour ceux qui condamnent ? Peut-être cette lecture leur rendra-t-elle la main moins légère, quand il s’agira quelque autre fois de jeter une tête qui pense, une tête d’homme, dans ce qu’ils appellent la balance de la justice ? Peut-être n’ont-ils jamais réfléchi, les malheureux, à cette lente succession de tortures que renferme la formule expéditive d’un arrêt de mort ? Se sont-ils jamais seulement arrêtés à cette idée poignante que dans l’homme qu’ils retranchent il y a une intelligence, une intelligence qui avait compté sur la vie, une âme qui ne s’est point disposée pour la mort ? Non. Ils ne voient dans tout cela que la chute verticale d’un couteau triangulaire, et pensent sans doute que, pour le condamné, il n’y a rien avant, rien après.",
+        "Ces feuilles les détromperont. Publiées peut-être un jour, elles arrêteront quelques moments leur esprit sur les souffrances de l’esprit ; car ce sont celles-là qu’ils ne soupçonnent pas. Ils sont triomphants de pouvoir tuer sans presque faire souffrir le corps. Eh ! c’est bien de cela qu’il s’agit ! Qu’est-ce que la douleur physique près de la douleur morale ! Horreur et pitié, des lois faites ainsi ! Un jour viendra, et peut-être ces Mémoires, derniers confidents d’un misérable, y auront-ils contribué...",
+        "À moins qu’après ma mort le vent ne joue dans le préau avec ces morceaux de papier souillés de boue, ou qu’ils n’aillent pourrir à la pluie, collés en étoiles à la vitre cassée d’un guichetier."
+      ] },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : auteur, titre de l’œuvre, genre littéraire, siècle (0,25 × 4).', pts: 1, keys: DJ.concat(['XIX|19']),
+        model: 'Victor Hugo ; Le Dernier Jour d’un condamné ; roman à thèse ; XIXe siècle (1829).' },
+      { q: 'Pour situer le passage : où se trouvait le condamné juste avant d’être à Bicêtre ? a) au tribunal, b) à l’Hôtel de Ville, c) place de Grève, d) chez lui.', pts: 1, keys: ['tribunal|^a'],
+        model: 'a) Au tribunal (le Palais de Justice), où il a été condamné à mort, avant d’être transféré à Bicêtre.' },
+      { q: 'Le narrateur croit-il vraiment à l’utilité de ce qu’il écrit ? Justifiez en relevant un indice du texte. (0,5 × 2)', pts: 1, keys: ['oui|espère|peut-être|doute', 'inutile|enseignement|leçon|détromperont|contribué'],
+        model: 'Il l’espère, sans en être sûr : « ce que j’écrirai ainsi ne sera peut-être pas inutile » ; « ces feuilles les détromperont ». Le « peut-être » montre un espoir mêlé de doute.' },
+      { q: 'Vrai ou faux : parmi les thèmes de ce passage, on trouve… a) la souffrance morale du condamné ; b) l’autopsie qu’on a fait subir au condamné ; c) un projet de lecture pour le condamné ; d) la force de l’écriture pour changer les pratiques judiciaires. (0,25 × 4)', pts: 1, keys: ['vrai', 'faux'],
+        model: 'a) Vrai. b) Faux : « autopsie intellectuelle » est une image, il analyse sa propre pensée. c) Faux : ce sont les juges qui doivent le lire. d) Vrai.' },
+      { q: 'Que cherche à exprimer le narrateur par « peut-être », répété cinq fois dans le texte ?', pts: 1, keys: ['doute|incertitude|espoir|hésit'],
+        model: 'Le doute : il espère que son journal sera utile et changera les juges, mais il n’en est pas sûr. C’est un espoir fragile.' },
+      { q: 'Quel effet le narrateur attend-il de son « journal des souffrances » ?', pts: 1, keys: ['juges|condamnent|main moins légère|réfléchir|peine de mort|justice'],
+        model: 'Il veut que ceux qui condamnent, en le lisant, comprennent la torture morale du condamné et aient « la main moins légère » : qu’ils hésitent à condamner à mort.' },
+      { q: 'Relevez dans le texte quatre mots du champ lexical de l’écriture (0,25 × 4).', pts: 1, keys: ['plume|encrier|écrirai|journal|feuilles|procès-verbal|mémoires|papier|lecture'],
+        model: 'Par exemple : plume, encrier, journal, feuilles, procès-verbal, mémoires, morceaux de papier.' },
+      { q: '« Ces feuilles les détromperont. » a) Quelle figure de style ? b) Quel est l’effet recherché ? (0,5 × 2)', pts: 1, keys: ['personnification', 'pouvoir|force|convaincre|écriture'],
+        model: 'a) Une personnification : les feuilles agissent comme une personne qui ouvre les yeux des juges. b) Elle donne à l’écriture le pouvoir de convaincre et de changer les esprits.' },
+      { q: 'Ce passage vous amène-t-il à sympathiser avec le condamné à mort ? Justifiez par un argument.', pts: 1, keys: AVIS,
+        model: 'Oui : il souffre seul, sans espoir, et il décrit sa douleur avec sincérité ; on oublie son crime et on voit d’abord un homme qui a peur.' },
+      { q: 'Partagez-vous la conviction du narrateur que la douleur physique n’est rien à côté de la douleur morale ? Justifiez par un argument.', pts: 1, keys: AVIS,
+        model: 'Oui : une blessure du corps guérit ou s’oublie, alors que l’attente, l’angoisse et la peur de la mort torturent l’esprit à chaque instant, pendant des semaines.' }
+    ],
+    writing: {
+      sujet: 'Dans Le Dernier Jour d’un condamné, Victor Hugo fait de l’écriture un moyen de changer les mentalités sur la peine de mort. Croyez-vous que l’écriture, comme moyen d’expression (romans, journaux, revues, réseaux sociaux…), soit capable de changer les personnes et les sociétés ? Développez votre réflexion dans un texte argumentatif, avec des exemples tirés de votre expérience, de votre entourage et de vos lectures.',
+      ar: 'في «اليوم الأخير لمحكوم بالإعدام» يجعل فيكتور هوغو من الكتابة وسيلة لتغيير العقليات حول عقوبة الإعدام. هل تعتقد أن الكتابة، بوصفها وسيلة للتعبير (روايات، جرائد، مجلات، شبكات التواصل...)، قادرة على تغيير الأشخاص والمجتمعات؟ طوّر تفكيرك في نص حجاجي مع أمثلة من تجربتك ومحيطك وقراءاتك.',
+      grille: 'Respect de la consigne 1 pt · Texte argumentatif cohérent et bien structuré 4 pts · Langue (vocabulaire, syntaxe, orthographe, conjugaison, ponctuation) 5 pts',
+      plan: ['Introduction : Hugo écrit pour abolir la peine de mort ; un texte peut-il changer le monde ?',
+        'Oui : les livres font réfléchir et émeuvent (Hugo, Zola), la presse dénonce, les réseaux mobilisent vite.',
+        'Limites : fausses nouvelles, lecteurs indifférents ; l’écriture a besoin d’actes pour aboutir.',
+        'Conclusion : l’écriture ne change pas tout seule, mais elle prépare les changements.'],
+      model: [
+        'Victor Hugo a écrit Le Dernier Jour d’un condamné pour faire reculer la peine de mort. Mais un texte a-t-il vraiment le pouvoir de transformer les hommes et les sociétés ? Je le crois.',
+        'D’abord, la lecture fait réfléchir : en vivant de l’intérieur l’angoisse du condamné, le lecteur comprend ce qu’il n’avait jamais imaginé. Ensuite, la presse informe et dénonce les injustices : une enquête de journal peut faire changer une loi. Enfin, aujourd’hui, une publication sur les réseaux sociaux peut mobiliser des milliers de personnes pour une cause, comme les campagnes de solidarité après un séisme.',
+        'Certes, l’écriture a ses limites : les fausses nouvelles circulent vite et beaucoup de gens lisent sans changer d’avis. Il faut que d’autres actes suivent les mots.',
+        'En conclusion, l’écriture ne change pas le monde à elle seule, mais elle ouvre les yeux et prépare les changements : la peine de mort a d’ailleurs été abolie en France en 1981.'
+      ]
+    },
+    source: src('casablanca-settat-2023')
+  },
+
+// ------------------------------------------------------------ Béni Mellal-Khénifra 2023 · Le Dernier Jour
+  {
+    id: 'reel-bmk-2023', type: 'reel', book: 'dernier-jour', title: 'Une leçon pour ceux qui condamnent',
+    region: 'Béni Mellal-Khénifra', city: 'Béni Mellal', year: 2023, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques et techniques',
+    extrait: { chapter: 6, desc: 'À Bicêtre, le condamné espère que le journal de ses souffrances, même inachevé, sera une leçon pour ceux qui condamnent : ils ne pensent qu’à la chute du couteau, sans imaginer la torture morale d’un homme qui va mourir.',
+      texte: [
+        "Et puis, ce que j’écrirai ainsi ne sera peut-être pas inutile. Ce journal de mes souffrances, heure par heure, minute par minute, supplice par supplice, si j’ai la force de le mener jusqu’au moment où il me sera physiquement impossible de continuer, cette histoire, nécessairement inachevée, mais aussi complète que possible, de mes sensations, ne portera-t-elle point avec elle un grand et profond enseignement ? N’y aurait-il pas dans ce procès-verbal de la pensée agonisante, dans cette progression toujours croissante de douleurs, dans cette espèce d’autopsie intellectuelle d’un condamné, plus d’une leçon pour ceux qui condamnent ? Peut-être cette lecture leur rendra-t-elle la main moins légère, quand il s’agira quelque autre fois de jeter une tête qui pense, une tête d’homme, dans ce qu’ils appellent la balance de la justice ? Peut-être n’ont-ils jamais réfléchi, les malheureux, à cette lente succession de tortures que renferme la formule expéditive d’un arrêt de mort ? Se sont-ils jamais seulement arrêtés à cette idée poignante que dans l’homme qu’ils retranchent il y a une intelligence, une intelligence qui avait compté sur la vie, une âme qui ne s’est point disposée pour la mort ? Non. Ils ne voient dans tout cela que la chute verticale d’un couteau triangulaire, et pensent sans doute que, pour le condamné, il n’y a rien avant, rien après.",
+        "Ces feuilles les détromperont. Publiées peut-être un jour, elles arrêteront quelques moments leur esprit sur les souffrances de l’esprit ; car ce sont celles-là qu’ils ne soupçonnent pas. Ils sont triomphants de pouvoir tuer sans presque faire souffrir le corps. Eh ! c’est bien de cela qu’il s’agit ! Qu’est-ce que la douleur physique près de la douleur morale ! Horreur et pitié, des lois faites ainsi ! Un jour viendra, et peut-être ces Mémoires, derniers confidents d’un misérable, y auront-ils contribué..."
+      ] },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : nom de l’auteur, œuvre, genre littéraire, autre œuvre du même auteur.', pts: 1, keys: DJ.concat(['Misérables|Notre-Dame|Claude Gueux|Contemplations|Hernani|Ruy Blas']),
+        model: 'Victor Hugo ; Le Dernier Jour d’un condamné ; roman à thèse ; autre œuvre : Les Misérables (ou Claude Gueux, Notre-Dame de Paris).' },
+      { q: 'D’après votre lecture de l’œuvre : a) Qui est le narrateur ? b) Où se trouve-t-il ? (0,5 + 0,5)', pts: 1, keys: ['condamné', 'Bicêtre|cachot|cellule|prison'],
+        model: 'a) Le condamné à mort lui-même, qui écrit son journal. b) Dans son cachot de la prison de Bicêtre.' },
+      { q: 'a) Que décide le narrateur d’écrire ? b) Par cet écrit, cherche-t-il à insister sur le bien-être du condamné ou à rendre compte de sa douleur ? (0,5 + 0,5)', pts: 1, keys: ['journal|souffrances|sensations', 'douleur'],
+        model: 'a) Le journal de ses souffrances, heure par heure. b) À rendre compte de la douleur du condamné.' },
+      { q: 'Du début à « …inachevée » : le narrateur avoue que son écrit sera forcément incomplet. a) Relevez l’expression qui le montre. b) Cette idée met-elle l’accent sur l’incapacité physique du narrateur ou sur sa force physique ? (0,5 + 0,5)', pts: 1, keys: ['nécessairement inachevée|physiquement impossible', 'incapacité'],
+        model: 'a) « cette histoire, nécessairement inachevée » (il écrira jusqu’à ce que cela lui soit « physiquement impossible »). b) Sur son incapacité physique : la mort l’arrêtera.' },
+      { q: 'a) Relevez deux mots ou expressions du champ lexical de la souffrance. b) La tonalité visée est-elle pathétique, comique ou lyrique ? (0,5 + 0,5)', pts: 1, keys: ['souffrance|supplice|douleur|torture|agonisante', 'pathétique'],
+        model: 'a) Par exemple : souffrances, supplice, douleurs, tortures. b) Pathétique : il veut émouvoir le lecteur.' },
+      { q: 'a) Qui le narrateur désigne-t-il par « ceux qui condamnent » ? b) Cette expression montre-t-elle du respect ou de l’indignation ? (0,5 + 0,5)', pts: 1, keys: ['juges|magistrats|justice', 'indignation'],
+        model: 'a) Les juges et les jurés, ceux qui prononcent les peines de mort. b) De l’indignation.' },
+      { q: 'De « Peut-être n’ont-ils… » à « …il y a une intelligence. » a) Relevez le mot qui qualifie ceux qui condamnent. b) Le narrateur porte-t-il un jugement favorable ou défavorable ? (0,5 + 0,5)', pts: 1, keys: ['malheureux', 'défavorable'],
+        model: 'a) « les malheureux ». b) Un jugement défavorable : ils n’ont jamais réfléchi à ce qu’ils font.' },
+      { q: '« Ce journal de mes souffrances, heure par heure, minute par minute, supplice par supplice… » a) Est-ce une gradation, une personnification ou une comparaison ? b) L’effet : exprimer l’indifférence, ou souligner le poids du temps et l’ampleur de la douleur ? (0,5 + 0,5)', pts: 1, keys: ['gradation', 'temps|ampleur|douleur'],
+        model: 'a) Une gradation. b) Elle souligne le poids du temps et l’ampleur de la douleur.' },
+      { q: 'Le narrateur espère que son texte aidera à changer les procédures judiciaires (lois et décisions de justice). Partagez-vous son espoir ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Oui : un témoignage qui fait sentir la souffrance d’un condamné peut toucher les juges et les législateurs ; l’histoire montre que les livres ont aidé à abolir la peine de mort.' },
+      { q: 'Dans cet extrait, le narrateur critique la cruauté de la guillotine. Qu’en pensez-vous ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Je suis d’accord : la guillotine supprime une vie de façon irréversible, et la justice doit punir sans devenir aussi cruelle que le crime.' }
+    ],
+    writing: {
+      sujet: 'Dans l’œuvre d’où est tiré ce texte, le narrateur affirme que la souffrance morale d’un condamné à mort (attente, angoisse, privations…) est plus pénible que la souffrance physique. Partagez-vous cette idée ? Rédigez un texte où vous donnez votre point de vue en l’appuyant sur des arguments et des exemples pertinents.',
+      ar: 'يؤكد السارد في المؤلف الذي استخرج منه هذا النص أن المعاناة النفسية للمحكوم بالإعدام (الانتظار، القلق، الحرمان...) أشد وأقسى من المعاناة الجسدية. هل تشاطر هذه الفكرة؟ اكتب نصا تعبر فيه عن وجهة نظرك معتمدا على حجج وأمثلة وجيهة.',
+      grille: GRILLE,
+      plan: ['Introduction : pour Hugo, le pire n’est pas le couteau mais l’attente.',
+        'La souffrance morale dure : attente, peur, solitude, souvenirs (la fille du condamné).',
+        'La douleur physique peut être terrible, mais elle passe ou se soigne.',
+        'Conclusion : je partage cette idée, la torture de l’esprit est la plus cruelle.'],
+      model: [
+        'Dans Le Dernier Jour d’un condamné, Hugo montre que le condamné souffre surtout dans sa tête, bien avant l’échafaud. La souffrance morale est-elle vraiment plus dure que la douleur du corps ? Je le pense.',
+        'D’abord, la souffrance morale ne s’arrête jamais : le condamné compte les heures, rêve de la guillotine et se réveille avec la même idée fixe. Ensuite, elle est faite de solitude et de regrets : penser à sa fille qui ne le reconnaît plus lui fait plus mal que n’importe quelle blessure.',
+        'Bien sûr, la douleur physique peut être violente. Mais on la soigne, on la soulage, et elle finit par passer. Un élève blessé au sport oublie vite sa douleur, alors qu’une angoisse ou une humiliation peut rester des années.',
+        'En conclusion, je partage l’idée de Hugo : la torture de l’esprit est la plus cruelle, et c’est pourquoi la peine de mort punit bien plus qu’on ne le croit.'
+      ]
+    },
+    source: src('beni-mellal-khenifra-2023')
+  },
+
+// ------------------------------------------------------------ Souss-Massa 2023 · Le Dernier Jour
+  {
+    id: 'reel-sm-2023', type: 'reel', book: 'dernier-jour', title: 'Ma belle enfance ! Ma belle jeunesse !',
+    region: 'Souss-Massa', city: 'Agadir', year: 2023, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 34, desc: 'À quelques heures de l’exécution, le condamné se recueille dans ses souvenirs : il retrouve son crime avec horreur, voudrait se repentir davantage, revoit son enfance et sa jeunesse heureuses, désormais séparées du présent par une « rivière de sang », et affirme qu’il n’était pas un homme méchant.',
+      texte: [
+        "Une heure vient de sonner. Je ne sais laquelle : j’entends mal le marteau de l’horloge. Il me semble que j’ai un bruit d’orgue dans les oreilles ; ce sont mes dernières pensées qui bourdonnent.",
+        "À ce moment suprême où je me recueille dans mes souvenirs, j’y retrouve mon crime avec horreur ; mais je voudrais me repentir davantage encore. J’avais plus de remords avant ma condamnation ; depuis, il semble qu’il n’y ait plus de place que pour les pensées de mort. Pourtant, je voudrais bien me repentir beaucoup.",
+        "Quand j’ai rêvé une minute à ce qu’il y a de passé dans ma vie, et que j’en reviens au coup de hache qui doit la terminer tout à l’heure, je frissonne comme d’une chose nouvelle. Ma belle enfance ! ma belle jeunesse ! étoffe dorée dont l’extrémité est sanglante. Entre alors et à présent il y a une rivière de sang ; le sang de l’autre et le mien.",
+        "Si on lit un jour mon histoire, après tant d’années d’innocence et de bonheur, on ne voudra pas croire à cette année exécrable, qui s’ouvre par un crime et se clôt par un supplice ; elle aura l’air dépareillée.",
+        "Et pourtant, misérables lois et misérables hommes, je n’étais pas un méchant !",
+        "Oh ! mourir dans quelques heures, et penser qu’il y a un an, à pareil jour, j’étais libre et pur, que je faisais mes promenades d’automne, que j’errais sous les arbres, et que je marchais dans les feuilles !"
+      ] },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : titre de l’œuvre, auteur, genre littéraire, thèse défendue (0,25 × 4).', pts: 1, keys: DJ.concat(['peine de mort|abolition']),
+        model: 'Le Dernier Jour d’un condamné ; Victor Hugo ; roman à thèse ; la thèse : l’abolition de la peine de mort.' },
+      { q: 'Classez dans l’ordre chronologique : a) transfert à la Conciergerie ; b) crime et procès ; c) trajet vers la place de Grève puis installation à l’Hôtel de Ville ; d) séjour de six semaines à Bicêtre.', pts: 1, keys: ['b.{0,6}d.{0,6}a.{0,6}c'],
+        model: 'b – d – a – c : le crime et le procès, les six semaines à Bicêtre, le transfert à la Conciergerie, puis le trajet vers la Grève et l’attente à l’Hôtel de Ville.' },
+      { q: 'Montrez par une phrase du texte que l’exécution du condamné est très proche.', pts: 1, keys: ['quelques heures|tout à l’heure|coup de hache'],
+        model: '« Oh ! mourir dans quelques heures… » ou « le coup de hache qui doit la terminer tout à l’heure ».' },
+      { q: 'Le narrateur a été condamné pour : a) un vol, b) un viol, c) un meurtre ? Choisissez et justifiez par un indice du texte. (0,5 × 2)', pts: 1, keys: ['meurtre|^c', 'sang'],
+        model: 'c) Un meurtre : « il y a une rivière de sang, le sang de l’autre et le mien ».' },
+      { q: 'Vrai ou faux ? a) Il est une heure de l’après-midi quand le texte est écrit. b) Le condamné n’a jamais regretté son crime. c) Ceux qui liront son histoire trouveront étrange qu’il soit devenu criminel. d) Avant le crime, il menait une vie très heureuse. (0,25 × 4)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : une heure sonne, mais il ne sait pas laquelle. b) Faux : il retrouve son crime « avec horreur » et voudrait se repentir. c) Vrai : on ne voudra pas croire à cette année « exécrable » après tant d’innocence. d) Vrai : « tant d’années d’innocence et de bonheur ».' },
+      { q: 'L’argument principal par lequel le narrateur veut montrer qu’il ne mérite pas la mort, c’est qu’il était autrefois : a) beau, b) bon, c) heureux, d) libre ?', pts: 1, keys: ['bon|méchant|^b'],
+        model: 'b) bon : « je n’étais pas un homme méchant ! »' },
+      { q: 'Le narrateur évoque son passé avec une tonalité : a) tragique, b) pathétique, c) lyrique, d) ironique ?', pts: 1, keys: ['lyrique|pathétique'],
+        model: 'Lyrique : il exprime avec émotion la nostalgie de son enfance (« Ma belle enfance ! Ma belle jeunesse ! »), ce qui rend aussi le passage pathétique.' },
+      { q: 'Quelle figure de style reconnaissez-vous dans « Étoffe dorée dont l’extrémité est sanglante » ?', pts: 1, keys: ['métaphore'],
+        model: 'Une métaphore : sa vie est comparée, sans outil de comparaison, à une étoffe dorée (le bonheur passé) qui finit tachée de sang (le crime et l’échafaud).' },
+      { q: 'Quel sentiment le personnage vous inspire-t-il : la pitié, le dégoût, l’indifférence… ? Justifiez votre opinion. (0,5 × 2)', pts: 1, keys: AVIS.concat(['pitié|dégoût|indifférence']),
+        model: 'De la pitié : il regrette sincèrement son crime, il a peur et pense à son passé innocent ; on voit un homme qui souffre plus qu’un criminel.' },
+      { q: 'Le remords ou le regret d’un criminel efface-t-il le mal causé à la victime et à la société ? Justifiez votre opinion. (0,5 × 2)', pts: 1, keys: AVIS,
+        model: 'Non : le regret ne rend pas la vie à la victime ni la paix à sa famille. Mais il montre que le criminel peut changer, ce qui est un argument contre la peine de mort.' }
+    ],
+    writing: {
+      sujet: 'Choisissez un seul sujet. Sujet 1 : Beaucoup de victimes d’agressions (vol, violence…) ne vont pas à la police pour porter plainte. Que pensez-vous de ce comportement ? Rédigez un texte argumentatif où vous défendez votre point de vue avec des arguments et des exemples précis. Sujet 2 : Si vous êtes victime d’une injustice de la part d’un proche, à qui allez-vous vous confier pour être soutenu(e) ? Dites-le et expliquez pourquoi en deux ou trois arguments développés et illustrés d’exemples.',
+      ar: 'اختر موضوعا واحدا. الموضوع 1: كثير من ضحايا الاعتداءات (السرقة، العنف...) لا يلجؤون إلى الشرطة لتقديم شكاية. ما رأيك في هذا السلوك؟ اكتب نصا حجاجيا تدافع فيه عن وجهة نظرك بحجج وأمثلة دقيقة. الموضوع 2: إذا كنت ضحية ظلم من أحد أقاربك، فلمن ستلجأ لتبوح له ويساندك؟ قل ذلك وبيّن السبب في حجتين أو ثلاث مدعمة بالأمثلة.',
+      grille: GRILLE,
+      plan: ['Introduction (sujet 1) : beaucoup de victimes se taisent ; pourquoi, et ont-elles raison ?',
+        'Ce qui les retient : peur des représailles, honte, regard des autres, doute sur l’efficacité.',
+        'Mon avis : porter plainte protège la victime et les autres, fait respecter la loi.',
+        'Conclusion : briser le silence, avec le soutien de la famille et des associations.'],
+      model: [
+        'Après un vol ou une agression, beaucoup de victimes préfèrent se taire. Ce silence se comprend, mais je pense qu’il est une erreur.',
+        'Les victimes ont souvent peur : peur que l’agresseur se venge, honte de ce qui leur est arrivé, crainte du regard des voisins. D’autres pensent que la plainte ne servira à rien.',
+        'Pourtant, porter plainte est essentiel. D’abord, cela permet à la justice d’arrêter l’agresseur avant qu’il ne fasse d’autres victimes. Ensuite, la victime est reconnue et peut être aidée et indemnisée. Enfin, une société où l’on dénonce les violences est une société où les agresseurs ne se sentent plus protégés par le silence.',
+        'En conclusion, il faut encourager les victimes à parler : la famille, l’école et les associations doivent les accompagner pour que la peur change de camp.'
+      ]
+    },
+    source: src('souss-massa-2023')
+  },
+
+// ------------------------------------------------------------ Tanger-Tétouan-Al Hoceïma 2023 · Antigone
+  {
+    id: 'reel-tta-2023', type: 'reel', book: 'antigone', title: 'Créon serre le bras d’Antigone',
+    region: 'Tanger-Tétouan-Al Hoceïma', city: 'Tétouan', year: 2023, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques et techniques',
+    extrait: { chapter: 9, desc: 'Seul avec Antigone, Créon lui serre le bras : un tyran ordinaire l’aurait déjà fait torturer, mais lui hésite, et elle en profite pour le narguer. Il lui rappelle qu’il est son oncle et qu’il se donne de la peine pour l’empêcher de mourir. Puis il la lâche et explique pourquoi le corps de Polynice doit pourrir au soleil pendant un mois : l’odeur le dégoûte lui aussi, mais il faut que tout Thèbes la sente pour que le peuple comprenne. Antigone lui répond qu’il est odieux.' },
+    questions: [
+      { q: 'Pour identifier l’auteur et son œuvre, complétez le tableau : auteur, titre, genre littéraire, date d’écriture (0,25 × 4).', pts: 1, keys: AN.concat(['194[24]']),
+        model: 'Jean Anouilh ; Antigone ; tragédie moderne ; écrite en 1942, jouée en 1944.' },
+      { q: 'Pour situer le passage, vrai ou faux ? a) Antigone a été arrêtée lors de sa première tentative d’enterrement. b) Créon veut faire disparaître les gardes pour étouffer l’affaire. (0,5 + 0,5)', pts: 1, keys: ['faux', 'vrai'],
+        model: 'a) Faux : elle a été arrêtée la seconde fois, en plein jour. b) Vrai : il veut faire taire les gardes pour que personne ne sache.' },
+      { q: 'Dans sa première réplique, de quoi Créon menace-t-il Antigone ? Donnez deux menaces. (0,5 × 2)', pts: 1, keys: ['langue', 'tenailles|membres|trou'],
+        model: 'Un tyran lui aurait déjà fait arracher la langue, tirer les membres aux tenailles, ou l’aurait jetée dans un trou.' },
+      { q: 'Que reproche Créon à Antigone ?', pts: 1, keys: ['nargue|attaque|profite|insolen|provoqu'],
+        model: 'Il lui reproche de profiter de sa faiblesse : elle sait qu’il hésite et qu’il l’écoute au lieu d’appeler ses soldats, alors elle le nargue et l’attaque.' },
+      { q: 'Relevez deux énoncés qui montrent que Créon veut sauver Antigone. (0,5 × 2)', pts: 1, keys: ['empêcher de mourir|te sauver|laisser mourir'],
+        model: '« se donner toute cette peine pour essayer de t’empêcher de mourir » ; « je vais tout de même perdre le temps qu’il faudra et te sauver » (ou « Je ne veux pas te laisser mourir »).' },
+      { q: 'Pour quelle raison Créon ne voulait-il pas enterrer le cadavre de Polynice ?', pts: 1, keys: ['exemple|comprennent|peuple|brutes|traître|leçon'],
+        model: 'Pour faire un exemple : le peuple de Thèbes, qu’il appelle « les brutes », doit sentir l’odeur du cadavre du traître pendant un mois pour comprendre ce qui arrive à ceux qui trahissent la cité.' },
+      { q: '« Il y a du pain sur la planche. » Cette phrase signifie : une tâche complexe et difficile ; une tâche unique et difficile ; une tâche ennuyeuse et inutile ?', pts: 1, keys: ['complexe'],
+        model: 'Une tâche complexe et difficile : après une révolution ratée, le roi a beaucoup de travail.' },
+      { q: '« Cela me soulève le cœur. » La figure est-elle une anaphore, une antithèse ou une hyperbole ?', pts: 1, keys: ['hyperbole'],
+        model: 'Une hyperbole : l’expression exagère le dégoût que lui donne l’odeur du cadavre.' },
+      { q: 'Antigone insulte son oncle en le traitant d’« odieux ». Approuvez-vous ce geste ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Je comprends sa colère, car laisser pourrir le corps d’un frère est cruel ; mais l’insulte n’aide pas : elle pouvait dire son refus avec respect envers son oncle et son roi.' },
+      { q: 'Créon reconnaît que les relations entre les membres de sa famille ne sont pas tendres. Trouvez-vous cela normal ? Justifiez.', pts: 1, keys: AVIS,
+        model: 'Ce n’est pas normal, car une famille devrait être un lieu d’affection ; mais dans une famille royale, le pouvoir, l’orgueil et les guerres (Étéocle contre Polynice) brisent souvent ces liens.' }
+    ],
+    writing: {
+      sujet: 'Obsédées et aveuglées par la richesse, la célébrité et le pouvoir, certaines personnes renoncent facilement aux principes et aux valeurs auxquels elles ont toujours cru. Qu’en pensez-vous ? Rédigez un texte argumentatif où vous développez votre point de vue avec des arguments pertinents et des exemples précis.',
+      ar: 'بعض الأشخاص، وقد أعماهم الهوس بالثروة والشهرة والسلطة، يتخلون بسهولة عن المبادئ والقيم التي طالما آمنوا بها. ما رأيك؟ اكتب نصا حجاجيا تطور فيه وجهة نظرك بحجج وجيهة وأمثلة دقيقة.',
+      grille: 'Discours 5 pts (conformité à la consigne 1, cohérence de l’argumentation 2, structure 2) · Langue 5 pts (syntaxe, vocabulaire, orthographe, conjugaison, ponctuation : 1 pt chacun)',
+      plan: ['Introduction : argent, gloire et pouvoir attirent ; faut-il leur sacrifier ses valeurs ?',
+        'Le constat : corruption, mensonge, trahison d’amis pour réussir (exemples de l’actualité, Créon qui sacrifie sa famille).',
+        'Mon avis : une réussite sans valeurs est fragile et vide ; on peut réussir honnêtement.',
+        'Conclusion : rester fidèle à ses principes est la vraie richesse.'],
+      model: [
+        'La richesse, la célébrité et le pouvoir font rêver beaucoup de gens. Mais certains, pour les obtenir, oublient l’honnêteté et la fidélité qu’ils défendaient. Je pense que c’est une grave erreur.',
+        'Il est vrai que la tentation est forte : un fonctionnaire accepte un pot-de-vin, une vedette ment pour garder ses abonnés, un homme politique trahit ses promesses pour rester au pouvoir. Dans Antigone, Créon lui-même finit par sacrifier sa nièce et son fils pour garder l’ordre.',
+        'Pourtant, une réussite bâtie sans valeurs est fragile : le jour où le mensonge éclate, on perd tout, l’argent comme la confiance. Elle est aussi vide : celui qui a trahi ses principes n’est plus en paix avec lui-même. D’ailleurs, beaucoup de personnes réussissent par le travail et restent généreuses.',
+        'En conclusion, l’argent et la gloire passent, mais les valeurs restent : c’est elles qu’il faut garder, même quand le chemin est plus long.'
+      ]
+    },
+    source: src('tanger-tetouan-al-hoceima-2023')
+  },
+
+// ------------------------------------------------------------ Dakhla-Oued Ed-Dahab 2023 · La Boîte à merveilles
+  {
+    id: 'reel-dod-2023', type: 'reel', book: 'boite', title: 'La trompette et les lustres de l’Achoura',
+    region: 'Dakhla-Oued Ed-Dahab', city: 'Dakhla', year: 2023, session: 'Session normale (juin)', filiere: SCI,
+    extrait: { chapter: 6, desc: 'Toute la ville résonne de tambourins. Sur la terrasse, l’enfant souffle dans sa trompette et fait fuir de peur le chat de Zineb. Sa mère l’appelle : Hamoussa, le plus petit élève du msid, vient le chercher de la part du fqih, car il faut équiper les lustres pour la nuit de l’Achoura. L’enfant laisse sa trompette à regret ; au msid, il découpe des mèches avec les autres, le travail est fini avant le coucher du soleil, et les enfants chantent des cantiques en l’honneur du Prophète.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : auteur, titre de l’œuvre, genre, année de publication (0,25 × 4).', pts: 1, keys: BAM.concat(['1954']),
+        model: 'Ahmed Sefrioui ; La Boîte à merveilles ; roman autobiographique ; 1954.' },
+      { q: 'Pour situer le passage : quel événement se prépare dans toute la ville ?', pts: 1, keys: ['Achoura'],
+        model: 'La fête de l’Achoura : la ville joue du tambourin et le msid prépare ses lustres pour la nuit de fête.' },
+      { q: 'Comment réagit le chat de Zineb quand le narrateur joue de la trompette ?', pts: 1, keys: ['peur|épouvante|saut|fui|gouttière'],
+        model: 'Il a peur : il fait un saut d’épouvante, manque de tomber du mur, quitte la terrasse et se cache dans une gouttière.' },
+      { q: 'Qui est venu chercher le narrateur ? Pourquoi ? (0,5 × 2)', pts: 1, keys: ['Hamoussa|Azzouz|camarade', 'fqih|lustres|msid|travailler'],
+        model: 'Hamoussa (Azzouz Berrada), un camarade du msid, envoyé par le fqih : le maître a besoin de lui pour équiper les lustres de l’Achoura.' },
+      { q: 'Quelle tâche a été confiée au groupe que le narrateur a rejoint ?', pts: 1, keys: ['mèches|découper|cotonnade'],
+        model: 'Découper de petites mèches dans un carré de vieille cotonnade blanche, pour les lustres.' },
+      { q: 'Qu’a fait le groupe après avoir terminé sa tâche ?', pts: 1, keys: ['cantiques|chant|Prophète'],
+        model: 'Avant de quitter l’école, les enfants ont chanté des cantiques en l’honneur du Prophète.' },
+      { q: 'Relevez dans le premier paragraphe quatre mots du champ lexical du son.', pts: 1, keys: ['tambourins|bourdonnement|trompette|son|souffl|entendre'],
+        model: 'Par exemple : tambourins, bourdonnement, trompette, le son, soufflai, entendre.' },
+      { q: '« Un bourdonnement sourd couvrait l’espace. » a) Est-ce une comparaison, une métonymie ou un oxymore ? b) Quel est l’effet recherché ? (0,5 + 0,5)', pts: 1, keys: ['oxymore', 'bruit|ambiance|fête|ville|son'],
+        model: 'a) L’oxymore (un bruit qualifié de « sourd »). b) Il rend l’ambiance sonore de la ville en fête : un bruit continu, étouffé, qui emplit tout l’espace.' },
+      { q: 'Sidi Mohammed abandonne sa trompette pour obéir au fqih. À sa place, auriez-vous fait la même chose ? Dites pourquoi. (0,5 × 2)', pts: 1, keys: AVIS,
+        model: 'Oui : le maître et les camarades comptaient sur moi, et préparer la fête ensemble est plus important qu’un jeu, que je peux reprendre plus tard.' },
+      { q: '« Il fallait venir travailler comme les autres au lieu de jouer de la trompette. » Pensez-vous qu’il faut aider les autres pour atteindre des objectifs communs ? Justifiez. (0,5 × 2)', pts: 1, keys: AVIS,
+        model: 'Oui : à plusieurs, un travail se fait plus vite et mieux, comme les lustres terminés avant le coucher du soleil ; et chacun profite ensuite du résultat commun.' }
+    ],
+    writing: {
+      sujet: 'Certains élèves pensent que le travail collectif aide à avancer et à développer leurs connaissances. D’autres pensent au contraire qu’il ne permet pas d’exceller dans les études ni de mettre en valeur l’effort personnel. Rédigez un texte argumentatif où vous défendez votre point de vue avec des arguments et des exemples pertinents.',
+      ar: 'يرى بعض التلاميذ أن العمل الجماعي يساعد على التقدم وتطوير المعارف، بينما يرى آخرون أن هذا النوع من العمل لا يسمح بالتفوق في الدراسة ولا بإبراز المجهود الشخصي. اكتب نصا حجاجيا تدافع فيه عن وجهة نظرك معتمدا على حجج وأمثلة وجيهة.',
+      grille: GRILLE,
+      plan: ['Introduction : réviser seul ou en groupe ?',
+        'Atouts du travail collectif : s’expliquer, partager, se motiver.',
+        'Limites : élèves passifs, bavardage, effort personnel moins visible.',
+        'Mon avis : les deux se complètent ; travail personnel d’abord, groupe ensuite.'],
+      model: [
+        'À l’approche des examens, certains élèves révisent en groupe, d’autres préfèrent rester seuls. Lequel de ces deux choix est le meilleur ? Je pense que le travail collectif est utile, à condition de ne pas remplacer l’effort personnel.',
+        'Travailler ensemble permet d’abord d’apprendre des autres : un camarade explique une figure de style que je n’avais pas comprise, et moi je l’aide en mathématiques. En expliquant, on comprend mieux. Le groupe motive aussi : on se fixe des objectifs et on se décourage moins.',
+        'Mais le groupe a ses dangers : certains se reposent sur les autres, le temps se perd en bavardages, et le jour de l’examen, chacun est seul devant sa copie.',
+        'En conclusion, l’idéal est d’apprendre d’abord seul, puis de vérifier et d’approfondir en groupe : l’effort personnel et l’entraide se complètent.'
+      ]
+    },
+    source: src('dakhla-oued-ed-dahab-2023')
+  },
+
+// ------------------------------------------------------------ Fès-Meknès 2023 · Antigone
+  {
+    id: 'reel-fm-2023', type: 'reel', book: 'antigone', title: 'Le navire dans la tempête',
+    region: 'Fès-Meknès', city: 'Fès', year: 2023, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques et techniques',
+    extrait: { chapter: 9, desc: 'Hors de lui, Créon secoue Antigone et lui explique son rôle par l’image d’un navire qui prend l’eau de toutes parts : l’équipage ne pense qu’à piller, les officiers se sauvent sur un radeau, le mât craque. Dans la tempête, il faut que quelqu’un tienne la barre ; on n’a pas le temps de se demander s’il faut dire « oui » ou « non », on donne des ordres et on tire dans le tas. Personne n’a plus de nom : il ne reste que le bateau et la tempête.' },
+    questions: [
+      { q: 'Recopiez et complétez le tableau : nom de l’auteur, titre de la pièce, genre théâtral, siècle de parution (0,25 × 4).', pts: 1, keys: AN.concat(['XX|20']),
+        model: 'Jean Anouilh ; Antigone ; tragédie moderne ; XXe siècle (1944).' },
+      { q: 'Pour situer l’extrait : a) À quelle nécessité religieuse Antigone obéit-elle en voulant enterrer son frère ? b) Quelle autre nécessité Créon oppose-t-il à celle d’Antigone ? (0,5 + 0,5)', pts: 1, keys: ['dieux|religi|sacré|âme|rites|ombres', 'État|cité|ordre|pouvoir|politique|loi'],
+        model: 'a) Les rites sacrés : sans sépulture, l’âme du mort erre pour toujours ; c’est la loi des dieux. b) La nécessité politique : l’ordre de la cité et la raison d’État, qui exigent de punir le traître.' },
+      { q: 'Quel sentiment Créon éprouve-t-il dans la première didascalie ?', pts: 1, keys: ['colère|énerv|exaspér|hors de lui'],
+        model: 'La colère : il est « hors de lui » et secoue Antigone.' },
+      { q: 'Remettez dans l’ordre du texte ces idées de la tirade de Créon : 1) Seule la cité de Thèbes compte, tout sentiment personnel doit disparaître. 2) En situation de crise, il faut quelqu’un qui doit gouverner le pays. 3) Dans une crise, un roi n’a pas le temps de se poser des questions ou de réfléchir.', pts: 1, keys: ['2.{0,6}3.{0,6}1'],
+        model: '2 – 3 – 1 : il faut quelqu’un pour mener la barque ; on n’a pas le temps de se demander « oui » ou « non » ; à la fin, il n’y a plus que le bateau qui ait un nom.' },
+      { q: 'a) Pour expliquer sa situation, Créon donne-t-il des informations sur un vrai bateau du port de Thèbes, l’image d’un capitaine qui doit sauver son bateau menacé de naufrage, ou le récit d’un équipage qui sauve le bateau sans capitaine ? b) Pour mieux expliquer son rôle, emploie-t-il une comparaison, une métaphore ou une hyperbole ? (0,5 + 0,5)', pts: 1, keys: ['capitaine|image', 'métaphore'],
+        model: 'a) L’image d’un capitaine qui doit sauver son bateau menacé de naufrage. b) Une métaphore (filée) : le bateau est Thèbes, le capitaine est le roi.' },
+      { q: 'a) Dans le premier paragraphe, Créon dit qu’il doit protéger le royaume contre les comportements dangereux de certains Thébains : citez-en deux exemples. b) Relevez un mot dévalorisant qui désigne ces citoyens. (0,5 × 2 + 0,5)', pts: 1.5, keys: ['piller|radeau|peau|rien faire', 'brutes'],
+        model: 'a) L’équipage ne veut plus rien faire et ne pense qu’à piller la cale ; les officiers se construisent un radeau rien que pour eux (ils ne pensent qu’à leur peau). b) « brutes ».' },
+      { q: '« Crois-tu qu’on a le temps de faire le raffiné ? » demanda Créon à Antigone. Récrivez cette phrase au discours indirect.', pts: 1, keys: ['demanda à Antigone si elle croyait'],
+        model: 'Créon demanda à Antigone si elle croyait qu’on avait le temps de faire le raffiné.' },
+      { q: 'D’après sa tirade, Créon se présente-t-il comme un chef d’État souple, flexible ou exigeant ?', pts: 0.5, keys: ['exigeant'],
+        model: 'Exigeant : il donne des ordres et tire « dans le tas », sans hésiter.' },
+      { q: 'Créon a-t-il raison de vouloir sacrifier même ses proches pour faire respecter la loi ? Justifiez par un argument pertinent. (0,5 + 0,5)', pts: 1, keys: AVIS,
+        model: 'Non : une loi qui oblige à tuer sa propre nièce est inhumaine ; un bon roi sait faire respecter l’ordre sans écraser la justice et la pitié.' },
+      { q: 'Faut-il, selon vous, placer nos intérêts personnels avant l’intérêt général ? Justifiez par un argument personnel. (0,5 + 0,5)', pts: 1, keys: AVIS,
+        model: 'Non : si chacun ne pense qu’à soi, comme l’équipage qui pille la cale, toute la société coule ; en protégeant l’intérêt de tous, on protège aussi le sien.' }
+    ],
+    writing: {
+      sujet: 'Dans La Boîte à merveilles, Ahmed Sefrioui évoque plusieurs métiers artisanaux (tisserand, babouchier, fabricant de charrues…) ; aujourd’hui, d’autres métiers modernes sont apparus (médecin, informaticien, responsable marketing, youtubeur…). Et vous, quel métier préféreriez-vous exercer à l’avenir ? Rédigez un texte où vous développez votre point de vue à l’aide d’arguments pertinents et d’exemples précis.',
+      ar: 'يتحدث أحمد الصفريوي في «صندوق العجائب» عن عدة حرف تقليدية (النساج، صانع البلغة، صانع المحراث...)؛ واليوم ظهرت مهن حديثة أخرى (طبيب، مهندس معلوميات، مسؤول تسويق، يوتيوبر...). وأنت، أي مهنة تفضل أن تمارس مستقبلا؟ اكتب نصا تطور فيه وجهة نظرك بحجج وجيهة وأمثلة دقيقة.',
+      grille: 'Respect de la consigne 1 pt · Structure du texte 1 pt · Arguments et exemples (2) avec liens logiques (1) : 3 pts · Langue 5 pts',
+      plan: ['Introduction : des métiers d’hier (le père, babouchier) aux métiers d’aujourd’hui ; mon choix.',
+        'Argument 1 : un métier utile aux autres (médecin, enseignant, ingénieur…).',
+        'Argument 2 : un métier qui me passionne et qui a de l’avenir (le numérique).',
+        'Conclusion : l’artisanat garde sa valeur, mais je choisis… ; l’effort compte plus que le métier.'],
+      model: [
+        'Dans La Boîte à merveilles, le père de Sidi Mohammed est artisan, comme beaucoup d’habitants de Fès. Aujourd’hui, les métiers ont changé. Pour ma part, je voudrais devenir médecin.',
+        'D’abord, c’est un métier utile : soigner un enfant, soulager une personne âgée, c’est rendre service chaque jour. Dans les villages éloignés, on manque encore de médecins, et je voudrais aider ma région.',
+        'Ensuite, c’est un métier qui demande d’apprendre toute sa vie, ce qui me motive : la médecine profite des progrès de la science et de l’informatique. Bien sûr, les études sont longues et difficiles, mais l’effort a un sens quand le but est clair.',
+        'En conclusion, les métiers artisanaux gardent leur beauté et font partie de notre patrimoine, mais je choisis un métier moderne au service des autres : peu importe le métier, ce qui compte est de l’exercer avec passion et honnêteté.'
+      ]
+    },
+    source: src('fes-meknes-2023')
   }
 ];

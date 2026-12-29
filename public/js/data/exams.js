@@ -1,6 +1,6 @@
 // All exams, filled work by work when a work is opened (data/load.js calls addExams).
 // Mock exams: exams-blancs-a.js (1-4) and exams-blancs-b.js (5-12) on La Boîte, exams-dernier.js, exams-antigone.js.
-// Real past exams: exams-reels.js (La Boîte), exams-reels-b.js (Le Dernier Jour and Antigone), exams-reels-c.js (2024-2026, all works).
+// Real past exams: exams-reels.js (La Boîte), exams-reels-b.js (Le Dernier Jour and Antigone), exams-reels-c.js (2023-2026, all works).
 // The arrays keep their identity: modules that imported them see the new exams.
 
 const ORDER = ['boite', 'dernier-jour', 'antigone'];
