@@ -746,19 +746,95 @@ function answerTrial(btn) {
 // ---------------------------------------------------------------- public home page (a visitor without an account)
 // What Miftah is, the three works, what is inside, how to start. Every link to the content opens the sign-in page,
 // which remembers the page asked for and opens it once the student is signed in.
-// public home: the feature cards rise one after the other when they come into view, then their icon pops
+// public home: each block marked .lp-rv plays its entrance once it comes into view (lp-wait → lp-go):
+// the feature cards rise one after the other, the method rows slide in and their small screens come alive.
 function animateFeats() {
-  const box = app.querySelector('.lp-feats');
+  const boxes = app.querySelectorAll('.lp-rv');
   const still = !store.settings().anim || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (!box || still || !('IntersectionObserver' in window)) return;
-  if (box.getBoundingClientRect().top < window.innerHeight - 40) { box.classList.add('lp-go'); return; }
-  box.classList.add('lp-wait');
+  if (!boxes.length) return;
+  if (still || !('IntersectionObserver' in window)) { for (let i = 0; i < boxes.length; i++) boxes[i].classList.add('lp-go'); return; }
   const io = new IntersectionObserver(function (en) {
-    if (!en[0].isIntersecting) return;
-    box.classList.remove('lp-wait'); box.classList.add('lp-go');
-    io.disconnect();
+    en.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.remove('lp-wait'); e.target.classList.add('lp-go');
+      io.unobserve(e.target);
+    });
   }, { rootMargin: '0px 0px -60px 0px', threshold: 0.08 });
-  io.observe(box);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (b.getBoundingClientRect().top < window.innerHeight - 40) { b.classList.add('lp-go'); continue; }
+    b.classList.add('lp-wait');
+    io.observe(b);
+  }
+}
+
+// « La méthode Miftah »: four steps, each with a small drawn screen of the app (aria-hidden: the text says it all).
+function demoRead() {
+  const b = BOOKS[0], c = b.chapters[0];
+  return '<div class="lp-demo lp-d-read" aria-hidden="true"><div class="lp-dh">' + vignette(c.n, 'lp-dvig', b.id) +
+    '<span><small>Chapitre ' + c.n + '</small><b>' + esc(c.title) + '</b></span></div>' +
+    '<span class="lp-line" style="width:92%"></span><span class="lp-line lp-hl" style="width:78%"></span><span class="lp-line" style="width:86%"></span><span class="lp-line" style="width:60%"></span>' +
+    '<div class="lp-audio"><span class="lp-play">' + icon('play') + '</span><span class="lp-wave">' +
+    [5, 9, 14, 8, 12, 17, 10, 6, 13, 9, 15, 7, 11, 5].map(function (h, i) { return '<i style="height:' + h + 'px;--w:' + i + '"></i>'; }).join('') +
+    '</span><small>Lecture audio</small></div></div>';
+}
+function demoMap() {
+  const n = function (x, y, t, cls) { return '<g class="lp-node ' + (cls || '') + '"><rect x="' + (x - 44) + '" y="' + (y - 15) + '" width="88" height="30" rx="15"/><text x="' + x + '" y="' + (y + 5) + '">' + t + '</text></g>'; };
+  const l = function (x1, y1, x2, y2, cls, t, tx, ty, k) { return '<g class="lp-link ' + cls + '" style="--l:' + k + '"><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/><text x="' + tx + '" y="' + ty + '">' + t + '</text></g>'; };
+  return '<div class="lp-demo lp-d-map" aria-hidden="true"><svg viewBox="0 0 300 160" role="presentation">' +
+    l(150, 80, 56, 34, 'fam', 'famille', 84, 70, 0) + l(150, 80, 244, 34, 'con', 'conflit', 216, 70, 1) + l(150, 80, 150, 140, 'amo', 'amour', 178, 116, 2) +
+    n(150, 80, 'Antigone', 'main') + n(56, 30, 'Ismène') + n(244, 30, 'Créon') + n(150, 138, 'Hémon') +
+    '</svg><div class="lp-chips"><span>La révolte</span><span>Le pouvoir</span><span>Le destin</span></div></div>';
+}
+function demoWords() {
+  return '<div class="lp-demo lp-d-words" aria-hidden="true"><div class="lp-card-back"></div><div class="lp-card-back b2"></div>' +
+    '<div class="lp-wcard"><small>Mot de l’œuvre · Antigone</small><b>Le destin</b><span class="lp-war" lang="ar" dir="rtl">القدر</span>' +
+    '<p>Ce qui doit arriver, et que personne ne peut changer.</p><div class="lp-wbtn"><span class="ok">' + icon('check') + ' Je connais</span><span>' + icon('refresh') + ' À revoir</span></div></div>' +
+    '<div class="lp-box">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i <= 3 ? 'on' : '') + '"></i>'; }).join('') + '<small>Boîte 3 sur 5 : on te le redemande dans 4 jours</small></div></div>';
+}
+function demoExam() {
+  const bar = function (t, v, max, k) { return '<div class="lp-bar"><span>' + t + '</span><b>' + String(v).replace('.', ',') + ' / ' + max + '</b><i><em style="--v:' + (v / max) + ';--k:' + k + '"></em></i></div>'; };
+  return '<div class="lp-demo lp-d-exam" aria-hidden="true"><div class="lp-dh"><span class="lp-dico">' + icon('exam') + '</span><span><small>Exemple de bulletin · 2 h</small><b>Examen régional corrigé</b></span></div>' +
+    '<div class="lp-score"><b>15,5</b><small>/ 20</small><span class="lp-medal">' + icon('medal') + ' Bien</span></div>' +
+    bar('Étude de texte', 8.5, 10, 0) + bar('Production écrite', 7, 10, 1) + '</div>';
+}
+function methodHtml() {
+  const rows = [
+    ['#2a6bb5', '#7fb0ec', 'Lis', 'Lis le chapitre, ou écoute-le', 'Un résumé clair, puis tout le chapitre raconté. La voix lit avec toi et surligne la phrase lue.', 'اقرأ الفصل أو استمع إليه', demoRead()],
+    ['#7048b0', '#b39ae8', 'Comprends', 'Comprends qui fait quoi, et pourquoi', 'La carte des personnages montre la famille, l’amour, les conflits. Chaque chapitre a ses thèmes expliqués.', 'افهم الشخصيات والمواضيع', demoMap()],
+    ['#b8740f', '#f0b55a', 'Mémorise', 'Retiens les mots et la fiche de l’œuvre', 'Des cartes avec l’arabe et une astuce. Miftah te redonne chaque mot juste avant que tu l’oublies.', 'احفظ الكلمات والمعلومات الأساسية', demoWords()],
+    ['#23845a', '#6fd3a5', 'Entraîne-toi', 'Passe l’examen avant l’examen', 'Les vrais sujets régionaux en 2 h, corrigés question par question, avec une note sur 20.', 'تدرب على امتحانات حقيقية', demoExam()]
+  ];
+  return '<div class="lp-method">' + rows.map(function (r, i) {
+    return '<div class="lp-mrow lp-rv" style="--t:' + r[0] + ';--td:' + r[1] + '"><div class="lp-mtext"><span class="lp-mstep">' + (i + 1) + ' · ' + r[2] + '</span>' +
+      '<h3>' + r[3] + '</h3><p>' + r[4] + '</p><p class="lp-mar" lang="ar" dir="rtl">' + r[5] + '</p></div>' + r[6] + '</div>';
+  }).join('') + '</div>';
+}
+
+// dark band: the days left before the regional exam, and how little a week it takes to see the three works again
+function countBand(units) {
+  const n = daysLeft();
+  if (n < 1) return '';
+  const weeks = Math.max(1, Math.floor(n / 7)), perWeek = Math.ceil(units / weeks);
+  const sub = n > 14 ? 'Avec ' + perWeek + ' chapitre' + (perWeek > 1 ? 's' : '') + ' par semaine, tu revois les trois œuvres avant le jour J. Dix minutes par jour suffisent.'
+    : 'Le jour J approche : revois les fiches des œuvres et fais un examen blanc chaque jour.';
+  return '<section class="lp-count lp-rv"><div class="lp-cn"><b data-count="' + n + '">' + n + '</b><small>jour' + (n > 1 ? 's' : '') + '</small></div>' +
+    '<div class="lp-ctext"><span class="lp-ck">' + icon('timer') + ' Examen régional · prévu le ' + prettyDate(examDate()) + '</span>' +
+    '<h2>Chaque jour compte.</h2><p>' + sub + '</p><a class="btn btn-gold" href="#/compte/creer">' + icon('flame') + ' Je commence aujourd’hui</a></div></section>';
+}
+
+// honest answers to what a student (or a parent) asks first
+const LP_FAQ = [
+  ['Miftah est-il vraiment gratuit ?', 'Oui. Avec ton compte, tout est ouvert : chapitres, cours, examens, production écrite, cours en direct. Le prof IA a une limite de questions par jour, pour rester gratuit pour tout le monde.'],
+  ['Est-ce que je dois quand même lire les livres ?', 'Oui, et Miftah t’aide à le faire. Pour La Boîte à merveilles et Antigone, Miftah raconte avec ses propres mots : ce n’est pas le texte de l’auteur, garde ton livre près de toi. Le Dernier Jour d’un condamné, libre de droits, se lit en entier dans Miftah.'],
+  ['Le prof IA peut-il se tromper ?', 'Oui, comme tout outil. Il explique et corrige, mais vérifie toujours avec ton livre et ton professeur. Quand il n’est pas disponible, Miftah n’invente pas de note : tu t’évalues avec la grille officielle.'],
+  ['Ça marche sur mon téléphone, même sans internet ?', 'Miftah est fait pour les téléphones, même anciens. Une fois connecté, les pages déjà ouvertes restent disponibles sans connexion. Le prof IA, lui, a besoin d’internet.'],
+  ['Qui voit mes informations ?', 'Ta photo de profil reste sur ton téléphone. Ton professeur voit ta progression et ton lycée, jamais tes notes personnelles ni tes discussions avec le prof IA. Les autres élèves ne voient ni ton e-mail, ni ton lycée, ni ta ville. <a href="#/confidentialite">Tout lire</a>']
+];
+function faqHtml() {
+  return '<div class="lp-faq">' + LP_FAQ.map(function (f) {
+    return '<details class="lp-qa"><summary><span>' + f[0] + '</span><span class="lp-qi" aria-hidden="true">' + icon('plus') + '</span></summary><p>' + f[1] + '</p></details>';
+  }).join('') + '</div>';
 }
 
 function landingView() {
@@ -797,6 +873,8 @@ function landingView() {
         '<small>' + b.chapters.length + ' ' + (b.unitLabel === 'Partie' ? 'parties' : 'chapitres') + ' : résumé, scènes, personnages, mots, quiz et examen</small>' + lock + '</span></a>';
   }).join('') + '</div>';
 
+  // each feature card has its own colour (light, dark)
+  const TINTS = [['#2a6bb5', '#7fb0ec'], ['#7048b0', '#b39ae8'], ['#c0392b', '#f08a7c'], ['#b8740f', '#f0b55a'], ['#127f8c', '#6fd0db'], ['#23845a', '#6fd3a5']];
   const feats = [
     ['book-open', 'Chaque chapitre en 5 étapes', 'Lire, comprendre, apprendre les mots, faire le quiz, puis s’entraîner sur une vraie question d’examen. Lecture audio incluse.', '#/livre/boite'],
     ['cap', 'Les cours du programme', 'Énonciation, registres, figures de style, connecteurs, méthode de l’examen : expliqués simplement, avec exercices corrigés.', '#/cours'],
@@ -805,7 +883,7 @@ function landingView() {
     ['message', 'Un prof IA', 'Pose tes questions sur un chapitre à toute heure, et retrouve tes fautes avec des exercices pour les corriger.', '#/fautes'],
     ['video', 'Cours en direct', 'Ton professeur fait sa séance en vidéo ; tu écris tes questions pendant la séance et il y répond.', '#/direct']
   ].map(function (f, i) {
-    return '<a class="lp-feat" style="--k:' + i + '" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
+    return '<a class="lp-feat" style="--k:' + i + ';--t:' + TINTS[i][0] + ';--td:' + TINTS[i][1] + '" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
   }).join('');
 
   const steps = [
@@ -820,9 +898,12 @@ function landingView() {
     hero,
     nums,
     trialHtml(),
+    section('lp-methode', 'route', 'La méthode Miftah', 'Quatre temps pour chaque chapitre, du premier mot jusqu’à la note sur 20.') + methodHtml(),
     section('lp-oeuvres', 'library', 'Les trois œuvres du programme', 'Tout ce qu’il faut savoir sur chaque œuvre, avec nos propres mots.') + covers,
-    section('lp-dedans', 'layers', 'Ce que tu trouves dans Miftah', 'Crée ton compte pour tout ouvrir : c’est gratuit.') + '<div class="lp-feats">' + feats + '</div>',
-    section('lp-comment', 'route', 'Comment ça marche') + '<ol class="lp-steps">' + steps + '</ol>',
+    section('lp-dedans', 'layers', 'Ce que tu trouves dans Miftah', 'Crée ton compte pour tout ouvrir : c’est gratuit.') + '<div class="lp-feats lp-rv">' + feats + '</div>',
+    countBand(units),
+    section('lp-comment', 'flame', 'Comment commencer') + '<ol class="lp-steps">' + steps + '</ol>',
+    section('lp-faq', 'chat', 'Tes questions') + faqHtml(),
     '<section class="lp-end"><h2>Prêt pour l’examen régional ?</h2><p>Rejoins Miftah et commence par le premier chapitre aujourd’hui.</p>' +
       '<div class="hh-cta"><a class="btn btn-gold btn-lg" href="#/compte/creer">' + icon('user') + ' Créer mon compte gratuit</a>' +
       '<a class="btn btn-ghost btn-lg" href="#/connexion">J’ai déjà un compte</a></div></section>'

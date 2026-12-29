@@ -2,7 +2,7 @@
 // Network first (so updates show), cache as fallback. Change VERSION when files are added.
 // FILES is the core of the app, saved at install. The content of each work (chapters, exams: data/load.js) is saved
 // the first time the student opens that work, by the fetch handler below, so a first visit downloads only one work.
-const VERSION = 'miftah-v36';
+const VERSION = 'miftah-v37';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'og.jpg',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/ai.js', 'js/feedback.js', 'js/art.js', 'js/icons.js', 'js/progress.js', 'js/wordgame.js',

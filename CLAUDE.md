@@ -120,7 +120,7 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
   - Sign-in is required: `gate()` in `app.js` sends a visitor without `store.account()` to `#/connexion` (only the public home page
     `landingView()` on `#/` (presentation, a trial exam question `TRY_QS` / `answerTrial()`, the 3 works, features marked « Avec un compte »,
-    steps), the sign-in pages, `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
+    steps; « La méthode Miftah » `methodHtml()` with small drawn screens `demoRead/Map/Words/Exam`, the coloured feature cards, the dark countdown `countBand()`, the questions `LP_FAQ`; blocks `.lp-rv` play their entrance in view via `animateFeats()`), the sign-in pages, `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps
     working offline. Pages in `auth.js`: `#/connexion`, `#/compte/creer` (Google button, strength meter, consent box),
     `#/mot-de-passe-oublie`, `#/verifier` (6-digit code). E-mails: `server/api/mail.mjs` (Resend HTTP API, `RESEND_API_KEY` +
     `MAIL_FROM` on a verified domain; off without them, `MAIL_LOG=1` prints them in the terminal for tests). Each sign-in is kept in
