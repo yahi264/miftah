@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { CONNECTEURS } from './data/method.js';
 
 // word lists (written for Miftah). A trailing * = the word and its endings (mort* : mort, morte, mortel…)
-const FIELDS = [
+export const FIELDS = [
   { id: 'mort', label: 'La mort (et la vie)', ar: 'الموت', ask: 'Relève le champ lexical de la mort.',
     w: ['mort*', 'mourir', 'meur*', 'mourra*', 'mourant*', 'tuer', 'tué*', 'tue', 'guillotin*', 'échafaud*', 'couperet', 'couteau', 'exécut*',
       'bourreau*', 'supplic*', 'sang', 'sanglant*', 'sanguin*', 'cadavre*', 'tombe*', 'tombeau*', 'cercueil*', 'agonie', 'agonis*', 'condamn*', 'peine de mort',

@@ -85,6 +85,11 @@ export function mergeData(local, remote) {
   if (pl && pr) {
     out.profile = String(pr.updated) > String(pl.updated) ? Object.assign({}, pr, { photo: pl.photo || '', pic: pl.photo ? pl.pic : 'avatar' }) : pl;
   } else out.profile = pl || pr || null;
+  // devoirs: this phone's paper in progress (else the other one's), results of both phones
+  const dl = obj(L.devoirs), dr = obj(R.devoirs), seenD = {}, histD = [];
+  (Array.isArray(dl.hist) ? dl.hist : []).concat(Array.isArray(dr.hist) ? dr.hist : []).forEach(function (h) { const k = obj(h).id; if (k && !seenD[k]) { seenD[k] = true; histD.push(h); } });
+  histD.sort(function (a, b) { return String(obj(a).d) < String(obj(b).d) ? -1 : 1; });
+  out.devoirs = { cur: dl.cur || dr.cur || null, hist: histD.slice(-20) };
   out.settings = obj(L.settings);
   return out;
 }

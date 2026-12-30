@@ -4931,3 +4931,76 @@ html[data-theme="dark"] .lp-tb.on { background: var(--c); }
 html[data-theme="dark"] .lp-try-ex { color: #f0b55a; }
 html.no-anim .lp-tb, html.no-anim .lp-tb:hover { transition: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .lp-tb { transition: none; } .lp-tb:hover { transform: none; } }
+
+/* ---------------------------------------------------------------- devoir surveillé (devoir.js) */
+#dv-root.dv-quiet .view > *, #dv-root.dv-quiet .view > .section .ico { animation: none; }
+.dv-head-sub { color: rgba(255,255,255,.88); margin: 0; }
+.dv-facts { list-style: none; margin: 0; padding: 0; }
+.dv-facts li { display: flex; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dv-facts li:last-child { border-bottom: 0; }
+.dv-facts .i { flex: 0 0 22px; width: 22px; height: 22px; margin: 1px 12px 0 0; color: var(--primary); }
+.dv-facts b { display: block; font-size: var(--t-md-minus); }
+.dv-facts span { font-size: var(--t-sm); color: var(--muted); line-height: 1.45; }
+.dv-facts span b { color: var(--ink); }
+.dv-lab { margin: 16px 0 6px; font-size: var(--t-2xs); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dv-lab:first-child { margin-top: 0; }
+.dv-seg { margin-bottom: 8px; }
+.dv-seg button { flex: 1 1 0; }
+.dv-sel-lab { display: block; margin-top: 4px; }
+.dv-range { margin: 8px 0 0; }
+.dv-range .i { width: 14px; height: 14px; color: var(--green); vertical-align: -2px; }
+.dv-go { display: flex; width: 100%; justify-content: center; margin-top: 18px; }
+.dv-ready { border: 2px solid var(--gold); background: var(--gold-soft); }
+.dv-ready .kicker { color: #8a5a00; }
+.dv-sum { display: flex; flex-wrap: wrap; list-style: none; margin: 10px -4px 6px; padding: 0; }
+.dv-sum li { flex: 1 1 40%; margin: 4px; padding: 10px 8px; border-radius: var(--r-sm); background: var(--surface); text-align: center; }
+.dv-sum b { display: block; font-size: var(--t-lg); color: var(--ink); }
+.dv-sum span { font-size: var(--t-xs); color: var(--muted); }
+.dv-ready-btns { margin-top: 12px; }
+.dv-ready-btns .btn { margin: 4px 8px 4px 0; }
+.dv-hist ul { list-style: none; margin: 0; padding: 0; }
+.dv-hist li { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dv-hist li:last-child { border-bottom: 0; }
+.dv-h-n { flex: 0 0 auto; min-width: 58px; margin-right: 12px; padding: 6px 8px; border-radius: var(--r-sm); text-align: center; font-weight: 800; font-size: var(--t-lg); }
+.dv-h-n small { font-size: var(--t-xs); font-weight: 700; opacity: .75; }
+.dv-good { background: var(--green-soft); color: var(--green); }
+.dv-mid { background: var(--gold-soft); color: #8a5a00; }
+.dv-low { background: #fbe4df; color: #a33a26; }
+.dv-h-t b { display: block; font-size: var(--t-sm-plus); }
+.dv-h-t small { color: var(--muted); font-size: var(--t-xs); }
+.dv-paper-h h1 { margin: 4px 0 6px; }
+.dv-qh { display: flex; align-items: center; margin: 0 0 8px; }
+.dv-qn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: var(--t-sm); }
+.dv-qh .pts { margin-left: auto; }
+.dv-qq { margin: 0 0 10px; font-weight: 600; line-height: 1.5; }
+.dv-q textarea { width: 100%; }
+.dv-wc { margin: 6px 0 8px; text-align: right; }
+.dv-mine { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); line-height: 1.5; white-space: pre-wrap; }
+.dv-mine .wr-lab { margin-top: 0; }
+.dv-sq.done { border-left-color: var(--green); }
+.dv-sq .fb-self-btns .btn.on { box-shadow: 0 0 0 2px var(--ink) inset; }
+.dv-selfh { margin: 0 0 14px; }
+.dv-grid { margin: 10px 0; padding: 0 2px; border: 0; display: block; }
+.dv-grid legend { font-weight: 800; padding: 0; margin-bottom: 4px; }
+.dv-mytext { margin: 8px 0 12px; }
+.dv-mytext p { white-space: pre-wrap; }
+.dv-calc .btn { margin-top: 4px; }
+.dv-bulletin .eb-q { flex: 1 1 auto; min-width: 0; }
+.dv-corr { margin-top: 6px; }
+.dv-corr summary { cursor: pointer; font-size: var(--t-xs); font-weight: 700; color: var(--primary); }
+.dv-corr .dv-qq { margin-top: 8px; font-size: var(--t-sm); }
+.dv-next { margin: 14px 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); }
+.dv-next b .i { width: 16px; height: 16px; vertical-align: -3px; color: var(--primary); }
+.dv-next ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--t-sm); line-height: 1.6; }
+.dv-cta { display: flex; align-items: center; color: var(--ink); text-decoration: none; border-left: 4px solid var(--gold); }
+.dv-cta > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.dv-cta b { display: block; }
+.dv-cta small { display: block; color: var(--muted); font-size: var(--t-xs); line-height: 1.45; margin-top: 2px; }
+.dv-cta-ico { flex: 0 0 42px; width: 42px; height: 42px; margin-right: 12px; border-radius: var(--r-sm); background: var(--gold-soft); color: #8a5a00; display: flex; align-items: center; justify-content: center; }
+.dv-cta-ico .i { width: 22px; height: 22px; }
+.dv-cta > .i { flex: 0 0 18px; width: 18px; height: 18px; margin-left: 8px; color: var(--muted); }
+html[data-theme="dark"] .dv-ready .kicker, html[data-theme="dark"] .dv-mid, html[data-theme="dark"] .dv-cta-ico { color: #f0c46a; }
+html[data-theme="dark"] .dv-low { background: rgba(214,92,66,.18); color: #f2a491; }
+html[data-theme="dark"] .dv-qn { color: #0b1420; }
+/* during a timed exam or devoir, the student's own notes are closed too (no help, as in class) */
+body.exam-live #notes-btn, body.exam-live .notes-panel, body.exam-live .backdrop { display: none !important; }

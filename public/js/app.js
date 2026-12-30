@@ -15,6 +15,7 @@ import { mapView } from './progmap.js';
 import { atelierView, themeView } from './atelier.js';
 import { darijaView } from './darija.js';
 import { prouveView } from './prouve.js';
+import { devoirView, devoirBanner } from './devoir.js';
 import { noteView, noteCard } from './estimate.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
@@ -182,6 +183,7 @@ const routes = [
   [/^\/fautes$/, mistakesView, 'fautes'],
   [/^\/darija$/, darijaView, 'darija'],
   [/^\/prouve$/, prouveView, 'prouve'],
+  [/^\/devoir(?:\/([\w-]+)(?:\/(\d+))?)?$/, devoirView, 'devoir'],
   [/^\/note$/, noteView, 'note'],
   [/^\/notes$/, notesView, 'notes'],
   [/^\/inscription$/, signupView, 'profil'],
@@ -196,7 +198,7 @@ const routes = [
 let quizState = {};
 
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
-const ALL_WORKS = /^\/(atelier(\/[\w-]+)?|prouve|note|carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
+const ALL_WORKS = /^\/(atelier(\/[\w-]+)?|prouve|devoir(\/.*)?|note|carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 // without an account: the public home page, the sign-in pages and the legal pages
 const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite|design)$/;
 const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
@@ -323,6 +325,7 @@ function sideTree() {
     sideLink('#/note', 'note', 'scale', 'Ma note estimée') +
     sideLink('#/carte', 'carte', 'map', 'Carte du programme') +
     sideLink('#/prouve', 'prouve', 'check-circle', 'Réponds, prouve') +
+    sideLink('#/devoir', 'devoir', 'timer', 'Devoir surveillé') +
     sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
     (showAr() ? sideLink('#/darija', 'darija', 'chat', 'Du darija au français') : '') +
     '<span class="side-label">En classe</span>' +
@@ -718,7 +721,7 @@ function worksGrid() {
 function quickAccess() {
   return '<div class="tools hq-tools">' + [
     ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
-    ['layers', 'Banque de questions', '#/examen/banque'], ['target', 'Réponds, prouve', '#/prouve'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
+    ['layers', 'Banque de questions', '#/examen/banque'], ['target', 'Réponds, prouve', '#/prouve'], ['timer', 'Devoir surveillé', '#/devoir'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
     ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['map', 'Carte du programme', '#/carte'], ['refresh', 'Mes fautes', '#/fautes']].concat(showAr() ? [['chat', 'Darija → français', '#/darija']] : []).concat([['note', 'Mes notes', '#/notes']
   ]).map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
 }
@@ -1092,6 +1095,7 @@ function homeView() {
     html: view([
       top,
       liveExamBanner(),
+      devoirBanner(),
       personalPlan(bk, goCh, !!resumeCh, signed),
       signed ? noteCard() : '',
       '<div id="home-extra"></div>',
@@ -1521,7 +1525,9 @@ function chapterView(id, nStr) {
     panel(3, section('quiz', 'target', 'Quiz : as-tu bien compris ?', prevQuiz ? 'Ton meilleur score : ' + prevQuiz.score + ' / ' + prevQuiz.total : 'Touche la bonne réponse.') +
       '<div class="card" id="quiz-box" data-scope="chapter">' + quizHtml(c.quiz) + '<div class="quiz-score"></div></div>') +
     panel(4, section('questions', 'exam', 'Questions type examen', 'Comme à l’examen régional. Écris ta réponse et fais-la corriger.') +
-      '<div>' + questions + '</div>' + more + fromExams + finishCard(b, n, done));
+      '<div>' + questions + '</div>' + more + fromExams +
+      '<a class="card dv-cta" href="#/devoir/' + b.id + '/' + n + '"><span class="dv-cta-ico">' + icon('timer') + '</span><span><b>Un devoir surveillé sur ' + (b.unitLabel === 'Partie' ? 'cette partie' : 'ce chapitre') + '</b><small>1 h chrono, un texte, des questions et une production écrite, noté sur 20.</small></span>' + icon('arrow') + '</a>' +
+      finishCard(b, n, done));
 
   return {
     title: b.unitLabel + ' ' + n,
@@ -1945,6 +1951,7 @@ function examHubView(bookId) {
         tile(book ? '#/livre/' + book.id + '/ecrit' : '#/ecrit', 'pen', '#fdf0d8', 'Production écrite', 'Sujets, plans, textes modèles, correction') +
         tile('#/examen/banque', 'layers', '#e6eefb', 'Banque de questions', 'Toutes les questions classées par type') +
         tile('#/prouve', 'check-circle', '#ece6f6', 'Réponds, prouve', 'La compréhension : reprendre, répondre, citer le texte') +
+        tile(book ? '#/devoir/' + book.id : '#/devoir', 'timer', '#e2eef7', 'Devoir surveillé', 'Le contrôle en classe : 1 h, sur les chapitres déjà vus') +
         tile('#/atelier', 'pen', '#fbe7e2', 'Atelier d’argumentation', 'Arguments pour et contre, par thème, avec les œuvres') +
         tile('#/revision', 'calendar', '#fdf0d8', 'Révision finale', 'Un planning de 7 jours avant l’examen') +
       '</div>',

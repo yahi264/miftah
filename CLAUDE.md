@@ -209,6 +209,15 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - « Réponds, prouve » `#/prouve` (`prouve.js`): real-exam comprehension questions that need a proof, filter by work, live checks (reprise,
   guillemets, length), task `prouve` (3 lights + mark /pts, `recordQType('comprehension')`), self-check offline. BAM/Antigone extracts are
   described (`extrait.desc`), DJ extracts printed.
+- « Devoir surveillé » `#/devoir`, `#/devoir/:book/:n` (`devoir.js`): the class test (contrôle continu). The student picks the work,
+  « jusqu'au chapitre N » or one chapter, 1 h or 2 h; `build()` takes ONE support text in that range (an exam extract, or Hugo's text
+  from `dernier-texte.js`), its exam's questions then the chapter's (`questions`, `questionsPlus`; more from the quiz, the vocab and a
+  lexical field of the printed text with `FIELDS` of xray.js), similar questions skipped (`like()`), sorted easy → opinion, 12 pts; a
+  writing topic /8. Help and notes hidden while the clock runs (`body.exam-live`); answers autosaved. AI tasks `exam` + `essay`
+  (/10 → /8), else self-check (Juste / En partie / À revoir, the official `GRID` of writing.js at 0,8 pt). Kept in `store.devoirs`
+  (`cur` = the paper, `hist` = last 20 results, synced, merged by id); a result counts in `mastery()` (`sup` chapter) and `qstats`.
+  A stored paper is shown through `tidy()` / `safe()` (it may come from a backup file). Links: exam hub tile, sidebar, Tout Miftah,
+  step 5 of each chapter (`.dv-cta`), `devoirBanner()` on the home page while one runs.
 - Coach « Du darija au français » `#/darija` (`darija.js`, data `data/calques.js`: `CALQUES` {f, c, r, ar, k} by `KINDS`): only for students
   with the Arabic translation on (`showAr()`; hidden from the menus otherwise). Task `darija` (French sentence, `motAMot`, `erreurs` →
   `store.addMistakes`) and a 2-option traps game (wrong answers go to « Mes fautes »).

@@ -223,7 +223,7 @@ export function writingView(id) {
 // ---------------------------------------------------------------- self-assessment
 // Until real AI marking works (no server, quota used up, offline), Miftah gives no estimated mark: the student marks
 // their own text on the official grid, helped by what the offline check noticed, and compares with the model text.
-const GRID = [
+export const GRID = [
   ['Discours', 'الخطاب', [
     ['consigne', 'Je réponds au sujet posé, sans hors-sujet', 'Conformité à la consigne'],
     ['avis', 'Mon point de vue est clair : « À mon avis… », « Je pense que… »', 'Conformité à la consigne'],

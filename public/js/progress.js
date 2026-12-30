@@ -28,6 +28,8 @@ function bestExam(book, n) {
       best = Math.max(best, ex.best || ex.score || 0);
     }
   });
+  // a devoir surveillé whose text came from this chapter counts too
+  store.devoirHistory().forEach(function (d) { if (d.book === book && d.sup === n && typeof d.total === 'number') best = Math.max(best, d.total); });
   return best;
 }
 
@@ -48,7 +50,7 @@ export function mastery(book, n) {
     'Lis le chapitre et marque-le comme lu.',
     'Fais le quiz du chapitre et obtiens au moins la moitié des points.',
     'Refais le quiz pour atteindre 80 %.',
-    'Termine un examen sur ce chapitre avec au moins 10/20.',
+    'Termine un examen ou un devoir surveillé sur ce chapitre avec au moins 10/20.',
     'Bravo, ce chapitre est maîtrisé. Garde-le en tête avec la révision finale.'
   ];
   return { level: level, name: LEVELS[level].name, ar: LEVELS[level].ar, tip: tips[level], quiz: q, exam: exam, exams: examsOf(book, n).length };
