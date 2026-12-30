@@ -25,6 +25,20 @@ function firstSeen(b, id) {
   return 1;
 }
 
+// for the game « Qui suis-je ? » (games.js): each character of a work with its first chapter and its links
+export function charFacts(b) {
+  const m = MAPS[b.id];
+  if (!m) return [];
+  const name = {};
+  m.nodes.forEach(function (x) { name[x[0]] = x[1]; });
+  return m.nodes.map(function (x) {
+    return { id: x[0], name: x[1], first: firstSeen(b, x[0]), links: m.links.filter(function (l) { return l[0] === x[0] || l[1] === x[0]; }).map(function (l) {
+      const src = l[0] === x[0];
+      return { other: name[src ? l[1] : l[0]], otherId: src ? l[1] : l[0], kind: l[2], label: l[3], src: src };
+    }) };
+  });
+}
+
 const KINDS = {
   famille: ['Famille', '#2a6bb5'],
   amour: ['Amour, amitié', '#23845a'],

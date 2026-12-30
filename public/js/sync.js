@@ -90,6 +90,10 @@ export function mergeData(local, remote) {
   (Array.isArray(dl.hist) ? dl.hist : []).concat(Array.isArray(dr.hist) ? dr.hist : []).forEach(function (h) { const k = obj(h).id; if (k && !seenD[k]) { seenD[k] = true; histD.push(h); } });
   histD.sort(function (a, b) { return String(obj(a).d) < String(obj(b).d) ? -1 : 1; });
   out.devoirs = { cur: dl.cur || dr.cur || null, hist: histD.slice(-20) };
+  // games: the best record of each game, the larger count
+  const gl = obj(L.games), gr = obj(R.games), ra = obj(gl.rec), rb = obj(gr.rec), rec = {};
+  Object.keys(ra).concat(Object.keys(rb)).forEach(function (k) { if (/^[a-z]{2,12}$/.test(k)) rec[k] = Math.max(num(ra[k]), num(rb[k])); });
+  out.games = { rec: rec, n: Math.max(num(gl.n), num(gr.n)) };
   out.settings = obj(L.settings);
   return out;
 }

@@ -252,6 +252,9 @@ function buzz(ok) {
   if (!motionOK() || !navigator.vibrate) return;
   try { navigator.vibrate(ok ? 12 : [30, 50, 30]); } catch (e) { /* not allowed */ }
 }
+// shared with the « Pause jeu » games (games.js)
+export function playSfx(k) { if (SFX[k]) SFX[k](); }
+export { buzz, motionOK };
 function motionOK() {
   return store.settings().anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }

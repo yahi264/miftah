@@ -218,6 +218,12 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (`cur` = the paper, `hist` = last 20 results, synced, merged by id); a result counts in `mastery()` (`sup` chapter) and `qstats`.
   A stored paper is shown through `tidy()` / `safe()` (it may come from a backup file). Links: exam hub tile, sidebar, Tout Miftah,
   step 5 of each chapter (`.dv-cta`), `devoirBanner()` on the home page while one runs.
+- « Pause jeu » `#/jeux`, `#/jeux/:game` (`games.js`): 3 short games built only on checked data. `qui` (Qui suis-je ? : 5 clues from
+  `charFacts()` of charmap.js (first chapter, links), the card in books.js and the memo tip, the name hidden by `redact()`), `sprint` (60 s
+  vrai / faux from the chapter quizzes, multiplier every 3 in a row, the clock stops while a mistake is explained), `figures` (Chasse à la
+  figure: our own sentences in `data/figures-jeu.js`, options from `FIGURES` minus `NEAR`). `qui` and `sprint` ask only about the chapters
+  read (`readMax()`, choice « Toute l’œuvre »); then cards are cut before `SPOIL` words and memo tips are left out. Records in
+  `store.games` (`gameRecord`, `addGameScore`, synced, best kept), XP with `addXp`. Links: home `gameCard()`, sidebar, Tout Miftah, chapter step 5.
 - Coach « Du darija au français » `#/darija` (`darija.js`, data `data/calques.js`: `CALQUES` {f, c, r, ar, k} by `KINDS`): only for students
   with the Arabic translation on (`showAr()`; hidden from the menus otherwise). Task `darija` (French sentence, `motAMot`, `erreurs` →
   `store.addMistakes`) and a 2-option traps game (wrong answers go to « Mes fautes »).
