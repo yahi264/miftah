@@ -144,11 +144,11 @@ export default [
   {
     n: 4, part: 'L’exposition', title: 'La Nourrice console Antigone', titleAr: 'المربية تواسي أنتيغون',
     resume: [
-      'Restée seule avec la Nourrice, Antigone redevient une <strong>petite fille</strong>. Elle a froid, elle a peur, elle demande qu’on la console comme autrefois. La Nourrice lui prépare du café, la frictionne et lui parle doucement.',
+      'Restée seule avec la Nourrice, Antigone redevient une <strong>petite fille</strong>. Elle a froid, elle a peur, elle demande qu’on la console comme autrefois. La Nourrice la serre contre elle, lui frotte le dos et lui parle doucement.',
       'Antigone lui fait alors promettre de s’occuper de <strong>Douce, sa chienne</strong>, « si elle n’est plus là » : de la caresser, de lui parler, de ne pas la laisser attendre à la porte. La Nourrice ne comprend pas pourquoi elle parle ainsi. Le spectateur, lui, comprend qu’Antigone <strong>se prépare à mourir</strong>.'
     ],
     resumeAr: [
-      'حين تبقى أنتيغون وحدها مع المربية، تعود <strong>طفلة صغيرة</strong>. إنها تشعر بالبرد والخوف، وتطلب أن تواسيها كما في الماضي. تحضّر لها المربية القهوة، وتدلّكها وتكلمها بلطف.',
+      'حين تبقى أنتيغون وحدها مع المربية، تعود <strong>طفلة صغيرة</strong>. إنها تشعر بالبرد والخوف، وتطلب أن تواسيها كما في الماضي. تضمها المربية إليها، وتفرك ظهرها وتكلمها بلطف.',
       'حينئذ تطلب أنتيغون منها أن تعدها بالاعتناء بـ<strong>دوس، كلبتها</strong>، «إن لم تعد هنا»: أن تداعبها وتكلمها وألا تتركها تنتظر عند الباب. لا تفهم المربية لماذا تتكلم هكذا. أما المتفرج فيفهم أن أنتيغون <strong>تستعد للموت</strong>.'
     ],
     essentiel: [
@@ -190,11 +190,11 @@ export default [
   {
     n: 5, part: 'L’exposition', title: 'Antigone et Hémon', titleAr: 'أنتيغون وهيمون',
     resume: [
-      'Antigone fait venir <strong>Hémon</strong>. Elle lui demande <strong>pardon</strong> pour leur dispute de la veille : elle s’était maquillée et avait mis une robe d’Ismène pour être « une vraie femme » pour lui. Elle lui parle du <strong>petit garçon</strong> qu’ils auraient pu avoir et qu’elle aurait protégé contre tout. Elle veut être sûre qu’il l’aime vraiment, elle, et non Ismène.',
+      'Antigone fait venir <strong>Hémon</strong>. Elle lui demande <strong>pardon</strong> pour leur dispute de la veille : elle avait pris la robe, le parfum et le rouge à lèvres d’Ismène pour qu’il la voie enfin comme une femme, puis elle s’était sauvée. Elle lui parle du <strong>petit garçon</strong> qu’ils auraient pu avoir et qu’elle aurait protégé contre tout. Elle veut être sûre qu’il l’aime vraiment, elle, et non Ismène.',
       'Puis elle lui annonce qu’elle <strong>ne l’épousera jamais</strong>, sans lui expliquer pourquoi, et lui demande de partir sans poser de questions. Hémon s’en va, bouleversé. Ismène revient : elle propose d’aider sa sœur plus tard. Antigone répond qu’il est trop tard : <strong>elle y est déjà allée cette nuit</strong>.'
     ],
     resumeAr: [
-      'تستدعي أنتيغون <strong>هيمون</strong>. تطلب منه <strong>الصفح</strong> عن شجار البارحة: كانت قد تزينت ولبست فستانا لإسمين لتكون «امرأة حقيقية» من أجله. تحدثه عن <strong>الطفل الصغير</strong> الذي كان يمكن أن يرزقا به والذي كانت ستحميه من كل شيء. وتريد أن تتأكد أنه يحبها حقا، هي، وليس إسمين.',
+      'تستدعي أنتيغون <strong>هيمون</strong>. تطلب منه <strong>الصفح</strong> عن شجار البارحة: كانت قد أخذت فستان إسمين وعطرها وأحمر شفاهها ليراها أخيرا امرأة، ثم هربت. تحدثه عن <strong>الطفل الصغير</strong> الذي كان يمكن أن يرزقا به والذي كانت ستحميه من كل شيء. وتريد أن تتأكد أنه يحبها حقا، هي، وليس إسمين.',
       'ثم تعلن له أنها <strong>لن تتزوجه أبدا</strong>، دون أن تشرح السبب، وتطلب منه أن يرحل دون أسئلة. يذهب هيمون مضطربا. تعود إسمين وتقترح مساعدة أختها لاحقا. تجيب أنتيغون أن الأوان قد فات: <strong>لقد ذهبت إلى هناك هذه الليلة</strong>.'
     ],
     essentiel: [
@@ -219,7 +219,7 @@ export default [
     questions: [
       { q: 'Relevez un verbe au conditionnel dans le discours d’Antigone sur l’enfant et dites ce qu’il exprime.', pts: 1, keys: ['aurait|aurions|aurais', 'impossible|irréel|imagin|ne sera pas|jamais'],
         model: 'Par exemple « nous aurions eu » ou « je l’aurais défendu ». Le conditionnel passé exprime un fait imaginé qui ne se réalisera jamais : Antigone sait qu’elle n’aura pas d’enfant, car elle va mourir.' },
-      { q: 'Pourquoi Antigone refuse-t-elle d’épouser Hémon, alors qu’elle l’aime ?', pts: 1.5, keys: ['mourir|mort|va mourir', 'devoir|frère|Polynice', 'ne peut pas dire|secret|sans expliquer'],
+      { q: 'Pourquoi Antigone refuse-t-elle d’épouser Hémon, alors qu’elle l’aime ?', pts: 1.5, keys: ['mourir|mort|va mourir', 'devoir|frère|Polynice', 'ne peut pas (lui )?dire|secret|sans expliquer|vérité'],
         model: 'Elle l’aime, mais elle a enterré Polynice et sait qu’elle va être condamnée à mort. Elle préfère rompre plutôt que de lui faire partager son sort, et elle ne peut pas lui dire la vérité sans le mettre en danger.' }
     ],
     recit: [

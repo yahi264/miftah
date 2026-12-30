@@ -41,11 +41,11 @@ export default [
     n: 2, part: 'Bicêtre', title: 'Le procès et le verdict', titleAr: 'المحاكمة والحكم',
     resume: [
       'Le narrateur raconte le dernier jour de son <strong>procès</strong>, par une belle matinée d’août. Réveillé par le guichetier, il traverse la cour au soleil et entre dans la salle des assises pleine de monde. Il espère encore : par un si beau jour, les jurés ne peuvent pas condamner. Son avocat lui annonce qu’il aura sans doute les <strong>travaux forcés à perpétuité</strong> ; le narrateur s’indigne : « <strong>plutôt cent fois la mort !</strong> »',
-      'Le président lit le verdict : coupable, avec préméditation. Il est <strong>condamné à mort</strong>. Aussitôt, le monde change de couleur : le soleil, le ciel et la petite fleur jaune à la fenêtre lui paraissent pâles comme un linceul. En sortant, il entend une jeune fille se réjouir : « ce sera dans six semaines ! »'
+      'Le greffier lit le verdict des jurés ; l’avocat demande les travaux forcés, et le narrateur l’arrête d’un « Non ! ». Puis le président lit l’arrêt : il est <strong>condamné à mort</strong>. Aussitôt, le monde change de couleur : le soleil, le ciel et la petite fleur jaune à la fenêtre lui paraissent pâles comme un linceul. En sortant, il entend une jeune fille se réjouir : « ce sera dans six semaines ! »'
     ],
     resumeAr: [
       'يحكي السارد اليوم الأخير من <strong>محاكمته</strong> في صباح جميل من شهر غشت. يوقظه الحارس، فيعبر الساحة تحت الشمس ويدخل قاعة الجنايات المكتظة. ما زال يأمل: في يوم جميل كهذا لا يمكن للمحلّفين أن يدينوه. يخبره محاميه أنه سيُحكم عليه غالبا <strong>بالأشغال الشاقة المؤبدة</strong>، فيغضب السارد: «<strong>الموت أفضل مئة مرة!</strong>».',
-      'يقرأ الرئيس الحكم: مذنب مع سبق الإصرار. لقد <strong>حُكم عليه بالإعدام</strong>. وفي الحال يتغير لون العالم: الشمس والسماء والزهرة الصفراء الصغيرة عند النافذة تبدو له شاحبة ككفن. وعند خروجه يسمع فتاة تفرح: «سيكون ذلك بعد ستة أسابيع!»'
+      'يقرأ كاتب الضبط قرار المحلّفين، ويطلب المحامي الأشغال الشاقة، فيوقفه السارد صارخا: «لا!». ثم يقرأ الرئيس الحكم: لقد <strong>حُكم عليه بالإعدام</strong>. وفي الحال يتغير لون العالم: الشمس والسماء والزهرة الصفراء الصغيرة عند النافذة تبدو له شاحبة ككفن. وعند خروجه يسمع فتاة تفرح: «سيكون ذلك بعد ستة أسابيع!»'
     ],
     essentiel: [
       { fr: 'Chapitre en <strong>analepse</strong> (retour en arrière) : il raconte le jour du verdict.', ar: 'فصل <strong>استرجاعي</strong>: يحكي يوم صدور الحكم.' },
@@ -167,11 +167,11 @@ export default [
     n: 6, part: 'Bicêtre', title: 'Pourquoi écrire ?', titleAr: 'لماذا الكتابة؟',
     resume: [
       'Puisqu’il a de quoi écrire, le narrateur décide de tenir un <strong>journal</strong>. Autour de lui tout est monotone, mais en lui il y a « une tempête, une lutte, une tragédie ». Observer et peindre ses angoisses est le seul moyen d’en moins souffrir.',
-      'Il espère aussi que ces pages seront <strong>utiles</strong> : qu’elles montreront aux juges ce que souffre un condamné, cette « agonie de l’intelligence » que personne ne prend en compte. Peut-être ces feuilles feront-elles réfléchir ceux qui condamnent.'
+      'Il espère aussi que ces pages seront <strong>utiles</strong> : qu’elles montreront aux juges ce que souffre un condamné, cette « espèce d’autopsie intellectuelle d’un condamné » que personne ne prend en compte. Peut-être ces feuilles feront-elles réfléchir ceux qui condamnent.'
     ],
     resumeAr: [
       'بما أنه يملك أدوات الكتابة، يقرر السارد أن يكتب <strong>يوميات</strong>. كل شيء حوله رتيب، لكن في داخله «عاصفة وصراع ومأساة». ملاحظة مخاوفه ووصفها هو السبيل الوحيد للتخفيف من عذابه.',
-      'ويأمل أيضا أن تكون هذه الصفحات <strong>مفيدة</strong>: أن تُري القضاة ما يعانيه المحكوم، هذا «احتضار الفكر» الذي لا يأخذه أحد بعين الاعتبار. لعل هذه الأوراق تجعل من يصدرون الأحكام يفكرون.'
+      'ويأمل أيضا أن تكون هذه الصفحات <strong>مفيدة</strong>: أن تُري القضاة ما يعانيه المحكوم، هذا «التشريح الفكري لمحكوم» الذي لا يأخذه أحد بعين الاعتبار. لعل هذه الأوراق تجعل من يصدرون الأحكام يفكرون.'
     ],
     essentiel: [
       { fr: 'Chapitre clé : le narrateur explique le <strong>projet d’écriture</strong> du roman.', ar: 'فصل مفتاح: يشرح السارد <strong>مشروع الكتابة</strong> في الرواية.' },
@@ -344,11 +344,11 @@ export default [
     n: 12, part: 'Bicêtre', title: 'Les noms des anciens condamnés', titleAr: 'أسماء المحكومين السابقين',
     resume: [
       'Le narrateur continue de lire son mur. Sous une toile d’araignée, il découvre les noms de <strong>célèbres criminels</strong> exécutés : Dautun, Poulain, Jean Martin qui tua son père, Castaing le médecin empoisonneur, Papavoine qui tuait les enfants. Ils ont dormi sur la même dalle que lui.',
-      'Pris de fièvre, il croit voir leurs fantômes danser autour de lui, puis se reprend : ce n’est pas une prison dont on s’évade. « <strong>La porte du tombeau ne s’ouvre pas en dedans.</strong> »'
+      'Pris de fièvre, il croit voir le cachot plein d’hommes qui portent leur tête dans leur main gauche et lui montrent le poing ; une araignée sur son pied le réveille, et il se reprend : ce n’est pas une prison dont on s’évade. « <strong>La porte du tombeau ne s’ouvre pas en dedans.</strong> »'
     ],
     resumeAr: [
       'يواصل السارد قراءة جداره. تحت نسيج عنكبوت يكتشف أسماء <strong>مجرمين مشهورين</strong> أُعدموا: دوتان، بولان، جان مارتان الذي قتل أباه، كاستان الطبيب المسمِّم، بابافوان الذي كان يقتل الأطفال. لقد ناموا على البلاطة نفسها.',
-      'وقد أصابته الحمّى، يخيّل إليه أنه يرى أشباحهم ترقص حوله، ثم يستعيد وعيه: هذا ليس سجنا يُفرّ منه. «<strong>باب القبر لا يُفتح من الداخل</strong>».'
+      'وقد أصابته الحمّى، يخيّل إليه أن الزنزانة امتلأت برجال يحملون رؤوسهم بأيديهم اليسرى ويلوّحون له بقبضاتهم؛ ثم توقظه عنكبوت تمشي على قدمه فيستعيد وعيه: هذا ليس سجنا يُفرّ منه. «<strong>باب القبر لا يُفتح من الداخل</strong>».'
     ],
     essentiel: [
       { fr: 'Le narrateur se sent proche de vrais criminels : la cellule les <strong>relie</strong>.', ar: 'يشعر السارد بالقرب من مجرمين حقيقيين: الزنزانة <strong>تربطه</strong> بهم.' },
@@ -374,11 +374,11 @@ export default [
   {
     n: 13, part: 'Bicêtre', title: 'Le ferrement des forçats', titleAr: 'تقييد المحكومين بالأشغال',
     resume: [
-      'Un matin de pluie, toute la prison est en fête : c’est le jour du <strong>départ de la chaîne</strong>, quand les forçats partent pour le bagne de Toulon. D’une fenêtre, le narrateur assiste au <strong>ferrement</strong> : on leur fait quitter leurs habits, on les fouille sous la pluie, puis on leur rive au cou un collier de fer relié à une longue chaîne, le « cordon ». Des curieux venus de Paris regardent.',
+      'Un jour d’octobre, toute la prison est en fête : c’est le jour du <strong>départ de la chaîne</strong>, quand les forçats partent pour le bagne de Toulon. D’une fenêtre, le narrateur assiste au <strong>ferrement</strong> : à midi, on leur fait quitter leurs habits et on les fouille, quand une froide averse d’automne éclate ; puis on leur rive au cou un collier de fer relié à une longue chaîne, le « cordon ». Des curieux venus de Paris regardent.',
       'Les forçats chantent, dansent une ronde et se moquent de tout. Soudain, ils aperçoivent le narrateur et crient en le montrant : « <strong>Le condamné ! le condamné !</strong> » Ils le saluent comme l’un des leurs. Terrifié, il pousse un cri et <strong>s’évanouit</strong>.'
     ],
     resumeAr: [
-      'في صباح ممطر يعمّ الفرح السجن كله: إنه يوم <strong>رحيل السلسلة</strong>، حين يغادر المحكومون بالأشغال الشاقة نحو سجن طولون. من نافذة، يشاهد السارد <strong>تقييدهم</strong>: يُجرَّدون من ثيابهم ويُفتَّشون تحت المطر، ثم يُثبَّت حول أعناقهم طوق حديدي مربوط بسلسلة طويلة. ويتفرج عليهم فضوليون جاؤوا من باريس.',
+      'في يوم من أكتوبر يعمّ الفرح السجن كله: إنه يوم <strong>رحيل السلسلة</strong>، حين يغادر المحكومون بالأشغال الشاقة نحو سجن طولون. من نافذة، يشاهد السارد <strong>تقييدهم</strong>: عند الظهر يُجرَّدون من ثيابهم ويُفتَّشون، فينهمر مطر خريفي بارد، ثم يُثبَّت حول أعناقهم طوق حديدي مربوط بسلسلة طويلة. ويتفرج عليهم فضوليون جاؤوا من باريس.',
       'يغني المحكومون ويرقصون في حلقة ويسخرون من كل شيء. وفجأة يلمحون السارد فيصرخون مشيرين إليه: «<strong>المحكوم! المحكوم!</strong>». يحيّونه كواحد منهم. فيصرخ مرتاعا و<strong>يغمى عليه</strong>.'
     ],
     essentiel: [

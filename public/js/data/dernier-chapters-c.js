@@ -200,11 +200,11 @@ export default [
   {
     n: 41, part: 'La Conciergerie', title: 'Face à la mort : l’au-delà', titleAr: 'في مواجهة الموت: ما بعد الحياة',
     resume: [
-      'Le narrateur décide de <strong>regarder la mort en face</strong>. Que verra-t-il après ? Peut-être une grande lumière, peut-être un ciel noir, une ombre épaisse. Il imagine aussi que les guillotinés se retrouvent la nuit sur la place de Grève, ou qu’il pourra revenir voir sa fille.',
+      'Le narrateur décide de <strong>regarder la mort en face</strong>. Que verra-t-il après ? Peut-être une grande lumière, peut-être un ciel noir, une ombre épaisse. Il imagine aussi que les guillotinés se retrouvent la nuit sur la place de Grève, et se demande si les morts reviennent, et sous quelle forme.',
       'Il ne trouve aucune réponse et finit par réclamer un <strong>prêtre</strong> : « un prêtre qui sache cela ! … et un crucifix à baiser ! »'
     ],
     resumeAr: [
-      'يقرر السارد أن <strong>ينظر إلى الموت وجها لوجه</strong>. ماذا سيرى بعده؟ ربما نورا عظيما، ربما سماء سوداء وظلمة كثيفة. ويتخيل أيضا أن المقطوعة رؤوسهم يجتمعون ليلا في ساحة غريف، أو أنه سيستطيع العودة لرؤية ابنته.',
+      'يقرر السارد أن <strong>ينظر إلى الموت وجها لوجه</strong>. ماذا سيرى بعده؟ ربما نورا عظيما، ربما سماء سوداء وظلمة كثيفة. ويتخيل أيضا أن المقطوعة رؤوسهم يجتمعون ليلا في ساحة غريف، ويتساءل هل يعود الموتى، وفي أي صورة.',
       'لا يجد أي جواب، فينتهي بالمطالبة <strong>بقسّ</strong>: «قسّ يعرف ذلك!... وصليب أقبّله!»'
     ],
     essentiel: [
@@ -218,7 +218,7 @@ export default [
       { w: 'Une énigme', d: 'Chose difficile à comprendre.', a: 'لغز' }
     ],
     quiz: [
-      { q: 'Que cherche à comprendre le narrateur ?', o: ['Ce qui se passe après la mort', 'Comment s’évader', 'Qui a écrit sur les murs'], a: 0, why: 'Il veut « épeler l’énigme ».' },
+      { q: 'Que cherche à comprendre le narrateur ?', o: ['Ce qui se passe après la mort', 'Comment s’évader', 'Qui a écrit sur les murs'], a: 0, why: 'Il veut comprendre la mort : « épelons l’énigme ».' },
       { q: 'Que réclame-t-il à la fin ?', o: ['Un avocat', 'Un prêtre et un crucifix', 'Sa redingote'], a: 1, why: 'Un prêtre qui sache lui répondre.' }
     ],
     questions: [
@@ -427,7 +427,7 @@ export default [
     ],
     questions: [
       { q: 'Quelle image le chapitre donne-t-il de la foule ? Justifiez par deux indices.', pts: 1.5, keys: ['cruelle|joyeuse|fête|spectacle|avide', 'applaudi|battaient des mains|voilà|rit|cris'],
-        model: 'La foule est cruelle et joyeuse : elle crie « Le voilà ! », bat des mains et salue le bourreau par son nom. L’exécution est pour elle une fête, « plus qu’un roi ».' },
+        model: 'La foule est cruelle et joyeuse : elle crie « Le voilà ! », bat des mains et salue le bourreau par son nom. L’exécution est pour elle une fête : « Si fort qu’on aime un roi, ce serait moins de fête ».' },
       { q: 'Expliquez la dernière phrase : « la corde est ici, toute prête, et le reste est en bas ».', pts: 1, keys: ['corde|liens|mains', 'guillotine|échafaud|mort|place'],
         model: 'La corde qui lui liait les mains attend pour le rattacher, et « le reste », la guillotine, attend en bas sur la place : sa mort est imminente.' }
     ]

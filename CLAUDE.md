@@ -137,7 +137,9 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   - Front: `api.js` (`serverConfig()`: `accounts: false` without a server, as on GitHub Pages), `sync.js` (`mergeData`, pull/push with
     `base`, 409 = merge and resend; `store.onSave` schedules a push, `store.quiet(fn)` saves without one), `account.js` (`#/compte`,
     `#/reinitialiser/:token`, `homeExtras()` on the home page, `protectStorage()`), `teach.js` (`#/prof`, `#/prof/classe/:id`,
-    `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`). `store.account` = `{ id, email, name, role, base, synced }`.
+    `liveSessions()` on `#/direct`), `admin.js` (`#/admin`, `#/admin/utilisateur/:id`; the activity numbers « en ligne maintenant » (a session renewed in the
+    last 40 min), today, 7 days, 30 days and « inactifs » are buttons that filter the accounts list (`active` in `/api/admin/users`), and
+    « En ligne maintenant » lists who is on the site). `store.account` = `{ id, email, name, role, base, synced }`.
   - Sign-in is required: `gate()` in `app.js` sends a visitor without `store.account()` to `#/connexion` (only the public home page
     `landingView()` on `#/` (presentation, trial exam questions `TRY_QS[book]` (6 per work, chips to pick the work, « Question suivante », `ex` = the real exam that asked it; `trialInner()` / `answerTrial()`), the 3 works, features marked « Avec un compte »,
     steps; « La méthode Miftah » `methodHtml()` with small drawn screens `demoRead/Map/Words/Exam`, the coloured feature cards, the dark countdown `countBand()`, the questions `LP_FAQ`; blocks `.lp-rv` play their entrance in view via `animateFeats()`), the sign-in pages, `#/a-propos` and `#/confidentialite` open; `body.auth-only` hides the menus) and remembers the page wanted. A signed-in student keeps

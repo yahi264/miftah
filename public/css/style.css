@@ -4035,6 +4035,11 @@ html[data-theme="dark"] .lx-n { background: #1e3352; color: #a9c8f0; }
 .ad-kpi-ico .i { width: 17px; height: 17px; }
 .ad-kpi b { display: block; margin-top: 6px; font-size: 1.6em; }
 .ad-kpi small { color: var(--muted); }
+button.ad-kpi { display: block; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-1) var(--ease-out); }
+button.ad-kpi:active { transform: scale(.97); }
+button.ad-kpi small { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ac-ico.ad-on { position: relative; }
+.ac-ico.ad-on::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: #22a55a; border: 2px solid var(--surface); }
 .ad-btns { flex: none; display: flex; align-items: center; }
 .ad-btns > * { margin-left: 6px; }
 .ad-search select.input { flex: 0 0 auto; width: auto; margin-right: 8px; }

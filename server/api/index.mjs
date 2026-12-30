@@ -932,6 +932,11 @@ on('GET', '/api/admin/stats', 'admin', async function (ctx) {
     newWeek: await one('SELECT COUNT(*) AS n FROM users WHERE created > ?', week),
     activeWeek: await one('SELECT COUNT(*) AS n FROM users WHERE last_seen > ?', week),
     activeDay: await one('SELECT COUNT(*) AS n FROM users WHERE last_seen > ?', ctx.now - DAY),
+    activeMonth: await one('SELECT COUNT(*) AS n FROM users WHERE last_seen > ?', ctx.now - 30 * DAY),
+    // « en ligne » = a session renewed in the last IDLE_MS (an action in the last 40 min); older sessions made before the idle
+    // limit can still have a far expiry, hence the upper bound
+    online: await one('SELECT COUNT(DISTINCT user_id) AS n FROM sessions WHERE expires > ? AND expires <= ?', ctx.now, ctx.now + IDLE_MS),
+    onlineList: (await db.prepare('SELECT u.id, u.name, u.role, u.last_seen, s.school, s.city FROM users u LEFT JOIN student_info s ON s.user_id = u.id WHERE u.id IN (SELECT user_id FROM sessions WHERE expires > ? AND expires <= ?) ORDER BY u.last_seen DESC LIMIT 30').bind(ctx.now, ctx.now + IDLE_MS).all()).results,
     synced: await one('SELECT COUNT(*) AS n FROM progress'),
     classes: await one('SELECT COUNT(*) AS n FROM classes'),
     questionsOpen: await one('SELECT COUNT(*) AS n FROM questions WHERE answer IS NULL'),
@@ -954,12 +959,17 @@ on('GET', '/api/admin/users', 'admin', async function (ctx) {
   if (q) { where.push('(LOWER(u.email) LIKE ? OR LOWER(u.name) LIKE ? OR LOWER(s.city) LIKE ? OR LOWER(s.school) LIKE ?)'); args.push('%' + q + '%', '%' + q + '%', '%' + q + '%', '%' + q + '%'); }
   if (role) { where.push('u.role = ?'); args.push(role); }
   if (sp.get('unverified') === '1') where.push('u.verified = 0');
+  // activity: online (open session), seen in the last day / 7 days / 30 days, or not seen for 30 days
+  const act = sp.get('active') || '';
+  if (act === 'online') { where.push('u.id IN (SELECT user_id FROM sessions WHERE expires > ? AND expires <= ?)'); args.push(ctx.now, ctx.now + IDLE_MS); }
+  else if (act === 'day' || act === 'week' || act === 'month') { where.push('u.last_seen > ?'); args.push(ctx.now - (act === 'day' ? 1 : act === 'week' ? 7 : 30) * DAY); }
+  else if (act === 'inactive') { where.push('(u.last_seen IS NULL OR u.last_seen <= ?)'); args.push(ctx.now - 30 * DAY); }
   const fil = str(sp.get('filiere') || '', 30), reg = str(sp.get('region') || '', 30);
   if (fil) { where.push('s.filiere = ?'); args.push(fil); }
   if (reg) { where.push('s.region = ?'); args.push(reg); }
   const w = ' FROM users u LEFT JOIN student_info s ON s.user_id = u.id' + (where.length ? ' WHERE ' + where.join(' AND ') : '');
   const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n' + w).bind(...args).first()).n;
-  const rows = (await ctx.env.DB.prepare('SELECT u.id, u.email, u.name, u.role, u.disabled, u.verified, u.prof_request, u.created, u.last_seen, u.google_sub IS NOT NULL AS google, s.city, s.school, s.filiere, s.region' + w + ' ORDER BY u.id DESC LIMIT 50 OFFSET ?')
+  const rows = (await ctx.env.DB.prepare('SELECT u.id, u.email, u.name, u.role, u.disabled, u.verified, u.prof_request, u.created, u.last_seen, u.google_sub IS NOT NULL AS google, s.city, s.school, s.filiere, s.region' + w + ' ORDER BY ' + (act && act !== 'inactive' ? 'u.last_seen DESC' : 'u.id DESC') + ' LIMIT 50 OFFSET ?')
     .bind(...args, page * 50).all()).results;
   return { total: total, page: page, users: rows };
 });

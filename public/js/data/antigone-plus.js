@@ -119,7 +119,7 @@ export default {
         model: 'Elle veut être sûre qu’il l’aime vraiment, elle, et non sa sœur Ismène.' },
       { q: 'Qu’annonce Antigone à Ismène à la fin de la scène ?', pts: 1, keys: ['trop tard|déjà', 'allée|cette nuit|enterré'],
         model: 'Elle lui annonce qu’il est trop tard : elle est déjà allée recouvrir Polynice cette nuit.' },
-      { q: 'Que pensez-vous de la manière dont Antigone quitte Hémon ? Justifiez.', pts: 1, keys: ['cruel|dur|protège|courage|triste', 'aime|mourir|explication'],
+      { q: 'Que pensez-vous de la manière dont Antigone quitte Hémon ? Justifiez.', pts: 1, keys: ['cruel|dur|protège|courage|triste', 'aim|amour|mourir|explication'],
         model: 'Je trouve cette séparation dure pour Hémon, qui ne comprend pas ; mais Antigone le fait par amour, pour ne pas l’entraîner dans sa mort.' }
     ]
   },
@@ -215,7 +215,7 @@ export default {
         model: 'Pour lui, ce sont des gestes vides, une « comédie » des prêtres.' },
       { q: 'Que veut dire Créon avec l’image du navire dans la tempête ?', pts: 1, keys: ['pays|État|Thèbes|gouverner', 'quelqu’un|barre|dire oui|mains'],
         model: 'Le navire représente l’État : dans la crise, il faut que quelqu’un prenne la barre et dise « oui », même en se salissant les mains.' },
-      { q: 'Créon a-t-il raison de dire qu’il faut accepter de se salir les mains pour gouverner ? Justifiez.', pts: 1, keys: ['oui|non|raison', 'ordre|pays|morale|juste|exemple'],
+      { q: 'Créon a-t-il raison de dire qu’il faut accepter de se salir les mains pour gouverner ? Justifiez.', pts: 1, keys: ['oui|non|raison|en partie|à mon avis', 'ordre|pays|morale|juste|exemple'],
         model: 'En partie : gouverner oblige à faire des choix difficiles pour garder l’ordre, mais à mon avis un chef ne doit jamais aller contre la justice et la morale.' }
     ]
   },

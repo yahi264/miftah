@@ -101,7 +101,7 @@ export default [
     questions: [
       { q: 'Pourquoi le père quitte-t-il la maison ? Que compte-t-il faire ?', pts: 2, keys: ['capital|ruiné|argent', 'moissonneur|campagne|travailler'],
         model: 'Le père quitte la maison car il a perdu tout son capital ; il compte travailler comme moissonneur à la campagne pour gagner de l’argent.' },
-      { q: 'Que représente le père pour l’enfant et sa mère ?', pts: 1, keys: ['sécurité|protection|protecteur', 'stabilité|bonheur|soutien'],
+      { q: 'Que représente le père pour l’enfant et sa mère ?', pts: 1, keys: ['sécurité|protection|protecteur', 'stabilité|bonheur|soutien|sécurité|protection'],
         model: 'Le père représente la sécurité et la protection : sans lui, la mère et l’enfant se sentent seuls et inquiets.' }
     ]
   },
@@ -199,7 +199,7 @@ export default [
       { q: 'Pourquoi dit-on que la fin est « circulaire » ?', o: ['Elle revient à la solitude du début', 'Elle se passe dans un cercle', 'Elle répète le chapitre 6'], a: 0, why: 'Le roman finit sur la solitude, comme il a commencé.' }
     ],
     questions: [
-      { q: 'Situez ce chapitre dans l’œuvre.', pts: 1, keys: ['dernier|fin', 'retour', 'père'],
+      { q: 'Situez ce chapitre dans l’œuvre.', pts: 1, keys: ['dernier|fin', 'retour|revient|rentre', 'père'],
         model: 'C’est le dernier chapitre : après la ruine et le départ du père, celui-ci revient ; le roman s’achève sur la solitude de l’enfant avec sa boîte.' },
       { q: 'Montrez que la fin du roman rejoint son début.', pts: 1, keys: ['solitude|seul', 'boîte|rêve|imaginaire'],
         model: 'Comme au début, l’enfant se retrouve seul et se réfugie dans sa boîte à merveilles et ses rêves : la fin est circulaire.' }

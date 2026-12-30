@@ -150,7 +150,7 @@ export default [
     n: 23, part: 'La Conciergerie', title: 'Le friauche', titleAr: 'المحكوم «الفرياوش»',
     resume: [
       'À la Conciergerie, on enferme le narrateur pour un moment avec un autre <strong>condamné à mort</strong>, un vieil homme qui rit. Il se présente comme un « <strong>friauche</strong> » et raconte sa vie en <strong>argot</strong> : orphelin à six ans, il a mendié, volé, puis il est allé au <strong>bagne</strong>. Libéré avec un <strong>passeport jaune</strong>, personne n’a voulu le faire travailler ; il a recommencé à voler, est retourné au bagne, s’est évadé et, avec une bande, a fini par tuer.',
-      'Il demande au narrateur sa belle <strong>redingote</strong> : « elle ne vous servira plus ». Le narrateur la lui donne, et le friauche, ravi comme un enfant, lui laisse sa vieille veste de laine. Quand on l’emmène à Bicêtre, il lance en riant aux gendarmes : « ne me prenez pas à sa place », surtout maintenant qu’il a de quoi acheter du tabac !'
+      'Il demande au narrateur sa belle <strong>redingote</strong>, « qui ne vous servira plus à grand’chose ». Le narrateur la lui donne, et le friauche, ravi comme un enfant, lui laisse sa vieille veste de laine. Quand on l’emmène à Bicêtre, il lance en riant aux gendarmes : « ne me prenez pas à sa place », surtout maintenant qu’il a de quoi acheter du tabac !'
     ],
     resumeAr: [
       'في الكونسيرجري يُحبس السارد لبعض الوقت مع <strong>محكوم آخر بالإعدام</strong>، عجوز يضحك. يقدّم نفسه بأنه «<strong>فرياوش</strong>» ويحكي حياته <strong>بلغة الأرغو</strong>: يتيم في السادسة، تسوّل، ثم سرق، ثم دخل <strong>سجن الأشغال</strong>. ولما أُطلق سراحه <strong>بجواز أصفر</strong> لم يقبل أحد تشغيله، فعاد إلى السرقة، ورجع إلى سجن الأشغال، ثم فرّ، وانتهى إلى القتل مع عصابة.',

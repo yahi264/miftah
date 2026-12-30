@@ -5,11 +5,11 @@ export default [
   {
     n: 8, part: 'Le nœud', title: 'L’arrestation d’Antigone', titleAr: 'القبض على أنتيغون',
     resume: [
-      'Les <strong>gardes</strong> amènent Antigone, les mains liées. Ils l’ont surprise en plein jour en train de gratter la terre avec ses mains pour recouvrir le corps de Polynice. Ils la bousculent et parlent entre eux de la <strong>récompense</strong> qu’ils vont recevoir et de la fête qu’ils feront.',
+      'Les <strong>gardes</strong> amènent Antigone de force, en lui tenant les bras. Ils l’ont surprise en plein jour en train de gratter la terre avec ses mains pour recouvrir le corps de Polynice. Ils la bousculent et parlent entre eux de la <strong>récompense</strong> qu’ils vont recevoir et de la fête qu’ils feront.',
       'Antigone leur demande de la lâcher ; ils refusent. <strong>Créon</strong> arrive. Le garde fait son rapport : ils avaient découvert le corps, ils s’étaient installés contre le vent à cause de l’odeur ; à midi, ils ont vu une petite silhouette qui creusait la terre « comme une bête ». Créon, incrédule, demande à Antigone si c’est vrai : <strong>elle avoue</strong>.'
     ],
     resumeAr: [
-      'يأتي <strong>الحراس</strong> بأنتيغون مقيدة اليدين. لقد فاجؤوها في وضح النهار وهي تحفر التراب بيديها لتغطي جثة بولينيس. يدفعونها بعنف ويتحدثون فيما بينهم عن <strong>المكافأة</strong> التي سينالونها وعن الحفل الذي سيقيمونه.',
+      'يأتي <strong>الحراس</strong> بأنتيغون بالقوة، ممسكين بذراعيها. لقد فاجؤوها في وضح النهار وهي تحفر التراب بيديها لتغطي جثة بولينيس. يدفعونها بعنف ويتحدثون فيما بينهم عن <strong>المكافأة</strong> التي سينالونها وعن الحفل الذي سيقيمونه.',
       'تطلب منهم أنتيغون أن يفلتوها فيرفضون. يصل <strong>كريون</strong>. يقدم الحارس تقريره: لقد كشفوا الجثة، وجلسوا في اتجاه الريح بسبب الرائحة؛ وعند الظهر رأوا هيئة صغيرة تحفر التراب «كحيوان». يسأل كريون أنتيغون غير مصدق إن كان ذلك صحيحا: <strong>فتعترف</strong>.'
     ],
     essentiel: [
@@ -124,7 +124,7 @@ export default [
       { q: 'Que veut Ismène quand elle arrive ?', o: ['Dénoncer Antigone', 'Mourir avec sa sœur', 'Épouser Hémon'], a: 1, why: 'Elle veut partager le sort d’Antigone, qui refuse.' }
     ],
     questions: [
-      { q: 'Pourquoi Créon raconte-t-il la vérité sur Étéocle et Polynice ?', pts: 1.5, keys: ['convaincre|décourager|renoncer', 'voyou|honneur|ne méritai|ne valai', 'hasard|lequel|méconnaissable'],
+      { q: 'Pourquoi Créon raconte-t-il la vérité sur Étéocle et Polynice ?', pts: 1.5, keys: ['convaincre|décourager|renoncer', 'voyou|honneur|ne méritai|ne valai', 'hasard|lequel|méconnaissable|quel corps'],
         model: 'Il veut convaincre Antigone de renoncer : si son frère était un voyou, et si Créon ne sait même pas quel corps il a enterré, son geste n’a plus de sens. Il espère ainsi détruire la raison de son sacrifice.' },
       { q: 'Pourquoi Antigone refuse-t-elle le bonheur que lui propose Créon ?', pts: 1, keys: ['tout|absolu|rien', 'compromis|concession|mentir|petit bonheur|vieillir'],
         model: 'Pour elle, ce bonheur est fait de petites lâchetés et de compromis. Elle veut tout, tout de suite, ou rien : elle refuse de vieillir et de devenir « raisonnable » comme les adultes.' }

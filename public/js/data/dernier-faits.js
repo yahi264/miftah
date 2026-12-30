@@ -12,7 +12,7 @@ export default {
     ['<strong>Retour en arrière</strong> : le procès, par « une belle matinée d’août ». Il dure depuis <strong>trois jours</strong> ; les spectateurs s’abattent sur les bancs « comme des corbeaux autour d’un cadavre ».', '<strong>استرجاع</strong>: المحاكمة في «صباح جميل من غشت». تدوم منذ <strong>ثلاثة أيام</strong>، والمتفرجون ينقضّون على المقاعد كالغربان حول جثة.'],
     ['Réveillé par le guichetier (« on vous attend »), il traverse la salle des assises : la salle est claire « comme pour une noce », une petite <strong>fleur jaune</strong> joue au soleil à la fenêtre.', 'يوقظه السجان («ينتظرونك»)، فيعبر قاعة الجنايات: القاعة مضيئة «كأنها لعرس»، و<strong>زهرة صفراء</strong> صغيرة تلعب في الشمس عند النافذة.'],
     ['Son <strong>avocat</strong> espère les travaux forcés à perpétuité ; le condamné répond : « plutôt cent fois la mort ! »', 'يأمل <strong>محاميه</strong> في الأشغال الشاقة المؤبدة، فيرد المحكوم: «الموت مئة مرة أفضل!».'],
-    ['Le président lit l’arrêt : « Condamné à mort ! » Tout devient pâle, « de la couleur d’un linceul » ; les gens lui semblent des fantômes.', 'يقرأ الرئيس الحكم: «محكوم بالإعدام!». يصبح كل شيء شاحبا بلون الكفن، ويبدو له الناس أشباحا.'],
+    ['Le greffier lit le verdict des jurés, puis le président lit l’arrêt ; la foule répète : « Condamné à mort ! » Tout devient pâle, « de la couleur d’un linceul » ; les gens lui semblent des fantômes.', 'يقرأ كاتب الضبط قرار المحلّفين، ثم يقرأ الرئيس الحكم، ويردد الحشد: «محكوم بالإعدام!». يصبح كل شيء شاحبا بلون الكفن، ويبدو له الناس أشباحا.'],
     ['En montant dans la voiture grillée, il entend une jeune fille battre des mains : « ce sera dans <strong>six semaines</strong> ! »', 'وهو يصعد إلى العربة المشبكة، يسمع فتاة تصفق: «سيكون ذلك بعد <strong>ستة أسابيع</strong>!».']
   ],
   3: [
@@ -33,7 +33,7 @@ export default {
   ],
   6: [
     ['Il décide d’<strong>écrire</strong> : il y a en lui « une tempête, une lutte, une tragédie ». Observer ses angoisses l’aidera à moins souffrir.', 'يقرر <strong>الكتابة</strong>: في داخله «عاصفة وصراع ومأساة». ملاحظة قلقه ستساعده على تخفيف ألمه.'],
-    ['Son journal sera « une espèce d’<strong>autopsie intellectuelle</strong> d’un condamné », une leçon « pour ceux qui condamnent ».', 'ستكون يومياته «نوعا من <strong>التشريح الفكري</strong> لمحكوم»، ودرسا «للذين يحكمون».'],
+    ['Son journal sera « cette espèce d’<strong>autopsie intellectuelle</strong> d’un condamné », une leçon « pour ceux qui condamnent ».', 'ستكون يومياته «نوعا من <strong>التشريح الفكري</strong> لمحكوم»، ودرسا «للذين يحكمون».'],
     ['Idée clé : la <strong>douleur morale</strong> est pire que la douleur physique ; les juges ne voient que « la chute verticale d’un couteau triangulaire ».', 'فكرة أساسية: <strong>الألم المعنوي</strong> أسوأ من الألم الجسدي، والقضاة لا يرون إلا «السقوط العمودي لسكين مثلثة».'],
     ['C’est le chapitre où Hugo fait dire au personnage le <strong>but du livre</strong> (roman à thèse).', 'إنه الفصل الذي يجعل فيه هوغو الشخصية تقول <strong>هدف الكتاب</strong> (رواية أطروحة).']
   ],

@@ -21,11 +21,16 @@ function loginRow(l, withUser) {
     esc(l.method === 'inscription' ? 'création du compte' : l.method === 'lien' ? 'lien de mot de passe' : l.method) + ' <small>' + when(l.created) + '</small></li>';
 }
 function verifiedTag(v) { return v ? '<span class="ad-tag ok">' + icon('check') + ' vérifié</span>' : '<span class="ad-tag">non vérifié</span>'; }
-const ad = { q: '', role: '', page: 0, filiere: '', region: '' };
+const ad = { q: '', role: '', page: 0, filiere: '', region: '', active: '' };
+const ACTIVE = [['', 'Toute activité'], ['online', 'En ligne maintenant'], ['day', 'Actifs aujourd’hui'], ['week', 'Actifs cette semaine'], ['month', 'Actifs ce mois'], ['inactive', 'Inactifs depuis 30 j']];
 function opts(list, cur, all) { return '<option value="">' + all + '</option>' + list.map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? ' selected' : '') + '>' + esc(x.fr) + '</option>'; }).join(''); }
 
 function loading() { return '<div class="card center rd-loading"><span class="rd-spin" aria-hidden="true"></span><p>Chargement…</p></div>'; }
-function kpi(n, label, ico) { return '<div class="ad-kpi"><span class="ad-kpi-ico">' + icon(ico) + '</span><b data-count="' + n + '">' + n + '</b><small>' + label + '</small></div>'; }
+function kpi(n, label, ico, act) {
+  const inner = '<span class="ad-kpi-ico">' + icon(ico) + '</span><b data-count="' + n + '">' + n + '</b><small>' + label + '</small>';
+  // an activity number opens the list of those accounts
+  return act != null ? '<button type="button" class="ad-kpi ad-kpi-go" data-adx="act" data-v="' + act + '" aria-label="Voir : ' + label + '">' + inner + '</button>' : '<div class="ad-kpi">' + inner + '</div>';
+}
 
 export function adminView() {
   return {
@@ -42,6 +47,7 @@ export function adminView() {
         if (k === 'search') {
           ad.q = form.querySelector('[name="q"]').value; ad.role = form.querySelector('[name="role"]').value;
           ad.filiere = form.querySelector('[name="filiere"]').value; ad.region = form.querySelector('[name="region"]').value;
+          ad.active = form.querySelector('[name="active"]').value;
           ad.page = 0; drawUsers(root);
         }
         else if (k === 'announce') {
@@ -60,6 +66,14 @@ export function adminView() {
             toast(k === 'accept' ? 'Accès professeur activé.' : 'Demande refusée.'); drawAdmin(root);
           });
         } else if (k === 'more') { ad.page++; drawUsers(root, true); }
+        else if (k === 'act') {
+          ad.active = el.getAttribute('data-v'); ad.page = 0;
+          const sel = root.querySelector('.ad-search [name="active"]');
+          if (sel) sel.value = ad.active;
+          drawUsers(root);
+          const box = root.querySelector('#ad-users');
+          if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         else if (k === 'ann-toggle') api('PATCH', '/api/admin/announcements/' + id, { active: el.getAttribute('data-v') === '1' }).then(function () { drawAdmin(root); });
         else if (k === 'ann-del') { if (window.confirm('Supprimer cette annonce ?')) api('DELETE', '/api/admin/announcements/' + id).then(function () { drawAdmin(root); }); }
         else if (k === 'live-del') {
@@ -77,9 +91,13 @@ function drawAdmin(root) {
     const s = r[0], anns = r[1].ok ? r[1].list : [], log = r[2].ok ? r[2].list : [], classes = r[3].ok ? r[3].classes : [], lives = r[4].ok ? r[4].lives : [];
     root.innerHTML =
       '<section class="pf-hero ad-hero"><span class="kicker">' + icon('shield') + ' Administration</span><h1>Miftah en chiffres</h1><p>Tout le site d’un coup d’œil : comptes, activité, classes et questions.</p></section>' +
-      '<div class="ad-kpis">' + kpi(s.users, 'comptes', 'users') + kpi(s.activeDay, 'actifs aujourd’hui', 'flame') + kpi(s.activeWeek, 'actifs cette semaine', 'chart') +
+      '<div class="ad-kpis">' + kpi(s.users, 'comptes', 'users', '') + kpi(s.online || 0, 'en ligne maintenant', 'pulse', 'online') + kpi(s.activeDay, 'actifs aujourd’hui', 'flame', 'day') + kpi(s.activeWeek, 'actifs cette semaine', 'chart', 'week') + kpi(s.activeMonth || 0, 'actifs ce mois', 'calendar', 'month') + kpi(Math.max(0, s.users - (s.activeMonth || 0)), 'inactifs (30 j)', 'clock', 'inactive') +
         kpi(s.newWeek, 'nouveaux (7 j)', 'plus') + kpi(s.loginsDay, 'connexions (24 h)', 'lock') + kpi(s.verified, 'e-mails vérifiés', 'mail') + kpi(s.roles.prof, 'professeurs', 'cap') + kpi(s.classes, 'classes', 'board') + kpi(s.synced, 'progressions en ligne', 'cloud') + kpi(s.questionsOpen, 'questions sans réponse', 'message') + '</div>' +
       (!s.mail ? '<div class="card ad-note">' + icon('mail') + '<span><b>Envoi d’e-mails éteint.</b> « Mot de passe oublié » et le code de vérification seront actifs dès que la clé RESEND_API_KEY et l’adresse MAIL_FROM seront ajoutées (il faut un nom de domaine). En attendant, créez un lien de mot de passe depuis la fiche de l’élève.</span></div>' : '') +
+      section('ad-online', 'pulse', 'En ligne maintenant', (s.online || 0) + ' personne' + (s.online > 1 ? 's' : '') + ' avec une session ouverte (une action dans les 40 dernières minutes).') +
+      '<div class="card">' + (s.onlineList && s.onlineList.length ? '<div class="ac-list">' + s.onlineList.map(function (u) {
+        return '<a class="ac-item" href="#/admin/utilisateur/' + u.id + '"><span class="ac-ico ad-on">' + icon(u.role === 'admin' ? 'shield' : u.role === 'prof' ? 'cap' : 'user') + '</span><span class="ac-itxt"><b>' + esc(u.name) + '</b><small>' + roleName(u.role) + (u.school || u.city ? ' · ' + [u.school, u.city].filter(Boolean).map(esc).join(' · ') : '') + ' · vu ' + when(u.last_seen) + '</small></span>' + icon('chevron', 'pf-chev') + '</a>';
+      }).join('') + '</div>' : '<p class="small muted">Personne en ce moment.</p>') + '</div>' +
       section('ad-logins', 'lock', 'Dernières connexions', s.loginsWeek + ' personne' + (s.loginsWeek > 1 ? 's' : '') + ' connectée' + (s.loginsWeek > 1 ? 's' : '') + ' cette semaine.') +
       '<div class="card">' + (s.recent && s.recent.length ? '<ul class="ad-log ad-logins">' + s.recent.map(function (l) { return loginRow(l, true); }).join('') + '</ul>' : '<p class="small muted">Aucune connexion pour l’instant.</p>') + '</div>' +
       (s.profRequests.length ? section('ad-req', 'cap', 'Demandes d’accès professeur', 'Vérifiez qu’il s’agit bien d’un professeur avant d’accepter.') +
@@ -91,6 +109,7 @@ function drawAdmin(root) {
       '<div class="card"><form class="ac-inline ad-search" data-ad="search" novalidate><input class="input" name="q" maxlength="60" placeholder="Nom, e-mail, ville ou lycée" value="' + esc(ad.q) + '" aria-label="Chercher">' +
         '<select class="input" name="filiere" aria-label="Filière">' + opts(FILIERES, ad.filiere, 'Toutes les filières') + '</select>' +
         '<select class="input" name="region" aria-label="Région">' + opts(REGIONS, ad.region, 'Toutes les régions') + '</select>' +
+        '<select class="input" name="active" aria-label="Activité">' + ACTIVE.map(function (a) { return '<option value="' + a[0] + '"' + (ad.active === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select>' +
         '<select class="input" name="role" aria-label="Rôle"><option value="">Tous</option><option value="eleve"' + (ad.role === 'eleve' ? ' selected' : '') + '>Élèves</option><option value="prof"' + (ad.role === 'prof' ? ' selected' : '') + '>Professeurs</option><option value="admin"' + (ad.role === 'admin' ? ' selected' : '') + '>Admins</option><option value="unverified"' + (ad.role === 'unverified' ? ' selected' : '') + '>E-mail non vérifié</option></select>' +
         '<button type="submit" class="btn">' + icon('search') + '</button></form><div id="ad-userlist" class="ac-list"><p class="small muted">Chargement…</p></div></div>' +
       section('ad-ann', 'message', 'Annonces', 'Affichées en haut de la page d’accueil de tous les visiteurs (les 3 dernières actives).') +
@@ -121,7 +140,7 @@ function drawAdmin(root) {
 }
 
 function drawUsers(root, append) {
-  const qs = 'q=' + encodeURIComponent(ad.q) + (ad.role === 'unverified' ? '&unverified=1' : '&role=' + encodeURIComponent(ad.role)) + '&filiere=' + encodeURIComponent(ad.filiere) + '&region=' + encodeURIComponent(ad.region) + '&page=' + ad.page;
+  const qs = 'q=' + encodeURIComponent(ad.q) + (ad.role === 'unverified' ? '&unverified=1' : '&role=' + encodeURIComponent(ad.role)) + '&filiere=' + encodeURIComponent(ad.filiere) + '&region=' + encodeURIComponent(ad.region) + '&active=' + encodeURIComponent(ad.active) + '&page=' + ad.page;
   api('GET', '/api/admin/users?' + qs).then(function (r) {
     const box = root.querySelector('#ad-userlist');
     if (!box || !r.ok) return;
@@ -133,7 +152,8 @@ function drawUsers(root, append) {
           (u.school || u.city || u.filiere ? '<small class="ad-school">' + icon('pin') + ' ' + [u.school, u.city, u.filiere && filiereOf(u.filiere) ? filiereOf(u.filiere).fr : ''].filter(Boolean).map(esc).join(' · ') + '</small>' : '') + '</span>' + icon('chevron', 'pf-chev') + '</a>';
     }).join('');
     const more = (r.page + 1) * 50 < r.total ? '<button type="button" class="btn btn-ghost ad-more" data-adx="more">Voir plus (' + (r.total - (r.page + 1) * 50) + ')</button>' : '';
-    const head = '<p class="small muted ad-total">' + r.total + ' compte' + (r.total > 1 ? 's' : '') + '</p>';
+    const actName = ad.active ? ACTIVE.filter(function (a) { return a[0] === ad.active; })[0] : null;
+    const head = '<p class="small muted ad-total">' + r.total + ' compte' + (r.total > 1 ? 's' : '') + (actName ? ' · ' + actName[1].toLowerCase() : '') + '</p>';
     if (append) box.insertAdjacentHTML('beforeend', rows + more);
     else box.innerHTML = r.total ? head + rows + more : '<p class="small muted">Aucun compte trouvé.</p>';
   });
