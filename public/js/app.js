@@ -1367,6 +1367,26 @@ function stepsNav(key, cur, reached, b, n) {
     }).join('') + '</ol></nav>';
 }
 
+// « Les détails à retenir »: the precise facts of a chapter in order, and where it sits (before / after) for « situer le passage »
+function faitsHtml(b, n, c) {
+  if (!c.faits || !c.faits.length) return '';
+  const prev = b.chapters[n - 2], next = b.chapters[n], U = b.unitLabel;
+  const place = '<div class="ft-place">' +
+    '<span class="ft-side"><small>' + icon('arrow') + ' Avant</small>' + (prev ? U + ' ' + prev.n + ' · ' + esc(prev.title) : 'Début de l’œuvre') + '</span>' +
+    '<span class="ft-side ft-after"><small>Après ' + icon('arrow') + '</small>' + (next ? U + ' ' + next.n + ' · ' + esc(next.title) : 'Fin de l’œuvre') + '</span></div>';
+  return section('faits', 'list', 'Les détails à retenir', 'Ce qui se passe, dans l’ordre, avec les noms et les lieux. Utile pour situer un passage à l’examen.') +
+    '<div class="card ft-card">' + place + '<ol class="ft-list">' + c.faits.map(function (f) {
+      return '<li><span class="ft-fr">' + f[0] + '</span>' + (showAr() && f[1] ? '<span class="ft-ar" dir="rtl" lang="ar">' + f[1] + '</span>' : '') + '</li>';
+    }).join('') + '</ol></div>';
+}
+
+// « Chapitre 3 / 12 » in big letters at the top of a chapter (and of its reader)
+function unitNo(b, n) {
+  return '<p class="unit-no"><span class="un-l">' + b.unitLabel + '</span><span class="un-n">' + n + '</span><span class="un-t">/ ' + b.chapters.length + '</span></p>';
+}
+// the next chapter shows only once the student is at the last step, or has finished this one
+function nextOpen(b, n, step) { return step >= 4 || store.isRead(b.id, n); }
+
 function stepFoot(i) {
   if (i >= 4) return '';
   return '<div class="st-foot"><button type="button" class="btn btn-gold btn-lg" data-action="ch-step" data-step="' + (i + 1) + '">' +
@@ -1490,8 +1510,9 @@ function chapterView(id, nStr) {
   }
   const panels =
     panel(0, readCta +
-      section('resume', 'book-open', 'Résumé du chapitre', 'L’essentiel en deux paragraphes' + (showAr() ? ', avec la traduction.' : '.')) +
+      section('resume', 'book-open', 'Résumé ' + (b.unitLabel === 'Partie' ? 'de la partie' : 'du chapitre'), 'L’essentiel en deux paragraphes' + (showAr() ? ', avec la traduction.' : '.')) +
       '<div class="card">' + bi(c.resume, c.resumeAr) + '</div>' +
+      faitsHtml(b, n, c) +
       (detail ? section('detail', 'scenes', 'Le chapitre en détail', 'Scène par scène, ce qui se passe et ce que cela montre.') + detail : '') + notice) +
     panel(1, section('essentiel', 'star', 'L’essentiel à retenir', 'Les idées que l’examen demande le plus souvent.') +
       '<div class="card">' + essentiel +
@@ -1507,7 +1528,8 @@ function chapterView(id, nStr) {
     note: { key: key, label: b.title + ' · ' + b.unitLabel + ' ' + n + ' : ' + c.title },
     html: view([
       '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
-        '<span class="kicker">' + esc(b.title) + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + (c.part ? ' · ' + esc(c.part) : '') + '</span>' +
+        '<span class="kicker">' + esc(b.title) + (c.part ? ' · ' + esc(c.part) : '') + '</span>' +
+        unitNo(b, n) +
         '<h1>' + esc(c.title) + '</h1>' +
         '<p class="ar-title" lang="ar">' + c.titleAr + '</p>' +
       '</div><div class="head-art">' + vignette(n, '', b.id) + '</div></div></div>',
@@ -1519,8 +1541,9 @@ function chapterView(id, nStr) {
       pager(b,
         prev ? unitCard(b, prev, 'prev', '#/livre/' + b.id + '/chapitre/' + prev.n, 'Précédent')
           : linkCard(b, 'prev', '#/livre/' + b.id, 'list', 'Retour', 'Le sommaire', esc(b.title)),
-        next ? unitCard(b, next, 'next', '#/livre/' + b.id + '/chapitre/' + next.n, 'Suivant')
+        (next ? unitCard(b, next, 'next', '#/livre/' + b.id + '/chapitre/' + next.n, 'Suivant')
           : linkCard(b, 'next', '#/livre/' + b.id + '/examens', 'exam', 'Œuvre terminée', 'Les examens', 'Entraîne-toi sur toute l’œuvre'))
+          .replace('<a class="pg-card pg-next"', '<a class="pg-card pg-next" id="ch-next"' + (nextOpen(b, n, cur) ? '' : ' hidden')))
     ]),
     // the original text helps the AI teacher: load it in the background
     after: function () {
@@ -1558,6 +1581,8 @@ function showStep(i, scroll) {
   }
   const fill = document.getElementById('st-fill');
   if (fill) fill.style.transform = 'scaleX(' + (i / 4).toFixed(3) + ')';
+  const nx = document.getElementById('ch-next');
+  if (nx && nx.hidden && nextOpen(getBook(m[1]), parseInt(m[2], 10), i)) { nx.hidden = false; nx.classList.add('pg-unlock'); }
   // bring the top of the new step just under the (sticky) step bar
   const nav = document.getElementById('ch-steps'), box = document.getElementById('step-panels');
   if (scroll && nav && box) {
@@ -1638,7 +1663,7 @@ function readerView(id, nStr) {
     note: { key: b.id + ':' + n, label: b.title + ' · ' + b.unitLabel + ' ' + n + ' : ' + c.title },
     html: view([
       '<div class="card chapter-head" style="background:' + b.color + '"><div class="head-flex"><div class="head-text">' +
-        '<span class="kicker">' + (b.fullText ? 'Texte intégral' : 'Récit détaillé') + ' · ' + b.unitLabel + ' ' + n + ' / ' + b.chapters.length + '</span>' +
+        '<span class="kicker">' + (b.fullText ? 'Texte intégral' : 'Récit détaillé') + '</span>' + unitNo(b, n) +
         '<h1>' + esc(c.title) + '</h1><p class="ar-title" lang="ar">' + c.titleAr + '</p>' +
       '</div><div class="head-art">' + vignette(n, '', b.id) + '</div></div></div>',
       own,
@@ -2978,6 +3003,8 @@ app.addEventListener('click', async function (ev) {
       if (!btns[j].classList.contains('on')) btns[j].querySelector('.st-n').innerHTML = icon('check');
     }
     refreshMastery(fb, fn);
+    const nx = document.getElementById('ch-next');
+    if (nx && nx.hidden) { nx.hidden = false; nx.classList.add('pg-unlock'); }
     toast(fb.unitLabel + ' ' + fn + (fb.unitLabel === 'Partie' ? ' terminée' : ' terminé') + ', bravo !');
     announceBadges();
   }

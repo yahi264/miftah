@@ -29,6 +29,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (`#/progres/:book`), the 7-day revision (`store.revision.book`), word decks (`<book>-<n>`), badges (ids of another work start with `<book>:`).
 - Chapter page in 5 steps (Lire, Comprendre, Mots, Quiz, Examen): `chapterView()` / `showStep()` in `app.js`, furthest step in
   `settings.chSteps[book:n]`; « Terminer le chapitre » marks it read with a celebration.
+  - The head shows the number big (`unitNo()`: « Chapitre 3 / 12 »). The « Suivant » card at the bottom (`#ch-next`) stays hidden until
+    the student reaches step 5 or finishes the chapter (`nextOpen()`), then appears with `pg-unlock`.
+  - Step 1 adds « Les détails à retenir » (`faitsHtml()`): before / after the chapter, then 4-7 precise facts in order from
+    `data/<book>-faits.js` (`{ n: [[fr, ar], …] }`, merged by `loadBook` as `c.faits`). DJ facts are read in Hugo’s text (short quotes);
+    BAM and Antigone facts are in our own words, never quoted.
   - Mastery card `masteryCard()` (4 segments that grow, next one shines); `refreshMastery()` redraws it in place after a quiz
     or « Terminer » and celebrates a level gained (`mc-up`).
   - Extra content per chapter in `data/<book>-plus.js` (`boite-plus`, `antigone-plus`, `dernier-plus`, short form `v`/`q` allowed),

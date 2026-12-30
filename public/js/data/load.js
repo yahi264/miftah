@@ -14,20 +14,20 @@ function mine(list, id) { return list.filter(function (e) { return e.book === id
 const PACKS = {
   boite: function () {
     return Promise.all([import('./boite-chapters-a.js'), import('./boite-chapters-b.js'), import('./exams-blancs-a.js'),
-      import('./exams-blancs-b.js'), import('./exams-reels.js'), import('./boite-details.js'), import('./boite-recit-a.js'), import('./boite-recit-b.js'), import('./boite-plus.js'), import('./exams-reels-c.js')])
+      import('./exams-blancs-b.js'), import('./exams-reels.js'), import('./boite-details.js'), import('./boite-recit-a.js'), import('./boite-recit-b.js'), import('./boite-plus.js'), import('./exams-reels-c.js'), import('./boite-faits.js')])
       .then(function (m) {
-        return { chapters: m[0].default.concat(m[1].default), plus: m[8].default, blancs: m[2].BLANCS_A.concat(m[3].BLANCS_B), reels: m[4].REAL_EXAMS.concat(mine(m[9].REAL_EXAMS_C, 'boite')),
+        return { chapters: m[0].default.concat(m[1].default), plus: m[8].default, faits: m[10].default, blancs: m[2].BLANCS_A.concat(m[3].BLANCS_B), reels: m[4].REAL_EXAMS.concat(mine(m[9].REAL_EXAMS_C, 'boite')),
           extra: { details: m[5].default, recit: Object.assign({}, m[6].default, m[7].default) } };
       });
   },
   'dernier-jour': function () {
     return Promise.all([import('./dernier-chapters-a.js'), import('./dernier-chapters-b.js'), import('./dernier-chapters-c.js'),
-      import('./exams-dernier.js'), import('./exams-reels-b.js'), import('./dernier-plus.js'), import('./exams-reels-c.js')])
-      .then(function (m) { return { chapters: m[0].default.concat(m[1].default, m[2].default), plus: m[5].default, blancs: m[3].BLANCS_DJ, reels: m[4].REAL_EXAMS_B.concat(mine(m[6].REAL_EXAMS_C, 'dernier-jour')) }; });
+      import('./exams-dernier.js'), import('./exams-reels-b.js'), import('./dernier-plus.js'), import('./exams-reels-c.js'), import('./dernier-faits.js')])
+      .then(function (m) { return { chapters: m[0].default.concat(m[1].default, m[2].default), plus: m[5].default, faits: m[7].default, blancs: m[3].BLANCS_DJ, reels: m[4].REAL_EXAMS_B.concat(mine(m[6].REAL_EXAMS_C, 'dernier-jour')) }; });
   },
   antigone: function () {
-    return Promise.all([import('./antigone-a.js'), import('./antigone-b.js'), import('./exams-antigone.js'), import('./exams-reels-b.js'), import('./antigone-plus.js'), import('./exams-reels-c.js')])
-      .then(function (m) { return { chapters: m[0].default.concat(m[1].default), plus: m[4].default, blancs: m[2].BLANCS_AN, reels: m[3].REAL_EXAMS_B.concat(mine(m[5].REAL_EXAMS_C, 'antigone')) }; });
+    return Promise.all([import('./antigone-a.js'), import('./antigone-b.js'), import('./exams-antigone.js'), import('./exams-reels-b.js'), import('./antigone-plus.js'), import('./exams-reels-c.js'), import('./antigone-faits.js')])
+      .then(function (m) { return { chapters: m[0].default.concat(m[1].default), plus: m[4].default, faits: m[6].default, blancs: m[2].BLANCS_AN, reels: m[3].REAL_EXAMS_B.concat(mine(m[5].REAL_EXAMS_C, 'antigone')) }; });
   }
 };
 
@@ -55,6 +55,8 @@ export function loadBook(id) {
       c.vocabPlus = (x.vocab || []).concat((x.v || []).map(function (a) { return { w: a[0], d: a[1], a: a[2], lv: a[3] }; }));
       c.questionsPlus = (x.questions || []).concat((x.q || []).map(function (a) { return { q: a[0], pts: a[1], keys: a[2], model: a[3] }; }));
     });
+    // « Les détails à retenir » of each chapter (files *-faits.js): [fr, ar] pairs
+    if (p.faits) b.chapters.forEach(function (c) { if (p.faits[c.n]) c.faits = p.faits[c.n]; });
     addExams(p.reels, 'reel');
     addExams(p.blancs, 'blanc');
     if (p.extra) Object.keys(p.extra).forEach(function (k) { EXTRA[k] = p.extra[k]; });
