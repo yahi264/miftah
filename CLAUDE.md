@@ -116,7 +116,7 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   Arabic, listening with the device voice, typing, pairs; XP and day streak in `store`). Pages: `#/mots`, `#/mots/:deck`,
   `#/mots/:deck/jeu` (`jour` = daily mix of due and new words). Sounds are generated tones (setting "sound").
 - Profile: `public/js/profile.js`.
-  - Pages: sign-up in steps `#/inscription` (language, name, avatar, school, goal; not forced: a visitor can try everything first), `#/profil`, `#/profil/modifier`.
+  - Pages: sign-up in steps `#/inscription` (language, what they prepare, name, avatar, school, goal; not forced: a visitor can try everything first), `#/profil`, `#/profil/modifier`.
   - Data: `store.profile`, kept on the phone.
   - Picture: `public/js/avatar-maker.js` (used at sign-up step 2 and in the edit form). The student builds an avatar part by part
     (`studentAvatar(a)` in `art.js`, `a = { v: 2, sk, hair, hc, brows, eyes, mouth, extra, acc, top, tc, bg }`; old `{ s, k, c }`
@@ -227,6 +227,20 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Coach « Du darija au français » `#/darija` (`darija.js`, data `data/calques.js`: `CALQUES` {f, c, r, ar, k} by `KINDS`): only for students
   with the Arabic translation on (`showAr()`; hidden from the menus otherwise). Task `darija` (French sentence, `motAMot`, `erreurs` →
   `store.addMistakes`) and a 2-option traps game (wrong answers go to « Mes fautes »).
+- « Ce que je prépare » (`study.js`, `store.study` = `{ mode: regional|controle, ch: {book: [n]}, reg: all|mine, date: {book: iso}, at }`, synced, merged by
+  `at`; also sent to `POST /api/me/study` (table `student_study`) so the admin sees it). Chosen at sign-up step 1 (« Que prépares-tu ? », `signupStudy()`),
+  changed from the pill `#mode-btn` next to the logo or the home card `studyCard()` (both open `openStudySheet()`). Contrôle mode: chapters per work in
+  the animated picker `pickerHtml()` (tiles, drag to paint, « Jusqu'au chapitre » / « Au choix », quick chips, live counts); `scope(book)` / `inScope()` then
+  drive the home plan (`ctrlPlan()`), journey (`.off` stations), book page (`ch-off`), revision, exams, bank, « Réponds, prouve », devoir (« Mon contrôle »)
+  and games. Region focus « Ma région » (`regionOn()`): `examShown(e)` hides the real exams of other regions everywhere (mocks stay; a region with no real
+  exam, like Marrakech-Safi, gets a note). Clicks use `data-st` (document listeners in study.js).
+- « Ajouter un cours » `#/cours/ajouter` (`mylessons.js`): a lesson of the class missing from Miftah. 1-4 photos, each read by the AI (task `scan`, 2 credits,
+  photo never kept), the text is editable, then task `lesson` (2 credits) writes `{ titre, resume, resumeAr, essentiel, parties [{h,p}], exemples, astuce, quiz,
+  exos, verifier }` in its own words (never BAM / Antigone text). Without the AI the notes are kept (`{ notes }`). Kept in `store.mylessons` (synced, merged
+  by `cid`, deleted = tombstone `{cid, deleted, at}`, at most 20) and sent to `POST /api/lessons` (table `user_lessons`, text read on the photos in `source`).
+  Pages `#/cours/perso/:cid` and `#/cours/partage/:id`; `coursBlock()` on the lessons page. Admin: section « Cours ajoutés par les élèves » and
+  `#/admin/cours/:id` (`adminLessonView()`: lesson + photo text, Vérifié / Partager avec tous / Refuser, a note the student sees); a shared lesson shows
+  « Prénom N. » only. The admin user page shows what the student prepares.
 - « Ma note estimée » `#/note` (`estimate.js`, `noteCard()` on the home and progress pages): question part = `qstats` per type pulled to
   50 % (k = 3), weighted by each type's share of real-exam points; writing = last 3 marked essays (prior 4.5); finished exam reports
   blended in; margin shrinks with practice; « Le plus rentable cette semaine » ranks types, the essay and frequent chapters not mastered.
@@ -258,10 +272,10 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   (groq, gemini, openrouter, custom = Ollama or any OpenAI-format server; the model is picked from the provider's list unless
   `<NAME>_MODEL` is set). A paid provider (Claude…) gets its own file in `server/providers/`, registered in `FACTORIES`.
   `npm run ai:check` tests the connection.
-  - Tasks: `correct`, `essay`, `ask`, `ocr`, `exam`, `drill`, `these`, `plan`, `rewrite`, `darija`, `prouve`.
+  - Tasks: `correct`, `essay`, `ask`, `ocr`, `exam`, `drill`, `these`, `plan`, `rewrite`, `darija`, `prouve`, `scan` (a lesson page photo), `lesson` (`cleanLesson()`).
   - `ask` takes `lang` (`fr` / `ar` / `darija`): `aiLang()` / `aiLangPick()` in `ui.js` (`settings.aiLang`, the choice shows only with `showAr()`).
   - Photos go only to a provider that reads images (Gemini preset `vision`, or `<NAME>_VISION_MODEL`). The full Flash model is
     used for photos, with Flash-Lite as fallback.
   - Daily limit per student: `server/quota.js`, `AI_DAILY_LIMIT` (default 30 credits) and `AI_DAILY_LIMIT_IP` (default 400).
     - The anonymous id is the `X-Miftah-Id` header (`studentId()` in the store). Counts go in `data/ai-usage.json`, Morocco day.
-    - Cost: ocr = 2, exam = 3, others = 1. A credit is charged only when the answer succeeds. `GET /api/ai/quota` gives what is left. Keys stay in `.env` on the server, never in `public/`.
+    - Cost: ocr = 2, scan = 2, lesson = 2, exam = 3, others = 1 (`COST` in quota.js and worker/ai.mjs). A credit is charged only when the answer succeeds. `GET /api/ai/quota` gives what is left. Keys stay in `.env` on the server, never in `public/`.

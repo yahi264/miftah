@@ -14,6 +14,7 @@ import { ESSAY_TOPICS } from './data/method.js';
 import { qtype } from './progress.js';
 import { GRID } from './writing.js';
 import { FIELDS } from './xray.js';
+import { scope, rangesText } from './study.js';
 import { refreshQuota, photoBanner, photoMoreButton, shareButton } from './coach.js';
 
 const ET = 12, EC = 8;                       // points: questions, writing
@@ -28,6 +29,8 @@ function num(v, d) { const n = Number(v); return isFinite(n) ? n : d; }
 function tidy(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.qs) || !d.passage || typeof d.passage !== 'object') return null;
   d.from = num(d.from, 1); d.to = num(d.to, 1); d.sup = num(d.sup, 1); d.dur = num(d.dur, 60) >= 120 ? 120 : 60;
+  d.list = Array.isArray(d.list) ? d.list.map(function (n) { return Math.round(num(n, 0)); }).filter(function (n) { return n >= 1 && n <= 60; }).slice(0, 60) : null;
+  if (d.list && !d.list.length) d.list = null;
   d.start = num(d.start, 0); d.end = num(d.end, 0);
   d.qs.forEach(function (q) { q.pts = Math.max(0.5, Math.min(10, num(q.pts, 1))); });
   if (!d.answers || typeof d.answers !== 'object') d.answers = {};
@@ -55,6 +58,7 @@ function mention(n) { return n >= 16 ? 'Très bien' : n >= 14 ? 'Bien' : n >= 12
 function books() { return BOOKS.filter(function (b) { return b.available && b.chapters && b.chapters.length; }); }
 function rangeLabel(b, d) {
   const f = num(d.from, 1), t = num(d.to, 1);
+  if (Array.isArray(d.list) && d.list.length && d.list.length !== t - f + 1) return (d.list.length > 1 ? unitCap(b) + 's ' : unitCap(b) + ' ') + rangesText(d.list.map(function (n) { return num(n, 1); }));
   return f === t ? unitCap(b) + ' ' + t : unitCap(b) + 's ' + f + ' à ' + t;
 }
 function examsOn(book, n) {
@@ -80,6 +84,9 @@ function setBook(id) {
   const b = getBook(id) || books()[0];
   F.book = b.id;
   F.n = Math.min(defaultN(b), b.chapters.length);
+  // the chapters of the student's contrôle (study.js) come first
+  const sc = scope(b.id);
+  if (sc) { F.mode = 'mine'; F.n = sc[sc.length - 1]; } else if (F.mode === 'mine') F.mode = 'upto';
 }
 
 // ---------------------------------------------------------------- building a paper
@@ -169,12 +176,14 @@ function writingTopics(b, from, to, e) {
 
 async function build() {
   const b = getBook(F.book);
-  const to = Math.max(1, Math.min(F.n, b.chapters.length)), from = F.mode === 'one' ? to : 1;
+  const list = F.mode === 'mine' ? scope(b.id) : null;
+  const to = list ? list[list.length - 1] : Math.max(1, Math.min(F.n, b.chapters.length)), from = list ? list[0] : F.mode === 'one' ? to : 1;
   const hist = store.devoirHistory().filter(function (h) { return h.book === b.id; });
   const lastSup = hist.length ? hist[hist.length - 1].sup : 0;
   // the support chapter: chapters with an exam extract weigh more; not the same as last time when there is a choice
   const cands = [];
   for (let n = from; n <= to; n++) {
+    if (list && list.indexOf(n) === -1) continue;
     const c = b.chapters[n - 1];
     let w = examsOn(b.id, n).length ? 3 : (c && c.questions && c.questions.length) ? 1 : 0;
     if (n === lastSup && to > from) w = 0;
@@ -264,7 +273,7 @@ async function build() {
     : others.length ? rnd(others) : null;
 
   return {
-    id: 'dv' + Date.now().toString(36), book: b.id, from: from, to: to, dur: F.dur, sup: sup, chTitle: strip(ch.title),
+    id: 'dv' + Date.now().toString(36), book: b.id, from: from, to: to, list: list ? list.slice() : null, dur: F.dur, sup: sup, chTitle: strip(ch.title),
     passage: passage, qs: pick, w: w, answers: {}, start: 0, end: 0, report: null, made: store.today()
   };
 }
@@ -300,6 +309,7 @@ function head(b, sub) {
 
 function setupView(cur) {
   const b = getBook(F.book), max = b.chapters.length, U = unitCap(b);
+  if (F.mode === 'mine' && !scope(b.id)) F.mode = 'upto';
   const bookChips = '<div class="pv-chips" role="group" aria-label="Choisir l’œuvre">' + books().map(function (x) {
     return '<button type="button" class="bk-chip' + (x.id === b.id ? ' on' : '') + '" data-dv="book" data-b="' + x.id + '" aria-pressed="' + (x.id === b.id) + '"><i style="background:' + x.color + '"></i>' + esc(x.title) + '</button>';
   }).join('') + '</div>';
@@ -323,10 +333,11 @@ function setupView(cur) {
     '<div class="card dv-form">' +
       '<p class="dv-lab">1. L’œuvre</p>' + bookChips +
       '<p class="dv-lab">2. Le programme du devoir</p>' +
-        seg('mode', [['upto', 'Jusqu’au ' + unit(b)], ['one', 'Un seul ' + unit(b)]], F.mode) +
+        seg('mode', (scope(b.id) ? [['mine', 'Mon contrôle']] : []).concat([['upto', 'Jusqu’au ' + unit(b)], ['one', 'Un seul ' + unit(b)]]), F.mode) +
+        (F.mode === 'mine' ? '<p class="small dv-range dv-mine">' + icon('timer') + ' Les ' + unit(b) + 's de ton contrôle : <b>' + rangesText(scope(b.id)) + '</b>. <button type="button" class="link-btn" data-st="open" data-b="' + b.id + '">Changer ›</button></p>' :
         '<label class="small muted dv-sel-lab" for="dv-n">' + (F.mode === 'one' ? 'Quel ' + unit(b) + ' ?' : 'Ta classe est arrivée au…') + '</label>' +
         '<select id="dv-n" class="ex-select" data-dv="n">' + opts.join('') + '</select>' +
-        '<p class="small muted dv-range">' + icon('check') + ' ' + (F.mode === 'one' ? 'Le devoir porte sur le ' + unit(b) + ' ' + F.n + ' seulement.' : 'Le devoir porte sur les ' + unit(b) + 's 1 à ' + F.n + ', jamais plus loin.') + '</p>' +
+        '<p class="small muted dv-range">' + icon('check') + ' ' + (F.mode === 'one' ? 'Le devoir porte sur le ' + unit(b) + ' ' + F.n + ' seulement.' : 'Le devoir porte sur les ' + unit(b) + 's 1 à ' + F.n + ', jamais plus loin.') + '</p>') +
       '<p class="dv-lab">3. La durée</p>' +
         seg('dur', [[60, '1 heure'], [120, '2 heures']], F.dur) +
         '<p class="small muted dv-range">' + (F.dur >= 120 ? '8 questions et une production écrite d’une vingtaine de lignes.' : '6 questions et une production écrite d’environ 15 lignes.') + '</p>' +
@@ -589,7 +600,7 @@ function finalize(d) {
     r.travail = low.length ? ['Revois les questions où tu as eu moins de la moitié des points : compare avec la réponse modèle.'] : [];
   }
   store.setDevoir(d);
-  store.addDevoirResult({ id: d.id, d: r.d, book: d.book, from: d.from, to: d.to, sup: d.sup, total: r.total, et: r.et, ec: r.ec, self: r.srcEt === 'self' || r.srcEc === 'self' ? 1 : 0 });
+  store.addDevoirResult({ id: d.id, d: r.d, book: d.book, from: d.from, to: d.to, list: d.list || null, sup: d.sup, total: r.total, et: r.et, ec: r.ec, self: r.srcEt === 'self' || r.srcEc === 'self' ? 1 : 0 });
   rerender();
   window.scrollTo(0, 0);
   toast('Copie corrigée : ' + fmtN(r.total) + ' / 20');
@@ -722,7 +733,7 @@ function after() {
       finalize(d);
     } else if (a === 'new') {
       store.setDevoir(null);
-      if (d) { F.book = d.book; F.dur = d.dur; F.n = d.to; F.mode = d.from === d.to && d.to !== 1 ? 'one' : 'upto'; }
+      if (d) { F.book = d.book; F.dur = d.dur; F.n = d.to; F.mode = d.list && scope(d.book) ? 'mine' : d.from === d.to && d.to !== 1 ? 'one' : 'upto'; }
       rerender();
       window.scrollTo(0, 0);
     } else if (a === 'again') {

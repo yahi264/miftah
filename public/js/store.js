@@ -23,6 +23,8 @@ const DEFAULTS = {
   chats: {},     // AI teacher conversations: "boite:3" -> [{ q, a }] (last 10)
   examRun: null, // exam in real conditions: { id, end (ms timestamp) }
   games: { rec: {}, n: 0 }, // Pause jeu (games.js): best score per game, games played
+  study: null,   // what the student prepares (study.js): { mode: 'regional'|'controle', ch: { book: [chapters] }, reg: 'all'|'mine', date: { book: 'YYYY-MM-DD' }, at }
+  mylessons: [], // lessons the student added from photos (mylessons.js): [{ cid, book, title, lesson, src, status, at }]
   devoirs: { cur: null, hist: [] }, // devoir surveillé (devoir.js): the paper being written, then the last 20 results
   install: null, // install card: 'hidden' when the student closed it
   profile: null, // the student's profile: { prenom, nom, avatar: { s, k, c }, region, ville, lycee, filiere, objectif, created, updated }
@@ -330,6 +332,12 @@ export function installState() { return state.install; }
 export function setInstallState(v) { state.install = v; save(); }
 
 
+// ---- what the student prepares, and the lessons they added (study.js, mylessons.js)
+export function study() { return state.study && typeof state.study === 'object' && !Array.isArray(state.study) ? state.study : null; }
+export function setStudy(s) { state.study = Object.assign({}, s, { at: Date.now() }); save(); return state.study; }
+export function myLessons() { return Array.isArray(state.mylessons) ? state.mylessons : []; }
+export function setMyLessons(list, keepDay) { state.mylessons = list.slice(-40); if (!keepDay) state.work = today(); save(); }
+
 // ---- profile (kept on this phone until the online accounts exist)
 export function profile() { return state.profile; }
 export function setProfile(p) {
@@ -342,7 +350,7 @@ export function account() { return state.account; }
 export function setAccount(a) { state.account = a; save(); }
 
 // ---- the whole progress as one object: backup file today, what the server will store tomorrow
-const SYNC_KEYS = ['settings', 'read', 'quiz', 'notes', 'exams', 'badges', 'revision', 'words', 'xp', 'streak', 'last', 'writings', 'mistakes', 'qstats', 'profile', 'devoirs', 'games'];
+const SYNC_KEYS = ['settings', 'read', 'quiz', 'notes', 'exams', 'badges', 'revision', 'words', 'xp', 'streak', 'last', 'writings', 'mistakes', 'qstats', 'profile', 'devoirs', 'games', 'study', 'mylessons'];
 export function exportData() {
   const out = { app: 'miftah', schema: SCHEMA, exported: new Date().toISOString() };
   SYNC_KEYS.forEach(function (k) { out[k] = clone(state[k] === undefined ? null : state[k]); });

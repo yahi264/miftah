@@ -126,7 +126,7 @@ export function photoButton(targetId) {
 
 function readImage(file) { return loadImage(file); }
 // a sharp enough JPEG for handwriting, small enough for the server (≈ 1 MB max)
-function shrink(img) {
+export function shrink(img) {
   const tries = [[1700, 0.82], [1400, 0.75], [1100, 0.7]];
   let url = '';
   for (let i = 0; i < tries.length; i++) {

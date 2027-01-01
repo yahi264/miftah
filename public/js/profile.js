@@ -14,6 +14,7 @@ import { globalStats } from './wordgame.js';
 import { stats as writingStats } from './writing.js';
 import { examDate, prettyDate } from './coach.js';
 import { api } from './api.js';
+import { signupStudy, isCtrl, study as studyNow, scopeLabel, modeOf } from './study.js';
 
 // the 12 regions (académies régionales, AREF). `match` also finds the old region names used on past exam papers.
 export const REGIONS = [
@@ -137,6 +138,12 @@ function readSchool(d) {
   if (!d.filiere) return 'Filière : choisis ta filière.';
   return '';
 }
+// contrôle mode needs the chapters of at least one work
+function readStudy() {
+  if (!isCtrl()) return '';
+  const ch = studyNow().ch;
+  return BOOKS.some(function (b) { return b.available && (ch[b.id] || []).length; }) ? '' : 'Touche au moins un chapitre vu en classe (tu pourras le changer plus tard).';
+}
 function blank() { return { prenom: '', nom: '', avatar: normAvatar(null), pic: 'avatar', photo: '', region: '', ville: '', lycee: '', filiere: '', objectif: 14 }; }
 // what is saved from the sign-up or the edit form
 function toSave(d) {
@@ -146,9 +153,9 @@ function toSave(d) {
 }
 
 // ---------------------------------------------------------------- sign-up in steps
-// 0 language (first visit only) · 1 name · 2 avatar · 3 school · 4 goal · 5 done
+// 0 language (first visit only) · 1 what the student prepares (study.js) · 2 name · 3 avatar · 4 school · 5 goal · 6 done
 let wiz = null;
-const STEPS = 4;
+const STEPS = 5;
 function startWiz() {
   const p = store.profile();
   wiz = { step: store.settings().onboarded ? 1 : 0, d: Object.assign(blank(), p || {}) };
@@ -163,10 +170,10 @@ function startWiz() {
 
 export function signupView() {
   if (!wiz) startWiz();
-  if (store.profile() && wiz.step !== 5 && store.settings().onboarded) { wiz = null; return profileEditView(); }
+  if (store.profile() && wiz.step !== 6 && store.settings().onboarded) { wiz = null; return profileEditView(); }
   const d = wiz.d, s = wiz.step;
   const dots = s >= 1 && s <= STEPS ? '<div class="pf-steps" aria-label="Étape ' + s + ' sur ' + STEPS + '">' +
-    [1, 2, 3, 4].map(function (i) { return '<span class="' + (i < s ? 'done' : i === s ? 'on' : '') + '"></span>'; }).join('') +
+    [1, 2, 3, 4, 5].map(function (i) { return '<span class="' + (i < s ? 'done' : i === s ? 'on' : '') + '"></span>'; }).join('') +
     '<small>Étape ' + s + ' / ' + STEPS + '</small></div>' : '';
   const back = s > 1 && s <= STEPS ? '<button type="button" class="btn btn-ghost" data-action="wiz-back">' + icon('arrow', 'flip') + 'Retour</button>' : '';
   let body = '';
@@ -180,24 +187,29 @@ export function signupView() {
         '<button class="choice" data-action="wiz-lang" data-tr="0"><span class="big pf-fr">FR</span>Non, français seulement<span class="ar-inline" lang="ar">لا، بالفرنسية فقط</span></button>' +
       '</div><p class="small muted">Tu pourras changer ce choix à tout moment dans les Réglages.</p></div>';
   } else if (s === 1) {
-    body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('user') + '</span>' +
-      '<h1>Crée ton profil</h1><p class="muted">Comment tu t’appelles ? Ton prénom s’affiche sur ton espace.' + ar('ما اسمك؟') + '</p>' +
-      nameFields(d) + errBox() +
+    body = '<div class="pf-wcard pf-wide">' + dots + '<span class="pf-wico">' + icon('target') + '</span>' +
+      '<h1>Que prépares-tu ?</h1><p class="muted">Miftah s’adapte à ton objectif. Tu pourras changer à tout moment avec le bouton à côté du logo.' + ar('ماذا تحضّر؟ الامتحان الجهوي أم فروض القسم؟') + '</p>' +
+      signupStudy() + errBox() +
       '<div class="pf-actions"><button type="button" class="btn btn-gold btn-lg" data-action="wiz-next">Continuer' + icon('arrow') + '</button></div>' +
       restoreLink() + '</div>';
   } else if (s === 2) {
+    body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('user') + '</span>' +
+      '<h1>Crée ton profil</h1><p class="muted">Comment tu t’appelles ? Ton prénom s’affiche sur ton espace.' + ar('ما اسمك؟') + '</p>' +
+      nameFields(d) + errBox() +
+      '<div class="pf-actions">' + back + '<button type="button" class="btn btn-gold btn-lg" data-action="wiz-next">Continuer' + icon('arrow') + '</button></div></div>';
+  } else if (s === 3) {
     body = '<div class="pf-wcard">' + dots + '<h1>Ton image</h1><p class="muted">Crée ton avatar, ou mets ta photo.' + ar('اصنع صورتك الرمزية أو ضع صورتك') + '</p>' +
       makerHtml(d) +
       '<div class="pf-actions">' + back + '<button type="button" class="btn btn-gold btn-lg" data-action="wiz-next">Continuer' + icon('arrow') + '</button></div></div>';
-  } else if (s === 3) {
+  } else if (s === 4) {
     body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('cap') + '</span><h1>Ton lycée</h1>' +
       '<p class="muted">Pour te proposer les examens de ta région et suivre ta filière.' + ar('ثانويتك وجهتك') + '</p>' +
       schoolFields(d) + errBox() +
       '<div class="pf-actions">' + back +
         '<button type="button" class="btn btn-gold btn-lg" data-action="wiz-next">Continuer' + icon('arrow') + '</button></div></div>';
-  } else if (s === 4) {
+  } else if (s === 5) {
     body = '<div class="pf-wcard">' + dots + '<span class="pf-wico">' + icon('target') + '</span><h1>Ton objectif</h1>' +
-      '<p class="muted">Quelle note veux-tu à l’examen régional de français ?' + ar('ما النقطة التي تطمح إليها؟') + '</p>' +
+      '<p class="muted">Quelle note veux-tu ' + (isCtrl() ? 'à tes contrôles' : 'à l’examen régional') + ' de français ?' + ar('ما النقطة التي تطمح إليها؟') + '</p>' +
       goalField(d) +
       '<p class="small muted pf-date">' + icon('calendar') + ' Examen prévu le <b>' + prettyDate(examDate()) + '</b> (modifiable dans les Réglages).</p>' +
       '<div class="pf-actions">' + back + '<button type="button" class="btn btn-gold btn-lg" data-action="wiz-finish">Créer mon profil' + icon('check') + '</button></div></div>';
@@ -205,6 +217,7 @@ export function signupView() {
     const p = store.profile() || d;
     body = '<div class="pf-wcard pf-done"><div class="pf-donebadge">' + picture(p, 'pf-av-lg') + '<span>' + icon('check') + '</span></div>' +
       '<h1>Bienvenue, ' + esc(p.prenom) + ' !</h1><p class="muted">Ton profil est prêt. Objectif : <b>' + (parseInt(p.objectif, 10) || 14) + '/20</b>.' + ar('ملفك جاهز') + '</p>' +
+      '<p class="pf-mode small">' + icon(modeOf(studyNow().mode).ico) + '<span>Tu prépares <b>' + modeOf(studyNow().mode).fr.replace(/^L’e/, 'l’e').replace(/^Mes/, 'tes') + '</b>' + (isCtrl() ? ' : ' + BOOKS.filter(function (x) { return x.available && (studyNow().ch[x.id] || []).length; }).map(function (x) { return esc(x.title) + ' (' + scopeLabel(x, studyNow().ch[x.id]).toLowerCase() + ')'; }).join(', ') : '') + '.</span></p>' +
       '<div class="pf-next">' +
         '<a class="pf-nx" href="#/">' + icon('key') + '<span><b>Aller à mon accueil</b><small>Ton plan du jour et tout Miftah</small></span></a>' +
         '<a class="pf-nx" href="#/oeuvres">' + icon('library') + '<span><b>Choisir une œuvre</b><small>La Boîte à merveilles, Le Dernier Jour, Antigone</small></span></a>' +
@@ -445,24 +458,24 @@ export function handleProfileAction(action, el, rerender) {
   }
   if (action === 'wiz-next' || action === 'wiz-skip') {
     if (!wiz) return true;
-    const err = wiz.step === 1 ? readName(wiz.d) : wiz.step === 3 ? readSchool(wiz.d) : '';
+    const err = wiz.step === 1 ? readStudy() : wiz.step === 2 ? readName(wiz.d) : wiz.step === 4 ? readSchool(wiz.d) : '';
     if (err) { showErr(err); return true; }
     wiz.step = Math.min(STEPS, wiz.step + 1); rerender(); return true;
   }
   if (action === 'wiz-back') {
     if (!wiz) return true;
-    if (wiz.step === 3) readSchool(wiz.d);
+    if (wiz.step === 4) readSchool(wiz.d);
     wiz.step = Math.max(1, wiz.step - 1); rerender(); return true;
   }
   if (action === 'wiz-finish') {
     if (!wiz) return true;
     const d3 = wiz.d;
     // the steps already checked each field; this only catches a draft that skipped one
-    if (!profileComplete(d3)) { wiz.step = d3.prenom && d3.nom ? 3 : 1; rerender(); return true; }
+    if (!profileComplete(d3)) { wiz.step = d3.prenom && d3.nom ? 4 : 2; rerender(); return true; }
     store.setProfile(toSave(d3));
     store.setSetting('onboarded', true);
     sendInfo(store.profile());
-    wiz.step = 5;
+    wiz.step = 6;
     if (location.hash !== '#/inscription') location.hash = '#/inscription'; else rerender();
     return true;
   }

@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FILE = path.join(__dirname, '..', 'data', 'ai-usage.json');
-const COST = { correct: 1, essay: 1, ask: 1, drill: 1, ocr: 2, exam: 3, these: 1, plan: 1, rewrite: 1, darija: 1, prouve: 1 };
+const COST = { correct: 1, essay: 1, ask: 1, drill: 1, ocr: 2, exam: 3, these: 1, plan: 1, rewrite: 1, darija: 1, prouve: 1, scan: 2, lesson: 2 };
 
 function limit() { return parseInt(process.env.AI_DAILY_LIMIT, 10) || 30; }
 function ipLimit() { return parseInt(process.env.AI_DAILY_LIMIT_IP, 10) || 400; }

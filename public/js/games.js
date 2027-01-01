@@ -13,6 +13,7 @@ import { FIG_SENTENCES, NEAR } from './data/figures-jeu.js';
 import { TIPS } from './data/memo-tips.js';
 import { charFacts } from './charmap.js';
 import { playSfx, buzz, motionOK } from './wordgame.js';
+import { scope } from './study.js';
 
 const GAMES = [
   { id: 'qui', ico: 'mask', t: 'Qui suis-je ?', ar: 'من أنا؟', book: true, time: '3 min',
@@ -53,8 +54,10 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function gameOf(id) { for (let i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
 function books() { return BOOKS.filter(function (b) { return b.available && b.chapters && b.chapters.length; }); }
 function unit(b) { return b.unitLabel === 'Partie' ? 'partie' : 'chapitre'; }
+// the chapters read, or the last chapter of the contrôle (the class has seen it: no spoiler)
 function readMax(b) {
-  let n = 0;
+  const sc = scope(b.id);
+  let n = sc ? sc[sc.length - 1] : 0;
   for (let i = 1; i <= b.chapters.length; i++) if (store.isRead(b.id, i)) n = i;
   const last = store.last();
   if (last && last.book === b.id) n = Math.max(n, +last.ch || 0);

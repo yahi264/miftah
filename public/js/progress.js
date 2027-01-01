@@ -100,18 +100,20 @@ export function getQType(id) {
 }
 
 // All exam questions of one type: [{ exam, qi, q }]
-export function bankQuestions(type) {
+// keep(e): an optional filter (study.js examShown: the chapters of the contrôle, the student's region)
+export function bankQuestions(type, keep) {
   const out = [];
   EXAMS.forEach(function (e) {
+    if (keep && !keep(e)) return;
     e.questions.forEach(function (q, qi) { if (qtype(q) === type) out.push({ exam: e, qi: qi, q: q }); });
   });
   return out;
 }
 
-export function bankCounts() {
+export function bankCounts(keep) {
   const c = {};
   QTYPES.forEach(function (t) { c[t.id] = 0; });
-  EXAMS.forEach(function (e) { e.questions.forEach(function (q) { c[qtype(q)]++; }); });
+  EXAMS.forEach(function (e) { if (keep && !keep(e)) return; e.questions.forEach(function (q) { c[qtype(q)]++; }); });
   return c;
 }
 

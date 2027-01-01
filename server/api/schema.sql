@@ -222,3 +222,31 @@ CREATE TABLE IF NOT EXISTS push_subs (
 );
 CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs(user_id);
 CREATE INDEX IF NOT EXISTS push_subs_hour ON push_subs(hour, sent_day);
+
+-- lessons students added from photos of their class lesson (mylessons.js): the lesson the AI wrote and the text read on the
+-- photos (never the photos themselves). cid = the id made on the phone. status: new (seen by the student and the admin),
+-- ok (checked by the admin), shared (every student sees it among the lessons), hidden (refused). note = the admin's word to the student
+CREATE TABLE IF NOT EXISTS user_lessons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  cid TEXT NOT NULL,
+  book TEXT NOT NULL,
+  title TEXT NOT NULL,
+  lesson TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  ai INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'new',
+  note TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL,
+  UNIQUE (user_id, cid)
+);
+CREATE INDEX IF NOT EXISTS user_lessons_status ON user_lessons(status);
+-- what each student prepares (study.js), for the admin: the regional exam or the class tests, the chapters, the region filter
+CREATE TABLE IF NOT EXISTS student_study (
+  user_id INTEGER PRIMARY KEY,
+  mode TEXT NOT NULL DEFAULT 'regional',
+  scope TEXT NOT NULL DEFAULT '',
+  reg TEXT NOT NULL DEFAULT 'all',
+  updated INTEGER NOT NULL
+);

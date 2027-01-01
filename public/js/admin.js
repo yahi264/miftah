@@ -11,6 +11,8 @@ import { icon } from './icons.js';
 import { studentAvatar, normAvatar } from './art.js';
 import { REGIONS, FILIERES, filiereOf } from './profile.js';
 import { liveWhen } from './teach.js';
+import { lessonPreview, workName, LESSON_STATUS } from './mylessons.js';
+import { rangesText } from './study.js';
 
 const ACTION_FR = { 'role:eleve': 'rôle → élève', 'role:prof': 'rôle → professeur', 'role:admin': 'rôle → administrateur', 'prof-refused': 'demande prof refusée',
   disable: 'compte suspendu', enable: 'compte réactivé', 'reset-link': 'lien de mot de passe', 'logout-all': 'déconnecté partout', delete: 'compte supprimé',
@@ -85,14 +87,15 @@ export function adminView() {
 }
 
 function drawAdmin(root) {
-  Promise.all([api('GET', '/api/admin/stats'), api('GET', '/api/admin/announcements'), api('GET', '/api/admin/audit'), api('GET', '/api/prof/classes?all=1'), api('GET', '/api/admin/lives')]).then(function (r) {
+  Promise.all([api('GET', '/api/admin/stats'), api('GET', '/api/admin/announcements'), api('GET', '/api/admin/audit'), api('GET', '/api/prof/classes?all=1'), api('GET', '/api/admin/lives'), api('GET', '/api/admin/lessons')]).then(function (r) {
     if (!root.isConnected) return;
     if (!r[0].ok) { root.innerHTML = '<div class="card center"><p>' + esc(errorText(r[0])) + '</p></div>'; return; }
-    const s = r[0], anns = r[1].ok ? r[1].list : [], log = r[2].ok ? r[2].list : [], classes = r[3].ok ? r[3].classes : [], lives = r[4].ok ? r[4].lives : [];
+    const s = r[0], anns = r[1].ok ? r[1].list : [], log = r[2].ok ? r[2].list : [], classes = r[3].ok ? r[3].classes : [], lives = r[4].ok ? r[4].lives : [], lessons = r[5].ok ? r[5].list : [];
     root.innerHTML =
       '<section class="pf-hero ad-hero"><span class="kicker">' + icon('shield') + ' Administration</span><h1>Miftah en chiffres</h1><p>Tout le site d’un coup d’œil : comptes, activité, classes et questions.</p></section>' +
       '<div class="ad-kpis">' + kpi(s.users, 'comptes', 'users', '') + kpi(s.online || 0, 'en ligne maintenant', 'pulse', 'online') + kpi(s.activeDay, 'actifs aujourd’hui', 'flame', 'day') + kpi(s.activeWeek, 'actifs cette semaine', 'chart', 'week') + kpi(s.activeMonth || 0, 'actifs ce mois', 'calendar', 'month') + kpi(Math.max(0, s.users - (s.activeMonth || 0)), 'inactifs (30 j)', 'clock', 'inactive') +
-        kpi(s.newWeek, 'nouveaux (7 j)', 'plus') + kpi(s.loginsDay, 'connexions (24 h)', 'lock') + kpi(s.verified, 'e-mails vérifiés', 'mail') + kpi(s.roles.prof, 'professeurs', 'cap') + kpi(s.classes, 'classes', 'board') + kpi(s.synced, 'progressions en ligne', 'cloud') + kpi(s.questionsOpen, 'questions sans réponse', 'message') + '</div>' +
+        kpi(s.newWeek, 'nouveaux (7 j)', 'plus') + kpi(s.loginsDay, 'connexions (24 h)', 'lock') + kpi(s.verified, 'e-mails vérifiés', 'mail') + kpi(s.roles.prof, 'professeurs', 'cap') + kpi(s.classes, 'classes', 'board') + kpi(s.synced, 'progressions en ligne', 'cloud') + kpi(s.questionsOpen, 'questions sans réponse', 'message') +
+        kpi(s.lessonsNew || 0, 'cours à vérifier', 'camera') + kpi(s.studyRegional || 0, 'préparent le régional', 'exam') + kpi(s.studyCtrl || 0, 'préparent leurs contrôles', 'timer') + kpi(s.studyRegion || 0, 'filtrent sur leur région', 'pin') + '</div>' +
       (!s.mail ? '<div class="card ad-note">' + icon('mail') + '<span><b>Envoi d’e-mails éteint.</b> « Mot de passe oublié » et le code de vérification seront actifs dès que la clé RESEND_API_KEY et l’adresse MAIL_FROM seront ajoutées (il faut un nom de domaine). En attendant, créez un lien de mot de passe depuis la fiche de l’élève.</span></div>' : '') +
       section('ad-online', 'pulse', 'En ligne maintenant', (s.online || 0) + ' personne' + (s.online > 1 ? 's' : '') + ' avec une session ouverte (une action dans les 40 dernières minutes).') +
       '<div class="card">' + (s.onlineList && s.onlineList.length ? '<div class="ac-list">' + s.onlineList.map(function (u) {
@@ -105,6 +108,8 @@ function drawAdmin(root) {
           return '<div class="ac-item"><span class="ac-ico">' + icon('user') + '</span><span class="ac-itxt"><b>' + esc(u.name) + '</b><small>' + esc(u.email) + ' · inscrit ' + when(u.created) + '</small></span>' +
             '<span class="ad-btns"><button type="button" class="btn btn-sm btn-accent" data-adx="accept" data-id="' + u.id + '">Accepter</button><button type="button" class="btn btn-sm btn-ghost" data-adx="refuse" data-id="' + u.id + '">Refuser</button></span></div>';
         }).join('') + '</div></div>' : '') +
+      section('ad-lessons', 'camera', 'Cours ajoutés par les élèves', (s.lessonsAll || 0) + ' cours ajouté' + (s.lessonsAll > 1 ? 's' : '') + ' à partir de photos, dont ' + (s.lessonsNew || 0) + ' à vérifier. Relisez-les, puis partagez les bons avec tous les élèves.') +
+      '<div class="card">' + (lessons.length ? '<div class="ac-list">' + lessons.slice(0, 30).map(lessonRow).join('') + '</div>' : '<p class="small muted">Aucun cours ajouté pour l’instant.</p>') + '</div>' +
       section('ad-users', 'users', 'Comptes', 'Cherchez un élève, un professeur ou un administrateur.') +
       '<div class="card"><form class="ac-inline ad-search" data-ad="search" novalidate><input class="input" name="q" maxlength="60" placeholder="Nom, e-mail, ville ou lycée" value="' + esc(ad.q) + '" aria-label="Chercher">' +
         '<select class="input" name="filiere" aria-label="Filière">' + opts(FILIERES, ad.filiere, 'Toutes les filières') + '</select>' +
@@ -174,6 +179,71 @@ function infoForm(i, p) {
 
 // ---------------------------------------------------------------- one account
 const SHORT = { boite: 'La Boîte à merveilles', 'dernier-jour': 'Le Dernier Jour', antigone: 'Antigone' };
+// what the student prepares (study.js) and the lessons they added
+function studyCard(st, lessons) {
+  const mode = st ? (st.mode === 'controle' ? 'ses contrôles en classe' : 'l’examen régional') : 'pas encore choisi';
+  const sc = st && st.scope && typeof st.scope === 'object' ? st.scope : {};
+  const scope = Object.keys(SHORT).filter(function (b) { return Array.isArray(sc[b]) && sc[b].length; }).map(function (b) { return '<p><b>' + SHORT[b] + '</b> ' + (sc[b].length === 1 ? 'chapitre ' : 'chapitres ') + esc(rangesText(sc[b])) + '</p>'; }).join('');
+  return section('ad-study', 'target', 'Ce que l’élève prépare') +
+    '<div class="card ad-facts"><p><b>Objectif</b> ' + mode + (st ? ' · choisi ' + when(st.updated) : '') + '</p>' + (st && st.mode === 'controle' ? scope || '<p class="small muted">Aucun chapitre choisi.</p>' : '') +
+      (st ? '<p><b>Examens réels</b> ' + (st.reg === 'mine' ? 'seulement sa région' : 'toutes les régions') + '</p>' : '') +
+      (lessons.length ? '<p><b>Cours ajoutés</b> ' + lessons.map(function (l) { return '<a href="#/admin/cours/' + l.id + '">' + esc(l.title) + '</a> (' + (L_FR[l.status] || l.status) + ')'; }).join(', ') + '</p>' : '') + '</div>';
+}
+// ---------------------------------------------------------------- lessons added by students
+const L_ICO = { new: 'hourglass', ok: 'check-circle', shared: 'users', hidden: 'alert' };
+const L_FR = { new: 'à vérifier', ok: 'vérifié', shared: 'partagé avec tous', hidden: 'refusé' };
+function lessonRow(l) {
+  return '<a class="ac-item' + (l.status === 'hidden' ? ' off' : '') + '" href="#/admin/cours/' + l.id + '"><span class="ac-ico' + (l.status === 'new' ? ' ad-new' : '') + '">' + icon(L_ICO[l.status] || 'hourglass') + '</span>' +
+    '<span class="ac-itxt"><b>' + esc(l.title) + '</b><small>' + esc(workName(l.book)) + ' · ' + esc(l.name || '') + (l.school || l.city ? ' · ' + [l.school, l.city].filter(Boolean).map(esc).join(', ') : '') +
+    ' · ' + (l.ai ? 'leçon IA' : 'notes seules') + ' · ' + when(l.updated) + '</small></span><span class="ad-tag' + (l.status === 'shared' || l.status === 'ok' ? ' ok' : '') + '">' + (L_FR[l.status] || l.status) + '</span>' + icon('chevron', 'pf-chev') + '</a>';
+}
+export function adminLessonView(id) {
+  return {
+    title: 'Cours ajouté',
+    html: view(['<div id="ad-root" class="ac ad">' + loading() + '</div>']),
+    after: function () {
+      const root = document.getElementById('ad-root');
+      guarded(root, 'admin', function () { drawLesson(root, id); });
+      root.addEventListener('click', function (ev) {
+        const el = ev.target.closest('[data-adx]');
+        if (!el) return;
+        const k = el.getAttribute('data-adx');
+        const patch = function (body, msg) { api('PATCH', '/api/admin/lessons/' + id, body).then(function (r) { if (!r.ok) { toast(errorText(r)); return; } toast(msg); drawLesson(root, id); }); };
+        if (k === 'l-status') patch({ status: el.getAttribute('data-v') }, el.getAttribute('data-v') === 'shared' ? 'Cours partagé avec tous les élèves.' : 'Enregistré.');
+        else if (k === 'l-note') patch({ note: root.querySelector('[name="note"]').value, title: root.querySelector('[name="title"]').value }, 'Mot enregistré : l’élève le verra sur son cours.');
+        else if (k === 'l-del') {
+          if (!window.confirm('Supprimer ce cours du serveur ? L’élève le garde sur son téléphone, mais il ne sera plus partagé.')) return;
+          api('DELETE', '/api/admin/lessons/' + id).then(function (r) { if (!r.ok) { toast(errorText(r)); return; } toast('Cours supprimé.'); location.hash = '#/admin'; });
+        }
+      });
+    }
+  };
+}
+function drawLesson(root, id) {
+  api('GET', '/api/admin/lessons/' + id).then(function (r) {
+    if (!root.isConnected) return;
+    if (!r.ok) { root.innerHTML = '<div class="card center"><p>' + esc(errorText(r)) + '</p><p><a class="btn" href="#/admin">Retour</a></p></div>'; return; }
+    const l = r.lesson;
+    const btn = function (v, label, ico, cls) { return '<button type="button" class="btn btn-sm ' + (l.status === v ? 'btn-accent' : cls || 'btn-ghost') + '" data-adx="l-status" data-v="' + v + '"' + (l.status === v ? ' aria-pressed="true"' : '') + '>' + icon(ico) + ' ' + label + '</button>'; };
+    root.innerHTML =
+      '<p><a class="link-btn" href="#/admin">‹ Administration</a></p>' +
+      '<div class="card ad-facts"><p><b>Élève</b> <a href="#/admin/utilisateur/' + l.user_id + '">' + esc(l.name) + '</a> · ' + esc(l.email) + '</p>' +
+        (l.school || l.city ? '<p><b>Lycée</b> ' + [l.school, l.city, l.filiere ? (filiereOf(l.filiere) || { fr: l.filiere }).fr : ''].filter(Boolean).map(esc).join(' · ') + '</p>' : '') +
+        '<p><b>Œuvre</b> ' + esc(workName(l.book)) + '</p><p><b>Ajouté</b> ' + when(l.created) + (l.updated - l.created > 120000 ? ' · modifié ' + when(l.updated) : '') + '</p>' +
+        '<p><b>Fait</b> ' + (l.ai ? 'leçon écrite par l’IA à partir des photos' : 'notes de l’élève, sans IA') + '</p>' +
+        '<p><b>État</b> <span class="ad-tag' + (l.status === 'shared' || l.status === 'ok' ? ' ok' : '') + '">' + (L_FR[l.status] || l.status) + '</span></p></div>' +
+      section('ad-l-act', 'shield', 'Votre décision', 'Comparez la leçon au texte lu sur les photos. Un cours partagé est visible par tous les élèves (seulement « Prénom N. » de l’auteur).') +
+      '<div class="card ad-actions"><div class="ad-btnrow ad-lbtns">' + btn('ok', 'Vérifié', 'check') + btn('shared', 'Partager avec tous', 'users') + btn('hidden', 'Refuser', 'alert') + btn('new', 'Remettre à vérifier', 'hourglass') + '</div>' +
+        '<label class="ac-field"><span>Titre</span><input class="input" name="title" maxlength="120" value="' + esc(l.title) + '"></label>' +
+        '<label class="ac-field"><span>Mot pour l’élève (il le voit sur son cours)</span><textarea class="input" name="note" rows="2" maxlength="400" placeholder="Ex. : Très bon cours ! Attention, la partie 2 confond discours direct et indirect.">' + esc(l.note || '') + '</textarea></label>' +
+        '<div class="ad-btnrow"><button type="button" class="btn" data-adx="l-note">' + icon('check') + ' Enregistrer</button><button type="button" class="btn btn-danger" data-adx="l-del">' + icon('trash') + ' Supprimer</button></div></div>' +
+      section('ad-l-view', 'eye', 'La leçon', 'Ce que l’élève voit.') +
+      '<div class="ad-lesson">' + lessonPreview({ book: l.book, title: l.title, lesson: l.lesson, ai: !!l.ai, by: '' }) + '</div>' +
+      section('ad-l-src', 'camera', 'Le texte lu sur les photos', l.source ? l.source.length + ' caractères. Les photos ne sont jamais gardées.' : 'Aucun texte reçu.') +
+      '<div class="card ad-src">' + (l.source ? esc(l.source).replace(/\n/g, '<br>') : '<p class="small muted">—</p>') + '</div>';
+  });
+}
+
 export function adminUserView(id) {
   return {
     title: 'Compte',
@@ -239,6 +309,7 @@ function drawUser(root, id) {
 
         (r.classes.length ? '<p><b>Classes</b> ' + r.classes.map(function (c) { return esc(c.name) + ' (' + esc(c.teacher) + ')'; }).join(', ') + '</p>' : '') +
         (r.teaches.length ? '<p><b>Enseigne</b> ' + r.teaches.map(function (c) { return '<a href="#/prof/classe/' + c.id + '">' + esc(c.name) + '</a>'; }).join(', ') + '</p>' : '') + '</div>' +
+      studyCard(r.study, r.lessons || []) +
       section('ad-info', 'cap', 'Scolarité', 'Rempli par l’élève à l’inscription. Vous pouvez corriger une erreur.') +
       infoForm(u.info || {}, p) +
       section('ad-work', 'chart', 'Son travail') +

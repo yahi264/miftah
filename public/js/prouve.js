@@ -6,6 +6,7 @@ import { esc, view, section, toast, showAr } from './ui.js';
 import { icon } from './icons.js';
 import { askAI, reasonText } from './ai.js';
 import { REELS, examLabel } from './data/exams.js';
+import { examShown, regionOn, isCtrl } from './study.js';
 import { BOOKS, getBook } from './data/books.js';
 import { qtype } from './progress.js';
 import { quotaHtml, refreshQuota } from './coach.js';
@@ -15,10 +16,18 @@ const OPINION = /trouvez-vous|vous-même|à votre place|qu’en pensez|votre opi
 const PROOF = /justifi|relev|citez|cite|par le texte|passage|indice|expression|montrez|pourquoi|comment|quel sentiment|quelle image|qu’est-ce qui|en quoi/i;
 const STOP = /^(quelle?s?|quels|comment|pourquoi|justifiez|justifier|relevez|réponse|texte|passage|extrait|votre|montrez|expliquez|cette|celui|celle|dans|avec|sont|est-ce|qu’est-ce|phrase|indice|expression|répondez)$/;
 
+// the questions of what the student prepares (their region, the chapters of the contrôle); all of them when none fits
+let wide = false;
 function pool() {
+  const mine = poolOf(true);
+  wide = !mine.length && (regionOn() || isCtrl());
+  return mine.length ? mine : poolOf(false);
+}
+function poolOf(filtered) {
   const out = [];
   REELS.forEach(function (e) {
     if (F.book !== 'all' && e.book !== F.book) return;
+    if (filtered && !examShown(e)) return;
     (e.questions || []).forEach(function (q, qi) {
       if (!q.model || qtype(q) !== 'comprehension' || !PROOF.test(q.q) || OPINION.test(q.q)) return;
       out.push({ e: e, qi: qi, q: q, key: e.id + ':' + qi });
@@ -95,7 +104,8 @@ export function prouveView() {
     html: '<div id="pv-root">' + view([
       '<section class="pv-hero"><span class="kicker">' + icon('target') + ' Compréhension · près de la moitié des points</span><h1>Réponds, prouve</h1>' +
         (showAr() ? '<p class="ar-title" lang="ar">أجب ثم برهن</p>' : '') +
-        '<p>La plupart des points perdus en compréhension viennent d’une réponse sans preuve. Entraîne-toi sur les vraies questions des examens régionaux (' + n + ' questions).</p></section>',
+        '<p>La plupart des points perdus en compréhension viennent d’une réponse sans preuve. Entraîne-toi sur les vraies questions des examens régionaux (' + n + ' questions' + (wide ? '' : regionOn() ? ' de ta région' : isCtrl() ? ' sur ton programme' : '') + ').</p>' +
+        (wide ? '<p class="small">' + icon('pin') + ' Pas encore de question de ce type ' + (regionOn() ? 'dans les examens de ta région' : 'sur les chapitres de ton contrôle') + ' : voici celles de toutes les régions.</p>' : '') + '</section>',
       '<ol class="card pv-steps">' + steps.map(function (s, i) {
         return '<li><span class="pv-num">' + (i + 1) + '</span><span><b>' + s[0] + '</b><span>' + s[1] + '</span>' + (showAr() ? '<span class="ar-inline" lang="ar">' + s[2] + '</span>' : '') + '</span></li>';
       }).join('') + '</ol>',

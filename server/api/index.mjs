@@ -382,6 +382,8 @@ async function deleteUser(db, id) {
     db.prepare('DELETE FROM duel_plays WHERE user_id = ? OR duel_id IN (SELECT id FROM duels WHERE owner_id = ?)').bind(id, id),
     db.prepare('DELETE FROM duels WHERE owner_id = ?').bind(id),
     db.prepare('DELETE FROM privacy WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM user_lessons WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM student_study WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
@@ -945,6 +947,11 @@ on('GET', '/api/admin/stats', 'admin', async function (ctx) {
     loginsDay: await one('SELECT COUNT(*) AS n FROM logins WHERE created > ?', ctx.now - DAY),
     loginsWeek: await one('SELECT COUNT(DISTINCT user_id) AS n FROM logins WHERE created > ?', week),
     mail: mailOn(ctx.env),
+    lessonsNew: await one('SELECT COUNT(*) AS n FROM user_lessons WHERE status = ?', 'new'),
+    lessonsAll: await one('SELECT COUNT(*) AS n FROM user_lessons'),
+    studyCtrl: await one('SELECT COUNT(*) AS n FROM student_study WHERE mode = ?', 'controle'),
+    studyRegional: await one('SELECT COUNT(*) AS n FROM student_study WHERE mode = ?', 'regional'),
+    studyRegion: await one('SELECT COUNT(*) AS n FROM student_study WHERE reg = ?', 'mine'),
     // the latest sign-ins on the site, newest first
     recent: (await db.prepare('SELECT l.method, l.created, u.id, u.name, u.email, u.role, u.verified FROM logins l JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 15').all()).results
   };
@@ -985,7 +992,10 @@ on('GET', '/api/admin/users/:id', 'admin', async function (ctx, p) {
   const sessions = (await db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires > ?').bind(p.id, ctx.now).first()).n;
   const logins = (await db.prepare('SELECT method, created FROM logins WHERE user_id = ? ORDER BY id DESC LIMIT 10').bind(p.id).all()).results;
   const loginCount = (await db.prepare('SELECT COUNT(*) AS n FROM logins WHERE user_id = ?').bind(p.id).first()).n;
-  return { user: u, summary: summarize(prog.data), synced: prog.updated, classes: classes, teaches: teaches, sessions: sessions, logins: logins, loginCount: loginCount };
+  const study = await db.prepare('SELECT mode, scope, reg, updated FROM student_study WHERE user_id = ?').bind(p.id).first();
+  if (study) { try { study.scope = JSON.parse(study.scope); } catch (e) { study.scope = {}; } }
+  const lessons = (await db.prepare('SELECT id, book, title, status, updated FROM user_lessons WHERE user_id = ? ORDER BY updated DESC LIMIT 40').bind(p.id).all()).results;
+  return { user: u, summary: summarize(prog.data), synced: prog.updated, classes: classes, teaches: teaches, sessions: sessions, logins: logins, loginCount: loginCount, study: study, lessons: lessons };
 });
 
 on('PATCH', '/api/admin/users/:id', 'admin', async function (ctx, p) {
@@ -1070,6 +1080,112 @@ on('DELETE', '/api/admin/announcements/:id', 'admin', async function (ctx, p) {
 
 on('GET', '/api/admin/audit', 'admin', async function (ctx) {
   return { list: (await ctx.env.DB.prepare('SELECT a.*, u.name AS actor FROM audit a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.id DESC LIMIT 100').all()).results };
+});
+
+// ---------------------------------------------------------------- lessons added by students, what they prepare
+// A student who prepares the class tests can add a lesson of their class that Miftah lacks: photos of the notebook, read by
+// the AI (task scan), then a lesson written from that text (task lesson). The phone keeps it (store.mylessons) and sends it here,
+// so the admin sees every lesson added, checks it, writes a note, and may share it with all students.
+const LESSON_BOOKS = ['boite', 'dernier-jour', 'antigone', 'langue'];
+const LESSON_STATUS = ['new', 'ok', 'shared', 'hidden'];
+const MAX_LESSONS = 40;
+function cleanLesson(v) {
+  const r = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const s = function (x, max) { return str(x, max); };
+  const list = function (x, n, max) { return Array.isArray(x) ? x.map(function (y) { return s(y, max); }).filter(Boolean).slice(0, n) : []; };
+  return {
+    titre: s(r.titre, 120), resume: s(r.resume, 900), resumeAr: s(r.resumeAr, 1200), astuce: s(r.astuce, 400), verifier: s(r.verifier, 400),
+    essentiel: list(r.essentiel, 8, 300), exemples: list(r.exemples, 6, 300),
+    parties: (Array.isArray(r.parties) ? r.parties : []).slice(0, 6).map(function (x) { x = x || {}; return { h: s(x.h, 120), p: s(x.p, 1400) }; }).filter(function (x) { return x.p; }),
+    quiz: (Array.isArray(r.quiz) ? r.quiz : []).slice(0, 8).filter(function (x) { return x && Array.isArray(x.o) && x.o.length >= 2 && x.o.length <= 5 && Number.isInteger(x.a) && x.a >= 0 && x.a < x.o.length; })
+      .map(function (x) { return { q: s(x.q, 300), o: x.o.map(function (o) { return s(o, 160); }), a: x.a, why: s(x.why, 300) }; }),
+    exos: (Array.isArray(r.exos) ? r.exos : []).slice(0, 4).map(function (x) { x = x || {}; return { q: s(x.q, 600), r: s(x.r, 1200) }; }).filter(function (x) { return x.q; }),
+    notes: s(r.notes, 14000) // a lesson saved without the AI: the student's own text
+  };
+}
+on('POST', '/api/lessons', 'eleve', async function (ctx) {
+  const b = ctx.body, db = ctx.env.DB;
+  const cid = str(b.cid, 24);
+  if (!/^[a-z0-9]{4,12}$/.test(cid)) fail(400, 'bad_cid');
+  const book = LESSON_BOOKS.indexOf(b.book) !== -1 ? b.book : 'langue';
+  const title = str(b.title, 120).replace(/[<>]/g, '');
+  if (title.length < 3) fail(400, 'bad_title');
+  const lesson = JSON.stringify(cleanLesson(b.lesson));
+  if (lesson.length > 40000) fail(413, 'too_large');
+  const source = str(b.source, 14000);
+  const had = await db.prepare('SELECT id, status FROM user_lessons WHERE user_id = ? AND cid = ?').bind(ctx.user.id, cid).first();
+  if (!had) {
+    const n = (await db.prepare('SELECT COUNT(*) AS n FROM user_lessons WHERE user_id = ?').bind(ctx.user.id).first()).n;
+    if (n >= MAX_LESSONS) fail(429, 'too_many');
+    await db.prepare('INSERT INTO user_lessons (user_id, cid, book, title, lesson, source, ai, status, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(ctx.user.id, cid, book, title, lesson, source, b.ai ? 1 : 0, 'new', ctx.now, ctx.now).run();
+  } else {
+    // a lesson changed by the student is checked again (a hidden one stays hidden)
+    await db.prepare('UPDATE user_lessons SET book = ?, title = ?, lesson = ?, source = ?, ai = ?, status = ?, updated = ? WHERE id = ?')
+      .bind(book, title, lesson, source, b.ai ? 1 : 0, had.status === 'hidden' ? 'hidden' : 'new', ctx.now, had.id).run();
+  }
+  return {};
+});
+on('DELETE', '/api/lessons/:code', 'eleve', async function (ctx, p) {
+  await ctx.env.DB.prepare('DELETE FROM user_lessons WHERE user_id = ? AND cid = ?').bind(ctx.user.id, p.code.toLowerCase()).run();
+  return {};
+});
+// the state of the student's own lessons (checked, note of the admin) and the lessons shared with everyone
+on('GET', '/api/lessons', 'eleve', async function (ctx) {
+  const db = ctx.env.DB;
+  const mine = (await db.prepare('SELECT cid, status, note FROM user_lessons WHERE user_id = ?').bind(ctx.user.id).all()).results;
+  const rows = (await db.prepare('SELECT id, user_id, book, title, lesson, updated FROM user_lessons WHERE status = ? ORDER BY updated DESC LIMIT 60').bind('shared').all()).results;
+  const shared = [];
+  for (const r of rows) {
+    let lesson = {};
+    try { lesson = JSON.parse(r.lesson); } catch (e) { lesson = {}; }
+    shared.push({ id: r.id, book: r.book, title: r.title, lesson: lesson, updated: r.updated, mine: r.user_id === ctx.user.id, by: (await publicName(db, r.user_id, null)).name });
+  }
+  return { mine: mine, shared: shared };
+});
+on('POST', '/api/me/study', 'eleve', async function (ctx) {
+  const b = ctx.body, out = {};
+  const sc = b.scope && typeof b.scope === 'object' ? b.scope : {};
+  LESSON_BOOKS.slice(0, 3).forEach(function (k) {
+    if (Array.isArray(sc[k])) out[k] = sc[k].map(function (n) { return parseInt(n, 10); }).filter(function (n) { return n >= 1 && n <= 60; }).slice(0, 60);
+  });
+  await ctx.env.DB.prepare('INSERT INTO student_study (user_id, mode, scope, reg, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET mode = excluded.mode, scope = excluded.scope, reg = excluded.reg, updated = excluded.updated')
+    .bind(ctx.user.id, b.mode === 'controle' ? 'controle' : 'regional', JSON.stringify(out), b.reg === 'mine' ? 'mine' : 'all', ctx.now).run();
+  return {};
+});
+
+on('GET', '/api/admin/lessons', 'admin', async function (ctx) {
+  const st = LESSON_STATUS.indexOf(ctx.url.searchParams.get('status')) !== -1 ? ctx.url.searchParams.get('status') : '';
+  const rows = (await ctx.env.DB.prepare('SELECT l.id, l.user_id, l.book, l.title, l.status, l.ai, l.created, l.updated, LENGTH(l.source) AS src, u.name, s.school, s.city FROM user_lessons l JOIN users u ON u.id = l.user_id LEFT JOIN student_info s ON s.user_id = l.user_id' +
+    (st ? ' WHERE l.status = ?' : '') + ' ORDER BY (l.status = \'new\') DESC, l.updated DESC LIMIT 100').bind(...(st ? [st] : [])).all()).results;
+  const counts = (await ctx.env.DB.prepare('SELECT status, COUNT(*) AS n FROM user_lessons GROUP BY status').all()).results;
+  return { list: rows, counts: counts };
+});
+on('GET', '/api/admin/lessons/:id', 'admin', async function (ctx, p) {
+  const r = await ctx.env.DB.prepare('SELECT l.*, u.name, u.email, s.school, s.city, s.filiere FROM user_lessons l JOIN users u ON u.id = l.user_id LEFT JOIN student_info s ON s.user_id = l.user_id WHERE l.id = ?').bind(p.id).first();
+  if (!r) fail(404, 'not_found');
+  try { r.lesson = JSON.parse(r.lesson); } catch (e) { r.lesson = {}; }
+  return { lesson: r };
+});
+on('PATCH', '/api/admin/lessons/:id', 'admin', async function (ctx, p) {
+  const db = ctx.env.DB, b = ctx.body;
+  const r = await db.prepare('SELECT id, title FROM user_lessons WHERE id = ?').bind(p.id).first();
+  if (!r) fail(404, 'not_found');
+  if (b.status !== undefined) {
+    if (LESSON_STATUS.indexOf(b.status) === -1) fail(400, 'bad_status');
+    await db.prepare('UPDATE user_lessons SET status = ? WHERE id = ?').bind(b.status, r.id).run();
+    await audit(ctx, 'lesson:' + b.status, r.title.slice(0, 60));
+  }
+  if (b.note !== undefined) await db.prepare('UPDATE user_lessons SET note = ? WHERE id = ?').bind(str(b.note, 400), r.id).run();
+  if (b.title !== undefined) { const t = str(b.title, 120).replace(/[<>]/g, ''); if (t.length >= 3) await db.prepare('UPDATE user_lessons SET title = ? WHERE id = ?').bind(t, r.id).run(); }
+  return {};
+});
+on('DELETE', '/api/admin/lessons/:id', 'admin', async function (ctx, p) {
+  const r = await ctx.env.DB.prepare('SELECT title FROM user_lessons WHERE id = ?').bind(p.id).first();
+  if (!r) fail(404, 'not_found');
+  await ctx.env.DB.prepare('DELETE FROM user_lessons WHERE id = ?').bind(p.id).run();
+  await audit(ctx, 'lesson-delete', r.title.slice(0, 60));
+  return {};
 });
 
 // for the AI daily budget: the account replaces the anonymous phone id when the student is signed in

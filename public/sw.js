@@ -2,12 +2,12 @@
 // Network first (so updates show), cache as fallback. Change VERSION when files are added.
 // FILES is the core of the app, saved at install. The content of each work (chapters, exams: data/load.js) is saved
 // the first time the student opens that work, by the fetch handler below, so a first visit downloads only one work.
-const VERSION = 'miftah-v47';
+const VERSION = 'miftah-v48';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'og.jpg',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/ai.js', 'js/feedback.js', 'js/art.js', 'js/icons.js', 'js/progress.js', 'js/wordgame.js',
   'js/reader.js', 'js/sentences.js', 'js/writing.js', 'js/live.js', 'js/booknav.js', 'js/theme-boot.js', 'js/coach.js',
-  'js/profile.js', 'js/avatar-maker.js', 'js/pages.js', 'js/api.js', 'js/sync.js', 'js/account.js', 'js/auth.js', 'js/session.js', 'js/liveroom.js', 'js/assistant.js', 'js/notifs.js', 'js/charmap.js', 'js/revsheet.js', 'js/design.js', 'js/xray.js', 'js/progmap.js', 'js/atelier.js', 'js/darija.js', 'js/prouve.js', 'js/devoir.js', 'js/games.js', 'js/data/figures-jeu.js', 'js/estimate.js', 'js/lessonopen.js', 'js/data/arguments.js', 'js/data/calques.js', 'js/data/lessons-deep-a.js', 'js/data/lessons-deep-b.js', 'js/duels.js', 'js/push.js', 'js/teach.js', 'js/admin.js',
+  'js/profile.js', 'js/avatar-maker.js', 'js/pages.js', 'js/api.js', 'js/sync.js', 'js/account.js', 'js/auth.js', 'js/session.js', 'js/liveroom.js', 'js/assistant.js', 'js/notifs.js', 'js/charmap.js', 'js/revsheet.js', 'js/design.js', 'js/xray.js', 'js/progmap.js', 'js/atelier.js', 'js/darija.js', 'js/prouve.js', 'js/devoir.js', 'js/games.js', 'js/study.js', 'js/mylessons.js', 'js/data/figures-jeu.js', 'js/estimate.js', 'js/lessonopen.js', 'js/data/arguments.js', 'js/data/calques.js', 'js/data/lessons-deep-a.js', 'js/data/lessons-deep-b.js', 'js/duels.js', 'js/push.js', 'js/teach.js', 'js/admin.js',
   'js/data/books.js', 'js/data/index.js', 'js/data/load.js', 'js/data/exams.js', 'js/data/lessons.js', 'js/data/method.js', 'js/data/live.js', 'js/data/memo-tips.js', 'js/data/lessons-plus.js'
 ];
 

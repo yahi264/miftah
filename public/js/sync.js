@@ -94,6 +94,17 @@ export function mergeData(local, remote) {
   const gl = obj(L.games), gr = obj(R.games), ra = obj(gl.rec), rb = obj(gr.rec), rec = {};
   Object.keys(ra).concat(Object.keys(rb)).forEach(function (k) { if (/^[a-z]{2,12}$/.test(k)) rec[k] = Math.max(num(ra[k]), num(rb[k])); });
   out.games = { rec: rec, n: Math.max(num(gl.n), num(gr.n)) };
+  // what the student prepares: the latest choice wins
+  const sa = L.study && typeof L.study === 'object' ? L.study : null, sb = R.study && typeof R.study === 'object' ? R.study : null;
+  out.study = !sa ? sb : !sb ? sa : num(sb.at) > num(sa.at) ? sb : sa;
+  // lessons added from photos: one per id, the latest version of each
+  const ml = {}, mo = [];
+  (Array.isArray(L.mylessons) ? L.mylessons : []).concat(Array.isArray(R.mylessons) ? R.mylessons : []).forEach(function (x) {
+    x = obj(x); const k = typeof x.cid === 'string' ? x.cid : '';
+    if (!/^[a-z0-9]{4,24}$/.test(k)) return;
+    if (!ml[k]) { ml[k] = x; mo.push(k); } else if (num(x.at) > num(ml[k].at)) ml[k] = x;
+  });
+  out.mylessons = mo.map(function (k) { return ml[k]; }).slice(-40); // a deleted lesson stays as { cid, deleted, at } so the other phone forgets it too
   out.settings = obj(L.settings);
   return out;
 }

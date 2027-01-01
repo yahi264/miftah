@@ -143,7 +143,7 @@ function create(name) {
         content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user
       }],
       temperature: image ? 0 : 0.3,
-      max_tokens: 3000
+      max_tokens: (opts && opts.maxTokens) || 3000
     };
     if (jsonMode) body.response_format = { type: 'json_object' };
     let data;
