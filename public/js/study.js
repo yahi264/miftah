@@ -9,8 +9,8 @@ import { esc, showAr, toast, dialogOpen, dialogDone } from './ui.js';
 import { icon } from './icons.js';
 import { BOOKS, getBook } from './data/books.js';
 import { EXAMS } from './data/exams.js';
-import { loadBook, isLoaded } from './data/load.js';
-import { regionOf } from './profile.js';
+import { loadBook, loadBooks, isLoaded, allBookIds } from './data/load.js';
+import { regionOf, REGIONS } from './profile.js';
 import { api } from './api.js';
 
 export const MODES = [
@@ -38,7 +38,7 @@ export function study() {
     if (Array.isArray(src[b.id])) ch[b.id] = cleanList(src[b.id], b.chapters.length);
     if (typeof ds[b.id] === 'string' && ISO.test(ds[b.id])) date[b.id] = ds[b.id];
   });
-  return { mode: s.mode === 'controle' ? 'controle' : 'regional', ch: ch, reg: s.reg === 'mine' ? 'mine' : 'all', date: date, chosen: !!store.study() };
+  return { mode: s.mode === 'controle' ? 'controle' : 'regional', ch: ch, reg: s.reg === 'mine' ? 'mine' : 'all', rg: typeof s.rg === 'string' && regionOf(s.rg) ? s.rg : '', date: date, chosen: !!store.study() };
 }
 function save(patch) {
   const s = study();
@@ -56,7 +56,7 @@ function tellServer() {
   sendTimer = setTimeout(function () {
     const s = study();
     const at = String((store.study() || {}).at || '');
-    api('POST', '/api/me/study', { mode: s.mode, scope: s.ch, reg: s.reg }).then(function (r) { if (r && r.ok) { try { localStorage.setItem('miftah:study-sent', at); } catch (e) { /* private mode */ } } }, function () {});
+    api('POST', '/api/me/study', { mode: s.mode, scope: s.ch, reg: s.reg, rg: s.rg }).then(function (r) { if (r && r.ok) { try { localStorage.setItem('miftah:study-sent', at); } catch (e) { /* private mode */ } } }, function () {});
   }, 3000);
 }
 export function mode() { return study().mode; }
@@ -79,9 +79,13 @@ export function setScope(bookId, list) {
   save({ ch: ch });
 }
 export function myRegion() { const p = store.profile(); return p ? regionOf(p.region) : null; }
-export function regionOn() { return study().reg === 'mine' && !!myRegion(); }
+// the region whose real exams are shown with « Une région »: chosen in the sheet, else the student's own region
+export function focusRegion() { return regionOf(study().rg) || myRegion(); }
+export function regionOn() { return study().reg === 'mine' && !!focusRegion(); }
 export function setReg(v) { save({ reg: v === 'mine' ? 'mine' : 'all' }); }
-export function fromMyRegion(e) { const r = myRegion(); return !!(r && e && r.match.test(e.region || '')); }
+export function setFocusRegion(id) { save({ rg: regionOf(id) ? id : '', reg: 'mine' }); }
+export function fromMyRegion(e) { const r = focusRegion(); return !!(r && e && r.match.test(e.region || '')); }
+function realCount(r) { let n = 0; EXAMS.forEach(function (e) { if (e.type === 'reel' && r.match.test(e.region || '')) n++; }); return n; }
 // an exam fits the choice: with « Ma région » a real exam of another region is left out; in contrôle mode an exam on a
 // chapter the class has not seen is left out (the mocks have no region: they stay)
 export function examShown(e) {
@@ -307,14 +311,27 @@ export function modeCards(cur) {
       '<small>' + m.sub + '</small></span><span class="st-m-ok" aria-hidden="true">' + icon('check') + '</span></button>';
   }).join('') + '</div>';
 }
+const RG = { open: false };
 function regionSeg() {
-  const r = myRegion(), cur = study().reg;
-  if (!r) return '<p class="small muted st-noreg">' + icon('pin') + ' Ajoute ta région dans ton profil pour travailler seulement les examens de chez toi. <a href="#/profil/modifier" data-st="go">Ajouter ma région ›</a></p>';
-  return '<div class="seg st-reg" role="group" aria-label="Examens réels">' +
-    '<button type="button" data-st="reg" data-v="mine" class="' + (cur === 'mine' ? 'on' : '') + '" aria-pressed="' + (cur === 'mine') + '">' + icon('pin') + 'Ma région</button>' +
-    '<button type="button" data-st="reg" data-v="all" class="' + (cur === 'all' ? 'on' : '') + '" aria-pressed="' + (cur === 'all') + '">' + icon('map') + 'Toutes les régions</button></div>' +
-    '<p class="small muted st-reg-note">' + (cur === 'mine' ? 'Seulement les examens réels de <b>' + esc(r.fr) + '</b> dans les examens, la banque de questions et « Réponds, prouve ». Les examens blancs restent : ils ont le même format.' :
-      'Les examens réels des 12 régions. Ceux de ' + esc(r.fr) + ' restent marqués « Ta région ».') + '</p>';
+  const s = study(), mine = myRegion(), f = focusRegion(), cur = s.reg === 'mine' && f ? 'mine' : 'all';
+  const other = f && mine && f.id !== mine.id;
+  const seg = '<div class="seg seg-slide st-reg" role="group" aria-label="Examens réels" style="--pos:' + (cur === 'mine' ? 0 : 1) + '"><span class="seg-ind" aria-hidden="true"></span>' +
+    '<button type="button" data-st="reg" data-v="mine" class="' + (cur === 'mine' ? 'on' : '') + '" aria-pressed="' + (cur === 'mine') + '">' + icon('pin') + (f && mine && !other ? 'Ma région' : 'Une région') + '</button>' +
+    '<button type="button" data-st="reg" data-v="all" class="' + (cur === 'all' ? 'on' : '') + '" aria-pressed="' + (cur === 'all') + '">' + icon('map') + 'Toutes les régions</button></div>';
+  const note = '<p class="small muted st-reg-note" aria-live="polite">' + (cur === 'mine' ? 'Seulement les examens réels de <b>' + esc(f.fr) + '</b> (' + realCount(f) + ' sujet' + (realCount(f) > 1 ? 's' : '') + ') dans les examens, la banque de questions et « Réponds, prouve ». Les examens blancs restent : ils ont le même format.' :
+    'Les examens réels des 12 régions' + (mine ? ' ; ceux de ' + esc(mine.fr) + ' restent marqués « Ta région »' : '') + '.') + '</p>';
+  const open = RG.open || !f;
+  const grid = '<div class="st-rgbox' + (open ? ' open' : '') + '">' +
+    '<button type="button" class="st-rg-cur" data-st="rgopen" aria-expanded="' + open + '">' + icon('pin') + '<span><small>Région des examens</small><b>' + (f ? esc(f.fr) : 'Choisis une région') + '</b></span>' +
+      '<em>' + (open ? 'Fermer' : 'Changer') + '</em>' + icon('chevron', 'st-rg-chev') + '</button>' +
+    (open ? '<div class="st-rgs" role="radiogroup" aria-label="Choisir la région">' + REGIONS.map(function (r, i) {
+      const on = f && f.id === r.id, n = realCount(r);
+      return '<button type="button" class="st-rg' + (on ? ' on' : '') + (n ? '' : ' none') + '" role="radio" aria-checked="' + !!on + '" data-st="rg" data-v="' + r.id + '" style="--i:' + i + '">' +
+        '<b>' + esc(r.fr) + '</b><small>' + (n ? n + ' examen' + (n > 1 ? 's' : '') + ' réel' + (n > 1 ? 's' : '') : 'pas encore d’examen réel') + (mine && mine.id === r.id ? ' · ta région' : '') + '</small>' +
+        (on ? '<span class="st-rg-ok">' + icon('check') + '</span>' : '') + '</button>';
+    }).join('') + '</div>' +
+      (mine ? '' : '<p class="small muted">' + icon('user') + ' Ta région de lycée se règle dans <a href="#/profil/modifier" data-st="go">ton profil</a>.</p>') : '') + '</div>';
+  return seg + note + grid;
 }
 function dateField(b) {
   const d = ctrlDate(b.id), n = ctrlDays(b.id);
@@ -345,13 +362,17 @@ function removeSheet() {
 export function openStudySheet(bookId) {
   removeSheet();
   PK.book = bookId || (getBook(store.settings().book) || works()[0]).id;
+  RG.open = false;
+  // the counts of real exams per region need every work's exams
+  loadBooks(allBookIds()).then(function () { redrawSheet(); }, function () {});
   const m = document.createElement('div');
   m.className = 'cm-modal st-sheet';
   m.id = 'st-sheet';
   m.setAttribute('role', 'dialog');
   m.setAttribute('aria-modal', 'true');
   m.setAttribute('aria-label', 'Que prépares-tu ?');
-  m.innerHTML = '<div class="cm-box st-box">' + sheetBody() + '</div>';
+  m.innerHTML = '<div class="cm-box st-box st-first">' + sheetBody() + '</div>';
+  setTimeout(function () { const b = m.querySelector('.st-box'); if (b) b.classList.remove('st-first'); }, 900);
   document.body.appendChild(m);
   document.body.classList.add('st-open');
   dialogOpen(function () { removeSheet(); if (rerenderFn) rerenderFn(); });
@@ -359,9 +380,21 @@ export function openStudySheet(bookId) {
   if (first) first.focus();
 }
 function closeSheet() { removeSheet(); dialogDone(); if (rerenderFn) rerenderFn(); }
-function redrawSheet() {
+// redraw in place; `from` = what changed, so only that part moves (the region indicator slides from its old place)
+function redrawSheet(from) {
   const box = document.querySelector('#st-sheet .st-box');
-  if (box) { const top = box.scrollTop; box.innerHTML = sheetBody(); box.scrollTop = top; }
+  if (!box) return;
+  const top = box.scrollTop, oldSeg = box.querySelector('.st-reg'), oldPos = oldSeg ? oldSeg.style.getPropertyValue('--pos') : null;
+  box.innerHTML = sheetBody();
+  box.scrollTop = top;
+  const seg = box.querySelector('.st-reg');
+  if (seg && oldPos !== null && oldPos !== seg.style.getPropertyValue('--pos')) {
+    const to = seg.style.getPropertyValue('--pos');
+    seg.style.setProperty('--pos', oldPos);
+    void seg.offsetWidth;
+    seg.style.setProperty('--pos', to);
+  }
+  if (from) { const el = box.querySelector(from); if (el) el.classList.add('pop'); }
 }
 
 // the pill next to the logo: what the student prepares, on every page
@@ -393,7 +426,7 @@ export function studyCard() {
         '<span class="st-w-bar" aria-hidden="true">' + barHtml(b, l) + '</span>' + icon('chevron') + '</button></li>';
     }).join('') + '</ul>';
   } else {
-    const r = myRegion();
+    const r = focusRegion();
     body = '<p class="small st-hsub">' + m.sub + (r ? ' Examens réels : <b>' + (s.reg === 'mine' ? esc(r.fr) + ' seulement' : 'toutes les régions') + '</b>.' : '') + '</p>';
   }
   return '<section class="card st-home' + (s.mode === 'controle' ? ' ctrl' : '') + '"><div class="st-h-top"><span class="st-h-k">' + icon('target') + 'Je prépare</span>' + seg + '</div>' + body +
@@ -414,7 +447,7 @@ document.addEventListener('click', function (ev) {
       if (fr) setScope(b.id, upto(fr));
     }
     toast(v === 'controle' ? 'Mode contrôle : Miftah suit les chapitres vus en classe.' : 'Mode examen régional : tout le programme.');
-    if (inSheet) redrawSheet();
+    if (inSheet) redrawSheet('.st-mode.on');
     else if (document.getElementById('wz-study')) { const w = document.getElementById('wz-study'); w.innerHTML = signupStudyInner(); }
     else if (v === 'controle') openStudySheet();
     else if (rerenderFn) rerenderFn();
@@ -436,8 +469,19 @@ document.addEventListener('click', function (ev) {
     const b = getBook(PK.book), v = el.getAttribute('data-v'), all = upto(b.chapters.length), half = Math.ceil(b.chapters.length / 2);
     setList(v === 'all' ? all : v === 'none' ? [] : v === 'read' ? upto(furthestRead(b)) : v === 'h1' ? upto(half) : all.slice(half), v === 'h2' ? half + 1 : 1);
   } else if (a === 'reg') {
-    setReg(el.getAttribute('data-v'));
-    if (inSheet) redrawSheet(); else if (rerenderFn) rerenderFn();
+    const v = el.getAttribute('data-v');
+    if (v === 'mine' && !focusRegion()) { RG.open = true; if (inSheet) redrawSheet('.st-rgbox'); return; }
+    setReg(v);
+    if (inSheet) redrawSheet('.st-reg-note'); else if (rerenderFn) rerenderFn();
+  } else if (a === 'rgopen') {
+    RG.open = !RG.open;
+    redrawSheet(RG.open ? null : '.st-rg-cur');
+  } else if (a === 'rg') {
+    setFocusRegion(el.getAttribute('data-v'));
+    RG.open = false;
+    const r = focusRegion();
+    toast(r ? 'Examens réels : ' + r.fr + '.' : 'Région choisie.');
+    if (inSheet) redrawSheet('.st-rg-cur'); else if (rerenderFn) rerenderFn();
   }
 });
 // a tile is a button: a click (or Enter / Space) that was not the end of a drag

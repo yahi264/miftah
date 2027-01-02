@@ -15,6 +15,7 @@ function byTheme() {
   const out = {};
   THEMES.forEach(function (t) { out[t.id] = []; });
   topics().forEach(function (tp) {
+    if (tp.type && tp.type !== 'argumentatif') return;   // a story or a letter is not a debate topic
     const th = themeOf(tp.sujet);
     if (th) out[th.id].push(tp);
   });

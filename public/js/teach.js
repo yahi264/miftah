@@ -12,7 +12,7 @@ import { BOOKS, getBook } from './data/books.js';
 import { LESSONS, MODULES } from './data/lessons.js';
 import { EXAMS, examLabel } from './data/exams.js';
 import { topics } from './writing.js';
-import { moroccoOffset } from './data/live.js';
+import { moroccoOffset, LIVE } from './data/live.js';
 
 // ---------------------------------------------------------------- Morocco time for the live lessons
 export function moroccoParts(ms) {
@@ -111,17 +111,30 @@ function drawHub(root) {
     const acc = store.account();
     const classOpts = '<option value="">Tous les élèves</option>' + classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('');
     const next = moroccoParts(Date.now() + 86400000);
+    const works = BOOKS.filter(function (b) { return b.available; }).map(function (b, i) {
+      return '<a class="tc-work" href="#/livre/' + b.id + '" style="--bk:' + b.color + ';--i:' + i + '"><span class="tc-w-top"><i></i>' + esc(b.author || '') + '</span><b>' + esc(b.title) + '</b>' +
+        '<small>' + b.chapters.length + ' ' + (b.unitLabel === 'Partie' ? 'parties' : 'chapitres') + ' · résumé, explication, mots, quiz, questions d’examen</small><span class="tc-w-go">Expliquer ' + icon('arrow') + '</span></a>';
+    }).join('');
+    const tools = [
+      ['cap', 'Les leçons du programme', 'Énonciation, registres, figures, méthode : avec exercices corrigés.', '#/cours'],
+      ['exam', 'Examens et corrigés', 'Les vrais sujets des régions et leurs éléments de correction.', '#/examen'],
+      ['pen', 'Production écrite', 'Un tutoriel pour chaque type de texte, à montrer avant la rédaction.', '#/ecrit/apprendre'],
+      ['map', 'Carte du programme', 'Tous les chapitres des trois œuvres sur une seule page.', '#/carte']
+    ].map(function (t, i) { return '<a class="tc-tool" href="' + t[3] + '" style="--i:' + i + '"><span class="tc-t-ico">' + icon(t[0]) + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span>' + icon('chevron', 'pf-chev') + '</a>'; }).join('');
     root.innerHTML =
-      '<section class="pf-hero tc-hero"><span class="kicker">' + icon('board') + ' ' + roleName(acc.role) + '</span><h1>Espace professeur</h1>' +
-        '<p>Bonjour ' + esc(acc.name || '') + '. Créez vos classes, donnez des devoirs, suivez chaque élève et animez le direct.</p>' +
-        '<div class="tc-kpis"><span><b>' + classes.length + '</b>classes</span><span><b>' + classes.reduce(function (n, c) { return n + c.students; }, 0) + '</b>élèves</span>' +
-        '<span><b>' + (hubState.answered ? '–' : qs.length) + '</b>questions</span><span><b>' + lives.length + '</b>séances</span></div></section>' +
-      section('tc-classes', 'users', 'Mes classes', 'Donnez le code de la classe à vos élèves : ils l’entrent dans « Mon compte ».') +
+      '<section class="pf-hero tc-hero"><span class="kicker">' + icon('board') + ' ' + roleName(acc.role) + '</span><h1>Bonjour ' + esc(acc.name || '') + '</h1>' +
+        '<p>Votre espace est simple : choisissez ce que vous expliquez aujourd’hui, ouvrez la page et projetez-la au tableau. Tout le contenu de Miftah est à vous.</p></section>' +
+      section('tc-explain', 'book-open', 'Expliquer le cours', 'Chaque chapitre se présente en 5 étapes : Lire, Comprendre, Mots, Quiz, Examen.') +
+      '<div class="tc-works">' + works + '</div>' +
+      '<div class="tc-tools">' + tools + '</div>' +
+      '<div class="card tc-tip">' + icon('bulb') + '<span><b>En classe :</b> ouvrez un chapitre, puis l’étape « Comprendre » pour expliquer, « Quiz » pour vérifier ensemble, et « Examen » pour une vraie question du régional. Le bouton « Prof IA » répond aussi à vos questions.</span></div>' +
+      section('tc-classes', 'users', 'Mes classes · facultatif', 'Seulement si vous voulez suivre vos élèves : créez une classe et donnez son code. Ils l’entrent dans « Mon compte ».') +
       '<div class="card">' + (classes.length ? '<div class="ac-list">' + classes.map(function (c) {
         return '<a class="ac-item" href="#/prof/classe/' + c.id + '"><span class="ac-ico">' + icon('users') + '</span><span class="ac-itxt"><b>' + esc(c.name) + '</b><small>' + c.students + ' élève' + (c.students > 1 ? 's' : '') + ' · code <b class="tc-code-sm">' + esc(c.code) + '</b></small></span>' + icon('chevron', 'pf-chev') + '</a>';
       }).join('') + '</div>' : '<p class="small muted">Aucune classe pour l’instant.</p>') +
         '<form class="ac-inline" data-tc="class" novalidate><input class="input" name="name" maxlength="60" placeholder="Nom de la classe (ex. : 1BAC SM 2)" aria-label="Nom de la classe">' +
         '<button type="submit" class="btn">' + icon('plus') + ' Créer</button></form><p class="ac-msg" role="alert" hidden></p></div>' +
+      (!LIVE.open ? section('tc-live', 'video', 'Cours en direct') + '<div class="card tc-soon">' + icon('clock') + '<span><b>Pas encore disponible.</b> Les séances en direct ne sont pas encore ouvertes sur Miftah : les élèves voient « bientôt » sur cette page.</span></div>' :
       section('tc-live', 'video', 'Cours en direct', 'Programmez une séance et collez le lien de la salle (Google Meet, Zoom, Jitsi, YouTube…). Heure du Maroc.') +
       '<div class="card">' + (lives.length ? '<div class="ac-list">' + lives.map(function (l) {
         return '<div class="ac-item"><span class="ac-ico">' + icon('video') + '</span><span class="ac-itxt"><b>' + esc(l.title) + '</b><small>' + liveWhen(l.starts) + ' · ' + l.minutes + ' min · ' + (l.class ? esc(l.class) : 'tous les élèves') + '</small>' +
@@ -135,7 +148,7 @@ function drawHub(root) {
           '<label class="ac-field"><span>Durée</span><select class="input" name="minutes"><option value="45">45 min</option><option value="60">1 h</option><option value="90" selected>1 h 30</option><option value="120">2 h</option></select></label>' +
           '<label class="ac-field"><span>Pour</span><select class="input" name="classId">' + classOpts + '</select></label>' +
           '<label class="ac-field tc-wide"><span>Lien de la salle (https://…)</span><input class="input" type="url" name="link" maxlength="300" placeholder="https://meet.google.com/…"></label>' +
-          '<p class="ac-msg tc-wide" role="alert" hidden></p><button type="submit" class="btn btn-accent tc-wide">' + icon('check') + ' Programmer</button></form></details></div>' +
+          '<p class="ac-msg tc-wide" role="alert" hidden></p><button type="submit" class="btn btn-accent tc-wide">' + icon('check') + ' Programmer</button></form></details></div>') +
       section('tc-q', 'message', 'Questions des élèves', 'Les questions de vos classes et celles posées à tous les professeurs.') +
       '<div class="card"><div class="ac-row tc-qbar"><b>' + (hubState.answered ? 'Toutes les questions' : qs.length + ' en attente') + '</b><button type="button" class="link-btn" data-tcx="answered">' + (hubState.answered ? 'Voir celles en attente' : 'Voir aussi celles déjà répondues') + '</button></div>' +
         (qs.length ? qs.map(function (q) {
@@ -144,7 +157,7 @@ function drawHub(root) {
               '<form class="ac-form" data-tc="answer" data-id="' + q.id + '" novalidate><textarea class="input" name="answer" rows="2" maxlength="2000" placeholder="Votre réponse…" aria-label="Votre réponse"></textarea>' +
               '<p class="ac-msg" role="alert" hidden></p><button type="submit" class="btn btn-sm">' + icon('send') + ' Répondre</button></form>') + '</div>';
         }).join('') : '<p class="small muted">Aucune question en attente.</p>') + '</div>' +
-      '<p class="center"><a class="btn btn-ghost" href="#/direct">' + icon('arrow') + ' Voir la page « Cours en direct » des élèves</a></p>';
+      '<p class="center"><button type="button" class="btn btn-ghost" data-fb="idee">' + icon('megaphone') + ' Une remarque sur l’espace professeur ?</button></p>';
   });
 }
 

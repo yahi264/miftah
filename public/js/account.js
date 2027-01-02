@@ -8,6 +8,7 @@ import { signedIn, syncNow, refreshUser } from './sync.js';
 import { esc, view, section, toast } from './ui.js';
 import { icon } from './icons.js';
 import { myAvatar } from './profile.js';
+import { myFeedbackHtml } from './report.js';
 
 const ROLE_FR = { eleve: 'Élève', prof: 'Professeur', admin: 'Administrateur' };
 export function roleName(r) { return ROLE_FR[r] || 'Élève'; }
@@ -124,9 +125,13 @@ function mineHtml(cfg) {
       '<div class="ac-row"><select class="input" name="classId" id="ac-askclass" aria-label="À quelle classe"><option value="">Tous les professeurs</option></select>' +
       '<button type="submit" class="btn btn-accent">' + icon('send') + ' Envoyer</button></div><p class="ac-msg" role="alert" hidden></p></form>' +
       '<div id="ac-qlist" class="ac-qlist"></div></div>' +
-    (acc.role === 'eleve' ? '<div class="card ac-profreq"><h3>' + icon('cap') + ' Vous êtes professeur ?</h3><p class="small">Demandez un accès professeur : l’administrateur vérifie et l’active. Vous pourrez créer vos classes, donner des devoirs et animer le direct.</p>' +
+    section('ac-fb', 'megaphone', 'Mes messages à l’équipe', 'Les problèmes et les idées que tu as envoyés, et les réponses de l’équipe de Miftah.') +
+    '<div class="card"><div id="ac-fblist"><p class="small muted">Chargement…</p></div><button type="button" class="btn btn-ghost btn-sm ac-fbnew" data-fb>' + icon('megaphone') + ' Signaler un problème · Proposer une idée</button></div>' +
+    (acc.role === 'eleve' ? '<div class="card ac-profreq"><h3>' + icon('board') + ' Vous êtes professeur ?</h3><p class="small">Tapez le code professeur donné par l’administrateur : votre espace s’ouvre tout de suite (classes, devoirs, contenu à projeter).</p>' +
+      '<form class="ac-inline" data-form="profcode" novalidate><input class="input" name="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code professeur" aria-label="Code professeur">' +
+        '<button type="submit" class="btn">' + icon('check') + ' Valider</button></form><p class="ac-msg" role="alert" hidden></p>' +
       (u.profRequest ? '<p class="small ok-txt">' + icon('clock') + ' Demande envoyée. L’administrateur va la regarder.</p><button type="button" class="link-btn" data-ac="profreq" data-v="0">Annuler la demande</button>' :
-        '<button type="button" class="btn btn-ghost" data-ac="profreq" data-v="1">Demander l’accès professeur</button>') + '</div>' : '') +
+        '<p class="small muted">Pas de code ? <button type="button" class="link-btn" data-ac="profreq" data-v="1">Demander l’accès professeur</button></p>') + '</div>' : '') +
     section('ac-sec', 'lock', 'Sécurité') +
     '<div class="card"><details class="ac-det"><summary>' + icon('key') + (u.password === false ? ' Choisir un mot de passe' : ' Changer mon mot de passe') + '</summary>' +
       '<form class="ac-form" data-form="password" novalidate>' + (u.password === false ? '<p class="small muted">Ton compte utilise Google. Un mot de passe te permet aussi de te connecter avec ton e-mail.</p>' : pwField('old', 'Mot de passe actuel', 'current-password')) +
@@ -141,7 +146,14 @@ function mineHtml(cfg) {
         '<p class="ac-msg" role="alert" hidden></p><button type="submit" class="btn btn-danger">' + icon('trash') + ' Supprimer définitivement</button></form></details></div>';
 }
 
+function loadFeedback(root) {
+  api('GET', '/api/my/feedback').then(function (r) {
+    const box = root.querySelector('#ac-fblist');
+    if (box) box.innerHTML = r.ok ? myFeedbackHtml(r.list) : '<p class="small muted">' + esc(errorText(r)) + '</p>';
+  }, function () {});
+}
 function loadSpace(root) {
+  loadFeedback(root);
   api('GET', '/api/my/space').then(function (r) {
     if (!root.isConnected) return;
     if (!r.ok) { if (r.status === 401) { store.setAccount(null); draw(root, Object.assign({}, root._cfg, { user: null })); } return; }
@@ -230,6 +242,14 @@ function bind(root) {
         then(r);
       }, function () { busyBtn(btn, false); msg(errorText(netError())); });
     };
+    if (kind === 'profcode') {
+      go('POST', '/api/me/prof-code', { code: formVal(form, 'code') }, function (r) {
+        refreshUser(r.user);
+        toast('Votre espace professeur est ouvert.');
+        location.hash = '#/prof';
+      });
+      return;
+    }
     if (kind === 'join') {
       const sp = root.querySelector('[data-form="join"]');
       const join = function (t) { const m = root.querySelector('[data-msg="join"]'); m.textContent = t || ''; m.hidden = !t; };
@@ -269,7 +289,7 @@ function bind(root) {
 export function resetView(token) {
   return {
     title: 'Nouveau mot de passe',
-    html: view(['<div id="ac-root" class="ac"><section class="ac-hero">' + icon('key', 'ac-hero-ico') + '<h1>Choisis un nouveau mot de passe</h1><p>Ce lien vient de l’administrateur de Miftah et marche une seule fois.</p></section>' +
+    html: view(['<div id="ac-root" class="ac"><section class="ac-hero">' + icon('key', 'ac-hero-ico') + '<h1>Choisis un nouveau mot de passe</h1><p>Ce lien marche une seule fois. Choisis un mot de passe que tu n’utilises pas ailleurs.</p></section>' +
       '<div class="card ac-box"><form class="ac-form" data-form="reset" novalidate>' + pwField('password', 'Nouveau mot de passe', 'new-password') +
       '<p class="small muted ac-hint">Au moins 8 caractères, avec une lettre et un chiffre.</p><p class="ac-msg" role="alert" hidden></p>' +
       '<button type="submit" class="btn btn-accent btn-lg">' + icon('check') + ' Enregistrer et me connecter</button></form></div></div>']),

@@ -88,7 +88,8 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   the real extract in `extrait.texte` since the novel is public domain),
   `exams-reels.js` (real past regional exams: official questions, points and writing topic, with region/year/source;
   the novel extract is described, never copied; only add a real exam from a verified official paper), `exams-reels-b.js`
-  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). `exams-reels-c.js` (`REAL_EXAMS_C`: the 2021-2026 regional exams of every region, read from the official papers on jihawi.page,
+  (real exams on Le Dernier Jour and Antigone, sources on moutamadris; an exam on two works has `alsoBook`). `exams-reels-c.js` (`REAL_EXAMS_C`: the 2021-2026 regional exams of every region (`corrige: {url}` = the answers follow the official
+  « éléments de réponse » read on the paper, shown « Corrigé officiel » by `modelHtml()` in app.js; `libre: true` = the key accepts any justified answer), read from the official papers on jihawi.page,
   questions in our own words, BAM/Antigone extracts described, DJ extracts printed; `load.js` gives each work its own with `mine()`). Finished exams and
   scores are kept in `store.js` (`setExamDone`, `examStatus`). Method, figures, connectors, writing topics: `method.js`.
 - Progress: `public/js/progress.js` computes the mastery level per chapter (À découvrir → Maîtrisé, from read + quiz + exams
@@ -105,6 +106,9 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   `writing.js`, saved with `src: 'self'`). The essay AI returns `regleAr` (rule in Arabic) for each mistake.
 - Pages `#/a-propos` and `#/confidentialite` (`pages.js`), and on every page a footer `pageFoot()` with « Signaler une erreur »
   (a GitHub issue with only the page address and title: never ask for personal details; many users are minors).
+- « Signaler · Suggérer » (`report.js`, `openReport(kind)`, any `[data-fb]`): footer button `.pf-report`, account menu, sidebar `side-fb`. Kinds bug /
+  idee / contenu / autre, text + page + device only, sent to `POST /api/feedback` (table `feedback`, also without an account, rate-limited;
+  `FEEDBACK_EMAIL` in .env gets a copy once mail works). The student sees the replies in `#/compte` (« Mes messages à l’équipe », `GET /api/my/feedback`).
 - Share preview: Open Graph / Twitter tags in `index.html`, image `public/og.jpg` (1200×630, drawn from `tools/og.html`).
 - Quizzes are never in data order: `quizHtml()` shuffles questions and options (data-q / data-o keep the data indexes, « Aucun »…
   stays last), as do duels and the trial question. The word game shares the kinds out (`kindsFor()` / `varied()`), asks a new card's
@@ -148,6 +152,13 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
     `MAIL_FROM` on a verified domain; off without them, `MAIL_LOG=1` prints them in the terminal for tests). Each sign-in is kept in
     the `logins` table (method and time, no IP): admin page « Dernières connexions », history per user, verified tags.
   - Roles `eleve` / `prof` / `admin`. Teacher and admin pages say « vous », student pages « tu ».
+  - Teacher code: the admin creates, shows, turns off or renews it in `#/admin/profs` (table `site_settings`, key `prof_code`). A teacher opens
+    the public page `#/espace-prof` (`profJoinView()` in auth.js; link under the sign-in form): new account with the code (`profCode` on
+    register) or an existing account + code (`POST /api/me/prof-code`); a wrong or turned-off code is 403 `bad_prof_code`. `#/prof` (teach.js) starts
+    with « Expliquer le cours » (the works and the tools), classes are optional.
+  - Admin page in tabs (`adminView(tab)`, routes `#/admin/comptes|profs|cours|avis|annonces|journal`): Accueil (big numbers, to-do cards),
+    Comptes (every account, search, quick filters, `active=new` = created in 7 days), Professeurs (code), Cours, Messages (feedback: status, reply,
+    delete), Annonces, Classes et journal.
   - Sign-up asks Prénom + Nom only (no Élève / Professeur choice for now: the admin makes a teacher from `#/admin`). A student then finishes
     `#/inscription`: région, ville, lycée, filière are required (`profileComplete()`; `gate()` sends an incomplete student there).
     `sendInfo()` posts them to `POST /api/me/info` (table `student_info`): the admin and the student's teachers see them, never the photo.
@@ -195,6 +206,11 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
   - Countdown to the regional exam: `DEFAULT_EXAM_DATE`, editable in Réglages as `settings.examDate`.
 - Timed exam: 2 h, kept in `store.examRun`. The `exam` task marks each question, then the student gets a bulletin /20 kept with
   `setExamReport`. Help is hidden during the exam (`body.exam-live`).
+- « Apprendre à écrire » (`writeguide.js`, data `data/write-types.js`: `WRITE_TYPES`, 7 kinds argumentatif, récit, portrait, dialogue, lettre, journal,
+  plaidoyer): `#/ecrit/apprendre` and `#/ecrit/apprendre/:type` = 7 steps (définition, plan, outils, modèle commenté written by us, pièges, mini-quiz,
+  à toi), Arabic in `ar` / `pa` / 3rd item of a trap, real references in `sources`. Seen types in `settings.wrSeen`. The workspace shows
+  `tutorialFirst(topic)` (« Avant d’écrire ») until the kind is seen; `typeOfTopic()` picks the plan fields and the AI gets `genre` + `criteria`.
+  Topics `ty-<type>-<i>` are the practice topics of each kind (filter « Autres types de texte »).
 - Production écrite: `public/js/writing.js` (`#/ecrit` hub, `#/ecrit/:id` workspace). Topics = writing topics of every exam
   (real + mock) and `ESSAY_TOPICS`. Plan fields and the text autosave as notes (`plan:<id>:*`, `essay:<id>`). Mark /10 on the
   official grid: Discours /5 + Langue /5, via `/api/ai` task `essay` (fields `discours`, `langue`, `criteres`, `criteresLangue`,
@@ -227,12 +243,12 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - Coach « Du darija au français » `#/darija` (`darija.js`, data `data/calques.js`: `CALQUES` {f, c, r, ar, k} by `KINDS`): only for students
   with the Arabic translation on (`showAr()`; hidden from the menus otherwise). Task `darija` (French sentence, `motAMot`, `erreurs` →
   `store.addMistakes`) and a 2-option traps game (wrong answers go to « Mes fautes »).
-- « Ce que je prépare » (`study.js`, `store.study` = `{ mode: regional|controle, ch: {book: [n]}, reg: all|mine, date: {book: iso}, at }`, synced, merged by
+- « Ce que je prépare » (`study.js`, `store.study` = `{ mode: regional|controle, ch: {book: [n]}, reg: all|mine, rg, date: {book: iso}, at }`, synced, merged by
   `at`; also sent to `POST /api/me/study` (table `student_study`) so the admin sees it). Chosen at sign-up step 1 (« Que prépares-tu ? », `signupStudy()`),
   changed from the pill `#mode-btn` next to the logo or the home card `studyCard()` (both open `openStudySheet()`). Contrôle mode: chapters per work in
   the animated picker `pickerHtml()` (tiles, drag to paint, « Jusqu'au chapitre » / « Au choix », quick chips, live counts); `scope(book)` / `inScope()` then
   drive the home plan (`ctrlPlan()`), journey (`.off` stations), book page (`ch-off`), revision, exams, bank, « Réponds, prouve », devoir (« Mon contrôle »)
-  and games. Region focus « Ma région » (`regionOn()`): `examShown(e)` hides the real exams of other regions everywhere (mocks stay; a region with no real
+  and games. Region focus « Ma région » (`regionOn()`; the region is `focusRegion()` = `study.rg` picked in the sheet, else the profile region): `examShown(e)` hides the real exams of other regions everywhere (mocks stay; a region with no real
   exam, like Marrakech-Safi, gets a note). Clicks use `data-st` (document listeners in study.js).
 - « Ajouter un cours » `#/cours/ajouter` (`mylessons.js`): a lesson of the class missing from Miftah. 1-4 photos, each read by the AI (task `scan`, 2 credits,
   photo never kept), the text is editable, then task `lesson` (2 credits) writes `{ titre, resume, resumeAr, essentiel, parties [{h,p}], exemples, astuce, quiz,
@@ -244,7 +260,8 @@ programme: La Boîte à merveilles (Sefrioui), Le Dernier Jour d'un condamné (H
 - « Ma note estimée » `#/note` (`estimate.js`, `noteCard()` on the home and progress pages): question part = `qstats` per type pulled to
   50 % (k = 3), weighted by each type's share of real-exam points; writing = last 3 marked essays (prior 4.5); finished exam reports
   blended in; margin shrinks with practice; « Le plus rentable cette semaine » ranks types, the essay and frequent chapters not mastered.
-- Cours en direct: `public/js/live.js` (`#/direct`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). Morocco time is
+- Cours en direct: `public/js/live.js` (`#/direct`) and `data/live.js` (Mon/Wed/Fri 22:00–23:30). `LIVE.open = false` for now: `#/direct` shows
+  « bientôt » (`soonView()`), the sidebar link is marked `nav-soon` and teach.js hides the scheduling. Morocco time is
   computed from UTC with the Ramadan UTC+0 table (`GMT_PERIODS`), never from the phone's time-zone data (often outdated).
   Teachers schedule sessions with a room link in `#/prof` (listed on `#/direct` by `liveSessions()`); the home page shows `liveBanner()`.
   The room of a session is `#/direct/seance/:id` (`liveroom.js`): the video link, and comments written during the session

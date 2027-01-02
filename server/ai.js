@@ -16,7 +16,7 @@ const FACTORIES = {
 
 const TASKS = ['correct', 'essay', 'ask', 'ocr', 'exam', 'drill', 'these', 'plan', 'rewrite', 'darija', 'prouve', 'scan', 'lesson'];
 const LANGS = ['fr', 'ar', 'darija'];
-const LIMITS = { book: 120, chapterTitle: 200, context: 9000, question: 1500, model: 2000, answer: 5000, sujet: 1000, notes: 14000 };
+const LIMITS = { book: 120, chapterTitle: 200, context: 9000, question: 1500, model: 2000, answer: 5000, sujet: 1000, notes: 14000, genre: 60, criteria: 1500 };
 const MAX_IMAGE = 1400000; // characters of the data: URL (≈ 1 MB photo)
 
 // ---- providers in order, each one paused for a while after a failure
@@ -152,7 +152,8 @@ function buildPrompt(p) {
   }
   if (p.task === 'essay') {
     return [
-      'Sujet de production écrite (texte argumentatif d’une quinzaine de lignes) : ' + p.sujet,
+      'Sujet de production écrite (' + (p.genre ? p.genre : 'texte argumentatif') + ' d’une quinzaine de lignes) : ' + p.sujet,
+      p.genre && p.criteria ? 'Ce n’est pas forcément un texte argumentatif : juge le discours selon les règles de ce type de texte : ' + p.criteria + '. Garde les trois critères du discours (consigne 2, cohérence 2, structure 1) en les adaptant à ce type.' : '',
       '<texte_eleve>\n' + p.answer + '\n</texte_eleve>',
       'Note la copie sur 10 avec la grille officielle de l’examen régional :',
       '- Discours sur 5 : conformité à la consigne (2), cohérence de l’argumentation : arguments, exemples, connecteurs (2), structure du texte : introduction, développement, conclusion (1).',

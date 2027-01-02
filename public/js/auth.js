@@ -17,8 +17,8 @@ const NEXT = 'miftah:next';
 export function rememberNext(path) {
   try { if (path && !/^\/(connexion|compte\/creer|mot-de-passe-oublie|verifier|reinitialiser)/.test(path)) sessionStorage.setItem(NEXT, '#' + path); } catch (e) { /* private mode */ }
 }
-function takeNext() {
-  let n = '#/';
+function takeNext(role) {
+  let n = role === 'prof' ? '#/prof' : '#/';
   try { n = sessionStorage.getItem(NEXT) || '#/'; sessionStorage.removeItem(NEXT); } catch (e) { /* private mode */ }
   return /^#\/[\w\/:.-]*$/.test(n) ? n : '#/';
 }
@@ -30,7 +30,7 @@ export function finishSignIn(user, isNew, cfg) {
     toast(isNew ? 'Bienvenue ' + user.name + ' ! Ton compte est créé.' : 'Bon retour, ' + user.name + ' !');
     if (isNew && cfg && cfg.mail && !user.verified) { location.hash = '#/verifier'; return; }
     if (!store.profile() && user.role === 'eleve') { location.hash = '#/inscription'; return; }
-    location.hash = takeNext();
+    location.hash = takeNext(user.role);
   });
 }
 
@@ -165,6 +165,7 @@ function formHtml(signup, cfg) {
       '<button type="submit" class="btn btn-accent btn-lg ac-submit">' + (signup ? icon('user') + ' Créer mon compte' : icon('lock') + ' Se connecter') + '</button>' +
     '</form>' +
     '<p class="au-switch">' + (signup ? 'Tu as déjà un compte ? <a href="#/connexion">Se connecter</a>' : 'Pas encore de compte ? <a href="#/compte/creer">Créer un compte</a>') + '</p></div>' +
+    '<a class="au-prof-link" href="#/espace-prof">' + icon('board') + '<span><b>Vous êtes professeur ?</b> Entrez avec votre code professeur</span>' + icon('arrow') + '</a>' +
     '<p class="small muted au-privacy">' + icon('lock') + ' Ta photo reste sur ton téléphone. Ton professeur voit seulement ton travail, jamais tes notes personnelles.</p>';
 }
 
@@ -314,6 +315,108 @@ export function verifyView() {
             if (r.ok) msg('Nouveau code envoyé.', true); else msg(errorText(r));
           }, function () { busyBtn(el, false); msg(errorText(netError())); });
         });
+      });
+    }
+  };
+}
+
+// ---------------------------------------------------------------- #/espace-prof: a teacher enters with the teacher code
+// The admin gives the code (#/admin/profs). A new teacher creates the account with it; a teacher who already has an account
+// signs in, then types the code. No student steps: the teacher goes straight to #/prof.
+function profPerks() {
+  return '<h2>L’espace professeur de Miftah</h2>' +
+    '<ul class="au-perks">' +
+      '<li>' + icon('book-open') + '<span><b>Expliquer le cours</b> : les 3 œuvres chapitre par chapitre, à projeter en classe</span></li>' +
+      '<li>' + icon('cap') + '<span><b>Les leçons du programme</b> avec exercices corrigés</span></li>' +
+      '<li>' + icon('exam') + '<span><b>Les examens régionaux</b> et leurs éléments de correction</span></li>' +
+      '<li>' + icon('users') + '<span><b>Vos classes</b> (facultatif) : devoirs et suivi des élèves</span></li>' +
+    '</ul><p class="au-free">' + icon('lock') + ' Accès avec le code professeur donné par l’administrateur</p>';
+}
+const PJ = { tab: 'new' };
+function profCodeField() {
+  return '<label class="ac-field pj-code"><span>' + icon('key') + ' Code professeur</span><input class="input" name="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" required></label>';
+}
+function profForms(cfg) {
+  const signed = !!cfg.user;
+  if (signed) {
+    return '<div class="card au-card pj-card"><h1>' + icon('board') + ' Espace professeur</h1>' +
+      '<p class="muted au-lead">Vous êtes connecté avec <b>' + esc(cfg.user.email) + '</b>. Tapez le code professeur pour ouvrir votre espace.</p>' +
+      '<form class="ac-form" data-pj="code" novalidate>' + profCodeField() + '<p class="ac-msg" role="alert" hidden></p>' +
+      '<button type="submit" class="btn btn-accent btn-lg ac-submit">' + icon('check') + ' Ouvrir mon espace</button></form></div>';
+  }
+  const tab = function (id, label) { return '<button type="button" data-pj="tab" data-v="' + id + '" class="' + (PJ.tab === id ? 'on' : '') + '" aria-pressed="' + (PJ.tab === id) + '">' + label + '</button>'; };
+  return '<div class="card au-card pj-card"><h1>' + icon('board') + ' Espace professeur</h1>' +
+    '<p class="muted au-lead">Une seule fois : votre code professeur. Ensuite, vous vous connectez comme d’habitude.</p>' +
+    '<div class="seg pj-tabs" role="group" aria-label="Votre situation">' + tab('new', 'Je n’ai pas de compte') + tab('old', 'J’ai déjà un compte') + '</div>' +
+    (PJ.tab === 'new' ?
+      '<form class="ac-form pj-in" data-pj="new" novalidate>' +
+        '<div class="au-two">' + field('first', 'Prénom', 'text', 'given-name', '', 30) + field('last', 'Nom', 'text', 'family-name', '', 30) + '</div>' +
+        field('email', 'Adresse e-mail', 'email', 'email', 'vous@exemple.com', 200) + pwField('password', 'Mot de passe (8 caractères, une lettre, un chiffre)', 'new-password') +
+        profCodeField() +
+        '<label class="au-check"><input type="checkbox" name="ok" required> <span>J’accepte la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>' +
+        '<p class="ac-msg" role="alert" hidden></p><button type="submit" class="btn btn-accent btn-lg ac-submit">' + icon('check') + ' Créer mon espace professeur</button></form>' :
+      '<form class="ac-form pj-in" data-pj="old" novalidate>' + field('email', 'Adresse e-mail', 'email', 'username', 'vous@exemple.com', 200) +
+        pwField('password', 'Mot de passe', 'current-password') + profCodeField() +
+        '<p class="ac-msg" role="alert" hidden></p><button type="submit" class="btn btn-accent btn-lg ac-submit">' + icon('lock') + ' Me connecter et ouvrir mon espace</button>' +
+        '<p class="au-forgot"><a href="#/mot-de-passe-oublie">Mot de passe oublié ?</a> · Compte Google : connectez-vous sur <a href="#/connexion">la page de connexion</a>, puis revenez ici.</p></form>') +
+    '</div><p class="small muted au-privacy">' + icon('shield') + ' Pas de code ? Demandez-le à l’administrateur de Miftah (bouton « Signaler · Suggérer » en bas de page).</p>';
+}
+export function profJoinView() {
+  return {
+    title: 'Espace professeur',
+    html: shell('<div id="au-box">' + loading() + '</div>', profPerks()),
+    after: function () {
+      const box = document.getElementById('au-box'), root = document.getElementById('au-root');
+      bindCommon(root);
+      let cfg = null;
+      const paint = function () { box.innerHTML = profForms(cfg); };
+      serverConfig(true).then(function (c) {
+        if (!box.isConnected) return;
+        cfg = c;
+        if (!c.accounts) { box.innerHTML = noServer(c); return; }
+        if (c.user && (c.user.role === 'prof' || c.user.role === 'admin')) { location.hash = '#/prof'; return; }
+        paint();
+      });
+      box.addEventListener('click', function (ev) {
+        const t = ev.target.closest('[data-pj="tab"]');
+        if (!t) return;
+        PJ.tab = t.getAttribute('data-v'); paint();
+      });
+      box.addEventListener('submit', function (ev) {
+        const form = ev.target.closest('form[data-pj]');
+        if (!form) return;
+        ev.preventDefault();
+        const k = form.getAttribute('data-pj'), msg = msgOf(form), btn = form.querySelector('[type="submit"]');
+        const code = formVal(form, 'code').trim();
+        if (code.replace(/[^a-z0-9]/gi, '').length < 6) { msg('Tapez le code professeur (8 lettres et chiffres).'); return; }
+        const fail = function (r) { busyBtn(btn, false); msg(errorText(r)); };
+        const enter = function (user) {
+          signedIn(user).then(function () {
+            serverConfig(true);
+            toast('Bienvenue dans votre espace professeur' + (user.name ? ', ' + user.name : '') + ' !');
+            location.hash = '#/prof';
+          });
+        };
+        const withCode = function () {
+          return api('POST', '/api/me/prof-code', { code: code }).then(function (r) { if (!r.ok) { fail(r); return; } enter(r.user); }, function () { fail(netError()); });
+        };
+        msg(''); busyBtn(btn, true);
+        if (k === 'code') { withCode(); return; }
+        const body = { email: formVal(form, 'email').trim(), password: formVal(form, 'password') };
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { busyBtn(btn, false); msg('Vérifiez l’adresse e-mail.'); return; }
+        if (k === 'new') {
+          body.firstName = formVal(form, 'first').trim(); body.lastName = formVal(form, 'last').trim(); body.profCode = code;
+          if (body.firstName.length < 2 || body.lastName.length < 2) { busyBtn(btn, false); msg('Écrivez votre prénom et votre nom.'); return; }
+          if (strength(body.password).score < 3) { busyBtn(btn, false); msg('Le mot de passe doit avoir au moins 8 caractères, avec une lettre et un chiffre.'); return; }
+          if (!form.querySelector('[name="ok"]').checked) { busyBtn(btn, false); msg('Cochez la case pour accepter la politique de confidentialité.'); return; }
+          api('POST', '/api/auth/register', body).then(function (r) { if (!r.ok) { fail(r); return; } enter(r.user); }, function () { fail(netError()); });
+        } else {
+          api('POST', '/api/auth/login', body).then(function (r) {
+            if (!r.ok) { fail(r); return; }
+            if (r.user.role === 'prof' || r.user.role === 'admin') { enter(r.user); return; }
+            withCode();
+          }, function () { fail(netError()); });
+        }
       });
     }
   };

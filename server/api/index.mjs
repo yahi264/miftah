@@ -142,6 +142,19 @@ async function promote(ctx, user) {
   }
   return user;
 }
+// ---- settings of the site (site_settings): the teacher code
+async function setting(db, k) { const r = await db.prepare('SELECT v FROM site_settings WHERE k = ?').bind(k).first(); return r ? r.v : null; }
+async function putSetting(db, k, v, now) {
+  await db.prepare('INSERT INTO site_settings (k, v, updated) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = excluded.updated').bind(k, String(v), now).run();
+}
+function cleanCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
+// the code a teacher types to open a teacher account: set by the admin, can be turned off; 8 tries an hour per address
+async function checkProfCode(ctx, code) {
+  await limit(ctx, 'pcode:' + ctx.ip, 8, 60 * 60000);
+  const db = ctx.env.DB, c = cleanCode(code);
+  const real = await setting(db, 'prof_code'), on = await setting(db, 'prof_code_on');
+  if (!c || !real || on !== '1' || (await sha256(c)) !== (await sha256(real))) fail(403, 'bad_prof_code');
+}
 function publicUser(u) {
   return { id: u.id, email: u.email, name: u.name, role: u.role, google: !!u.google_sub, password: !!u.pass_hash,
     verified: !!u.verified, profRequest: !!u.prof_request, created: u.created };
@@ -173,8 +186,11 @@ on('POST', '/api/auth/register', null, async function (ctx) {
   await limit(ctx, 'reg:' + ctx.ip, 8, 60 * 60000);
   const db = ctx.env.DB;
   if (await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()) fail(409, 'email_taken');
-  const r = await db.prepare('INSERT INTO users (email, name, pass_hash, prof_request, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(email, name, await hashPassword(password), b.asProf ? 1 : 0, ctx.now, ctx.now).run();
+  const asProf = !!b.profCode;
+  if (asProf) await checkProfCode(ctx, b.profCode);
+  const r = await db.prepare('INSERT INTO users (email, name, pass_hash, role, prof_request, created, last_seen) VALUES (?, ?, ?, ?, 0, ?, ?)')
+    .bind(email, name, await hashPassword(password), asProf ? 'prof' : 'eleve', ctx.now, ctx.now).run();
+  if (asProf) await db.prepare('INSERT INTO audit (actor_id, action, target, created) VALUES (?, ?, ?, ?)').bind(r.meta.last_row_id, 'prof-code', email, ctx.now).run();
   await db.prepare('INSERT INTO student_info (user_id, first_name, last_name, updated) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING').bind(r.meta.last_row_id, first, last, ctx.now).run();
   const user = await promote(ctx, await db.prepare('SELECT * FROM users WHERE id = ?').bind(r.meta.last_row_id).first());
   await startSession(ctx, user, 'inscription');
@@ -360,6 +376,15 @@ on('POST', '/api/me/name', 'eleve', async function (ctx) {
   return {};
 });
 
+// an account that already exists (e-mail or Google) becomes a teacher account with the code
+on('POST', '/api/me/prof-code', 'eleve', async function (ctx) {
+  if (ctx.user.role !== 'eleve') return { user: publicUser(ctx.user) };
+  await checkProfCode(ctx, ctx.body.code);
+  await ctx.env.DB.prepare('UPDATE users SET role = ?, prof_request = 0 WHERE id = ?').bind('prof', ctx.user.id).run();
+  await audit(ctx, 'prof-code', ctx.user.email);
+  ctx.user.role = 'prof'; ctx.user.prof_request = 0;
+  return { user: publicUser(ctx.user) };
+});
 on('POST', '/api/me/prof-request', 'eleve', async function (ctx) {
   if (ctx.user.role !== 'eleve') return {};
   await ctx.env.DB.prepare('UPDATE users SET prof_request = ? WHERE id = ?').bind(ctx.body.cancel ? 0 : 1, ctx.user.id).run();
@@ -384,6 +409,7 @@ async function deleteUser(db, id) {
     db.prepare('DELETE FROM privacy WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM user_lessons WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM student_study WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM feedback WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id),
     db.prepare('DELETE FROM lives WHERE teacher_id = ?').bind(id),
@@ -952,6 +978,9 @@ on('GET', '/api/admin/stats', 'admin', async function (ctx) {
     studyCtrl: await one('SELECT COUNT(*) AS n FROM student_study WHERE mode = ?', 'controle'),
     studyRegional: await one('SELECT COUNT(*) AS n FROM student_study WHERE mode = ?', 'regional'),
     studyRegion: await one('SELECT COUNT(*) AS n FROM student_study WHERE reg = ?', 'mine'),
+    feedbackNew: await one('SELECT COUNT(*) AS n FROM feedback WHERE status = ?', 'new'),
+    feedbackAll: await one('SELECT COUNT(*) AS n FROM feedback'),
+    profCodeOn: (await setting(db, 'prof_code_on')) === '1' && !!(await setting(db, 'prof_code')),
     // the latest sign-ins on the site, newest first
     recent: (await db.prepare('SELECT l.method, l.created, u.id, u.name, u.email, u.role, u.verified FROM logins l JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 15').all()).results
   };
@@ -971,12 +1000,13 @@ on('GET', '/api/admin/users', 'admin', async function (ctx) {
   if (act === 'online') { where.push('u.id IN (SELECT user_id FROM sessions WHERE expires > ? AND expires <= ?)'); args.push(ctx.now, ctx.now + IDLE_MS); }
   else if (act === 'day' || act === 'week' || act === 'month') { where.push('u.last_seen > ?'); args.push(ctx.now - (act === 'day' ? 1 : act === 'week' ? 7 : 30) * DAY); }
   else if (act === 'inactive') { where.push('(u.last_seen IS NULL OR u.last_seen <= ?)'); args.push(ctx.now - 30 * DAY); }
+  else if (act === 'new') { where.push('u.created > ?'); args.push(ctx.now - 7 * DAY); }
   const fil = str(sp.get('filiere') || '', 30), reg = str(sp.get('region') || '', 30);
   if (fil) { where.push('s.filiere = ?'); args.push(fil); }
   if (reg) { where.push('s.region = ?'); args.push(reg); }
   const w = ' FROM users u LEFT JOIN student_info s ON s.user_id = u.id' + (where.length ? ' WHERE ' + where.join(' AND ') : '');
   const total = (await ctx.env.DB.prepare('SELECT COUNT(*) AS n' + w).bind(...args).first()).n;
-  const rows = (await ctx.env.DB.prepare('SELECT u.id, u.email, u.name, u.role, u.disabled, u.verified, u.prof_request, u.created, u.last_seen, u.google_sub IS NOT NULL AS google, s.city, s.school, s.filiere, s.region' + w + ' ORDER BY ' + (act && act !== 'inactive' ? 'u.last_seen DESC' : 'u.id DESC') + ' LIMIT 50 OFFSET ?')
+  const rows = (await ctx.env.DB.prepare('SELECT u.id, u.email, u.name, u.role, u.disabled, u.verified, u.prof_request, u.created, u.last_seen, u.google_sub IS NOT NULL AS google, s.city, s.school, s.filiere, s.region' + w + ' ORDER BY ' + (act && act !== 'inactive' && act !== 'new' ? 'u.last_seen DESC' : 'u.id DESC') + ' LIMIT 50 OFFSET ?')
     .bind(...args, page * 50).all()).results;
   return { total: total, page: page, users: rows };
 });
@@ -1149,6 +1179,7 @@ on('POST', '/api/me/study', 'eleve', async function (ctx) {
   LESSON_BOOKS.slice(0, 3).forEach(function (k) {
     if (Array.isArray(sc[k])) out[k] = sc[k].map(function (n) { return parseInt(n, 10); }).filter(function (n) { return n >= 1 && n <= 60; }).slice(0, 60);
   });
+  if (typeof b.rg === 'string' && /^[a-z]{2,12}$/.test(b.rg)) out._rg = b.rg;
   await ctx.env.DB.prepare('INSERT INTO student_study (user_id, mode, scope, reg, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET mode = excluded.mode, scope = excluded.scope, reg = excluded.reg, updated = excluded.updated')
     .bind(ctx.user.id, b.mode === 'controle' ? 'controle' : 'regional', JSON.stringify(out), b.reg === 'mine' ? 'mine' : 'all', ctx.now).run();
   return {};
@@ -1196,3 +1227,76 @@ export async function accountId(req, env) {
   const row = await env.DB.prepare('SELECT s.user_id, s.expires FROM sessions s WHERE s.token_hash = ?').bind(await sha256(token)).first();
   return row && row.expires > Date.now() ? 'u' + row.user_id : null;
 }
+
+// ---------------------------------------------------------------- « Signaler / Suggérer » (feedback.js)
+const FB_KINDS = ['bug', 'idee', 'contenu', 'autre'];
+const FB_FR = { bug: 'Un problème', idee: 'Une idée', contenu: 'Une erreur dans le contenu', autre: 'Autre chose' };
+const FB_STATUS = ['new', 'seen', 'done'];
+on('POST', '/api/feedback', null, async function (ctx) {
+  const b = ctx.body;
+  const kind = FB_KINDS.indexOf(b.kind) !== -1 ? b.kind : 'autre';
+  const text = str(b.text || '', 2000).trim();
+  if (text.length < 5) fail(400, 'too_short');
+  await limit(ctx, 'fb:' + ctx.ip, 6, 60 * 60000);
+  if (ctx.user) await limit(ctx, 'fbu:' + ctx.user.id, 10, DAY);
+  const page = str(b.page || '', 200).replace(/[^\w\/#:.\-?=&%]/g, ''), device = str(b.device || '', 120);
+  const r = await ctx.env.DB.prepare('INSERT INTO feedback (user_id, kind, text, page, device, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(ctx.user ? ctx.user.id : null, kind, text, page, device, ctx.now, ctx.now).run();
+  // a copy by e-mail to the address chosen by the owner of the site
+  if (ctx.env.FEEDBACK_EMAIL && mailOn(ctx.env)) {
+    try {
+      await sendMail(ctx.env, ctx.env.FEEDBACK_EMAIL, 'Miftah · ' + FB_FR[kind] + ' (n° ' + r.meta.last_row_id + ')', [
+        FB_FR[kind] + (ctx.user ? ' envoyé par ' + ctx.user.name + ' (' + ctx.user.role + ', compte n° ' + ctx.user.id + ')' : ' envoyé par un visiteur sans compte') + '.',
+        'Page : ' + (page || 'inconnue') + (device ? ' · ' + device : ''),
+        text
+      ], null, null, true);
+    } catch (e) { console.error('[mail] feedback', e && e.message); }
+  }
+  return { id: r.meta.last_row_id };
+});
+on('GET', '/api/my/feedback', 'eleve', async function (ctx) {
+  return { list: (await ctx.env.DB.prepare('SELECT id, kind, text, page, status, reply, created, updated FROM feedback WHERE user_id = ? ORDER BY id DESC LIMIT 20').bind(ctx.user.id).all()).results };
+});
+on('GET', '/api/admin/feedback', 'admin', async function (ctx) {
+  const st = FB_STATUS.indexOf(ctx.url.searchParams.get('status')) !== -1 ? ctx.url.searchParams.get('status') : '';
+  const rows = (await ctx.env.DB.prepare('SELECT f.*, u.name, u.role FROM feedback f LEFT JOIN users u ON u.id = f.user_id' + (st ? ' WHERE f.status = ?' : '') +
+    ' ORDER BY (f.status = \'new\') DESC, f.id DESC LIMIT 200').bind(...(st ? [st] : [])).all()).results;
+  return { list: rows };
+});
+on('PATCH', '/api/admin/feedback/:id', 'admin', async function (ctx, p) {
+  const b = ctx.body, db = ctx.env.DB;
+  const f = await db.prepare('SELECT id, status, reply FROM feedback WHERE id = ?').bind(p.id).first();
+  if (!f) fail(404, 'not_found');
+  const status = FB_STATUS.indexOf(b.status) !== -1 ? b.status : f.status;
+  const reply = typeof b.reply === 'string' ? str(b.reply, 1000).trim() : f.reply;
+  await db.prepare('UPDATE feedback SET status = ?, reply = ?, updated = ? WHERE id = ?').bind(status, reply, ctx.now, p.id).run();
+  await audit(ctx, 'feedback:' + status, 'n° ' + p.id);
+  return {};
+});
+on('DELETE', '/api/admin/feedback/:id', 'admin', async function (ctx, p) {
+  await ctx.env.DB.prepare('DELETE FROM feedback WHERE id = ?').bind(p.id).run();
+  await audit(ctx, 'feedback-delete', 'n° ' + p.id);
+  return {};
+});
+
+// ---------------------------------------------------------------- the teacher code, for the admin
+on('GET', '/api/admin/prof-code', 'admin', async function (ctx) {
+  const db = ctx.env.DB;
+  const row = await db.prepare('SELECT v, updated FROM site_settings WHERE k = ?').bind('prof_code').first();
+  const teachers = (await db.prepare('SELECT u.id, u.name, u.email, u.created, u.last_seen, (SELECT COUNT(*) FROM classes c WHERE c.teacher_id = u.id) AS classes FROM users u WHERE u.role = ? ORDER BY u.id DESC LIMIT 100').bind('prof').all()).results;
+  return { code: row ? row.v : '', updated: row ? row.updated : null, on: (await setting(db, 'prof_code_on')) === '1', teachers: teachers };
+});
+on('POST', '/api/admin/prof-code', 'admin', async function (ctx) {
+  const db = ctx.env.DB, a = ctx.body.action;
+  if (a === 'new') {
+    const code = randomCode(4) + '-' + randomCode(4);
+    await putSetting(db, 'prof_code', code.replace('-', ''), ctx.now);
+    await putSetting(db, 'prof_code_on', '1', ctx.now);
+    await audit(ctx, 'prof-code-new', '');
+  } else if (a === 'on' || a === 'off') {
+    if (a === 'on' && !(await setting(db, 'prof_code'))) fail(400, 'no_code');
+    await putSetting(db, 'prof_code_on', a === 'on' ? '1' : '0', ctx.now);
+    await audit(ctx, 'prof-code-' + a, '');
+  } else fail(400, 'bad_action');
+  return {};
+});

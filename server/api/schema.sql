@@ -250,3 +250,25 @@ CREATE TABLE IF NOT EXISTS student_study (
   reg TEXT NOT NULL DEFAULT 'all',
   updated INTEGER NOT NULL
 );
+-- settings of the site kept by the admin: prof_code = the code a teacher types to open a teacher account (#/espace-prof),
+-- prof_code_on = 1 / 0
+CREATE TABLE IF NOT EXISTS site_settings (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
+-- problems and suggestions sent with the « Signaler / Suggérer » button (feedback.js): the page, the kind and the text only.
+-- user_id is null for a visitor. status: new, seen, done. Forwarded by e-mail to FEEDBACK_EMAIL when the mail service is on
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,
+  page TEXT NOT NULL DEFAULT '',
+  device TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'new',
+  reply TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS feedback_status ON feedback(status);

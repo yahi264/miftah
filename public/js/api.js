@@ -57,6 +57,8 @@ const MSG = {
   self: 'Tu ne peux pas faire ça sur ton propre compte.',
   confirm: 'Écris SUPPRIMER pour confirmer.',
   login_required: 'Connecte-toi d’abord.',
+  bad_prof_code: 'Ce code professeur n’est pas le bon. Demandez-le à l’administrateur de Miftah.',
+  no_code: 'Créez d’abord un code professeur.',
   forbidden: 'Cette page est réservée.',
   too_large: 'Trop de données à envoyer.',
   accounts_off: 'Les comptes ne sont pas encore ouverts sur cette version du site.',

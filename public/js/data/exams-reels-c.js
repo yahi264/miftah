@@ -181,15 +181,15 @@ export const REAL_EXAMS_C = [
         model: 'a) Une comparaison (« comme la lame »). b) Elle montre que le regard d’Hémon est méchant et haineux : il blesse Créon comme une arme.' },
       { q: 'Relevez deux mots du champ lexical de la souffrance.', pts: 1, keys: ['plainte|gémit|supplie|saignent|cri|trembl'],
         model: 'Par exemple : « plaintes », « gémit », « saignent », « supplie », « tremblant ».' },
-      { q: 'Créon a fait emmurer Antigone dans un trou. Que pensez-vous de cette punition ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS,
+      { q: 'Créon a fait emmurer Antigone dans un trou. Que pensez-vous de cette punition ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS, libre: true,
         model: 'Je la trouve cruelle et inhumaine : Antigone n’a fait qu’enterrer son frère. Une punition doit être juste et proportionnée, pas une mort lente dans le noir.' },
-      { q: 'Le Messager raconte une scène terrible. Pensez-vous qu’il faudrait la jouer sur scène ? Pourquoi ?', pts: 1, keys: AVIS,
+      { q: 'Le Messager raconte une scène terrible. Pensez-vous qu’il faudrait la jouer sur scène ? Pourquoi ?', pts: 1, keys: AVIS, libre: true,
         model: 'Non : dans la tragédie, la mort violente n’est pas montrée par bienséance ; le récit du Messager laisse le spectateur imaginer l’horreur, ce qui la rend encore plus forte.' }
     ],
     writing: {
       sujet: 'De nos jours, certaines personnes manquent d’indulgence envers les personnes âgées : elles ne leur pardonnent pas facilement leurs erreurs. Qu’en pensez-vous ? Rédigez un texte argumentatif où vous développez votre point de vue à l’aide d’arguments et d’exemples pertinents.',
       ar: 'في أيامنا هذه، يفتقر بعض الناس إلى التسامح مع كبار السن: فلا يغفرون لهم أخطاءهم بسهولة. ما رأيك؟ اكتب نصا حجاجيا تعرض فيه وجهة نظرك بحجج وأمثلة وجيهة.',
-      grille: GRILLE,
+      grille: 'Discours 5 pts (respect de la consigne 1 · cohérence des idées 2 · organisation du texte 2) · Langue 5 pts (syntaxe 2 · orthographe 1 · vocabulaire 1 · conjugaison 1)',
       plan: ['Introduction : Hémon ne pardonne pas à son vieux père. Faut-il être indulgent avec les personnes âgées ?',
         'Pourquoi certains ne pardonnent pas : l’erreur a fait du mal, l’âge n’excuse pas tout.',
         'Mon avis : il faut être indulgent : l’âge, la fatigue, l’expérience d’une autre époque, ce qu’ils nous ont donné ; le respect est une valeur de notre culture.',
@@ -201,7 +201,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, pardonner aux personnes âgées, c’est les respecter. On peut leur dire ce qui ne va pas, mais toujours avec douceur.'
       ]
     },
-    source: src('draa-tafilalet-2024')
+    source: src('draa-tafilalet-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D8%AF%D8%B1%D8%B9%D8%A9-%D8%AA%D8%A7%D9%81%D9%8A%D9%84%D8%A7%D9%84%D8%AA-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D8%A9-%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D9%8A%D8%A9.pdf' }
   },
 
 // ------------------------------------------------------------ Laâyoune-Sakia El Hamra 2024 · La Boîte à merveilles
@@ -360,10 +361,10 @@ export const REAL_EXAMS_C = [
       { q: '« Le Garde, répète lentement de sa grosse voix en écrivant. » Ces répétitions donnent-elles à la scène une tonalité comique, tragique ou satirique ?', pts: 1, keys: ['comique'],
         model: 'Une tonalité comique : le Garde, lent et maladroit, répète mot à mot les paroles d’amour d’Antigone, ce qui crée un décalage presque grotesque avec la gravité du moment.' },
       { q: '« Je ne sais plus pourquoi je meurs » est répété deux fois. Quelle est cette figure de style ? Que veut-elle nous apprendre sur Antigone ? (0,5 + 0,5)', pts: 1, keys: ['répétition|anaphore', 'doute|perdue|désarroi|seule|peur'],
-        model: 'C’est une répétition. Elle montre le doute et le désarroi d’Antigone : seule face à la mort, elle ne trouve plus de sens à son sacrifice.' },
-      { q: 'Antigone dit : « Et Créon avait raison… ». Pensez-vous qu’elle a changé d’avis ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS,
+        model: 'C’est une répétition (une anaphore). Elle montre le doute d’Antigone : seule face à la mort, elle a peur, elle regrette et trouve son sacrifice absurde.' },
+      { q: 'Antigone dit : « Et Créon avait raison… ». Pensez-vous qu’elle a changé d’avis ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS, libre: true,
         model: 'Elle doute, mais elle ne change pas vraiment d’avis : elle fait effacer cette phrase de la lettre et va jusqu’au bout de son refus. Ce moment de faiblesse la rend plus humaine.' },
-      { q: 'Antigone a toujours dit « non » à Créon. Comment la trouvez-vous dans ce passage ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS,
+      { q: 'Antigone a toujours dit « non » à Créon. Comment la trouvez-vous dans ce passage ? Répondez en deux ou trois lignes.', pts: 1, keys: AVIS, libre: true,
         model: 'Je la trouve fragile et touchante : l’héroïne révoltée devient une jeune fille qui a peur, qui aime et qui regrette la vie. Elle reste pourtant courageuse, puisqu’elle accepte sa mort.' }
     ],
     writing: {
@@ -381,7 +382,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, il faut être ferme sur l’essentiel mais souple sur le reste : la sagesse, c’est de savoir faire la différence.'
       ]
     },
-    source: src('casablanca-settat-2024')
+    source: src('casablanca-settat-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D8%A8%D9%86%D9%8A-%D8%A7%D9%84%D8%AF%D8%A7%D8%B1-%D8%A7%D9%84%D8%A8%D9%8A%D8%B6%D8%A7%D8%A1-%D8%B3%D8%B7%D8%A7%D8%AA.pdf' }
   },
 
 // ------------------------------------------------------------ Béni Mellal-Khénifra 2024 · La Boîte à merveilles
@@ -406,15 +408,15 @@ export const REAL_EXAMS_C = [
         model: 'a) Non, il partage l’avis de sa mère. b) « J’étais tacitement de son avis » ; il dit aussi que ces pratiques relèvent du « domaine démoniaque ».' },
       { q: 'a) Dans la fin du texte, la mère paraît-elle indifférente ou prudente ? b) Relevez ce qui le justifie. (0,5 × 2)', pts: 1, keys: ['prudente', 'méfiance|secrets|divulgu'],
         model: 'a) Prudente. b) Le texte parle de la « méfiance » de la mère et de sa peur de voir ses pauvres secrets divulgués.' },
-      { q: 'La peur de la mère de voir ses secrets divulgués vous semble-t-elle justifiée ? Pourquoi ?', pts: 1, keys: AVIS,
+      { q: 'La peur de la mère de voir ses secrets divulgués vous semble-t-elle justifiée ? Pourquoi ?', pts: 1, keys: AVIS, libre: true,
         model: 'Oui : dans une maison où vivent plusieurs familles, tout se sait vite et les voisines aiment bavarder. Protéger sa vie privée, surtout dans un moment difficile, est normal.' },
-      { q: '« Elle me saisit par le bras et m’entraîna malgré ma résistance. » Trouvez-vous ce comportement de la mère normal ou déplacé face au désir de son enfant ? Justifiez.', pts: 1, keys: AVIS,
+      { q: '« Elle me saisit par le bras et m’entraîna malgré ma résistance. » Trouvez-vous ce comportement de la mère normal ou déplacé face au désir de son enfant ? Justifiez.', pts: 1, keys: AVIS, libre: true,
         model: 'Normal : les grenades étaient vertes et pouvaient le rendre malade, et la famille n’avait pas d’argent à gaspiller. Elle aurait pu cependant lui expliquer son refus plus doucement.' }
     ],
     writing: {
       sujet: 'Aujourd’hui, de plus en plus de jeunes ont des demandes qui dépassent les moyens financiers de leurs parents : smartphones, vêtements de marque, argent de poche exagéré… Que pensez-vous de l’attitude de ces jeunes ? Rédigez un texte où vous donnez votre point de vue en l’appuyant par des arguments et des exemples pertinents.',
       ar: 'اليوم، يتزايد عدد الشباب الذين لديهم مطالب تفوق القدرة الشرائية لآبائهم: هواتف ذكية، ملابس من علامات تجارية، مصروف جيب مبالغ فيه... ما رأيك في موقف هؤلاء الشباب؟ اكتب نصا تعبر فيه عن وجهة نظرك معززا إياها بحجج وأمثلة وجيهة.',
-      grille: 'Respect de la consigne, cohérence et structure de l’argumentation · Qualité de la langue (vocabulaire, syntaxe, ponctuation…)',
+      grille: 'Discours 5 pts (conformité à la consigne 3 · cohérence de l’argumentation 1 · structure du texte 1) · Langue 5 pts (syntaxe, vocabulaire, orthographe, conjugaison, ponctuation : 1 pt chacun)',
       plan: ['Introduction : Sidi Mohammed réclame une grenade que sa mère ne peut pas lui offrir ; aujourd’hui, les demandes des jeunes sont plus coûteuses.',
         'Pourquoi ils demandent : la publicité, les réseaux sociaux, le regard des camarades.',
         'Pourquoi c’est une mauvaise attitude : les sacrifices et les dettes des parents, la valeur de l’effort, ce qui compte vraiment.',
@@ -426,7 +428,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, un jeune doit apprendre à demander raisonnablement et à respecter les moyens de sa famille : c’est une preuve de maturité.'
       ]
     },
-    source: src('beni-mellal-khenifra-2024')
+    source: src('beni-mellal-khenifra-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D8%A8%D9%86%D9%8A-%D9%85%D9%84%D8%A7%D9%84-%D8%AE%D9%86%D9%8A%D9%81%D8%B1%D8%A9.pdf' }
   },
 
 // ------------------------------------------------------------ Rabat-Salé-Kénitra 2024 · La Boîte à merveilles
@@ -437,8 +440,8 @@ export const REAL_EXAMS_C = [
     questions: [
       { q: 'Complétez le tableau : titre de l’œuvre, auteur, genre littéraire, date de parution. (0,25 × 4)', pts: 1, keys: BAM.concat(['1954']),
         model: 'Titre : La Boîte à merveilles ; auteur : Ahmed Sefrioui ; genre : roman autobiographique ; date : 1954.' },
-      { q: 'Pour situer le passage, vrai ou faux ? a) Le narrateur et sa mère ont été invités chez Lalla Aïcha. b) Poussées par leur malheur, Lalla Aïcha et Lalla Zoubida ont consulté le voyant Si El Arafi. (Sur le sujet officiel, deux autres affirmations portent sur la saison et sur le métier de Moulay Larbi.)', pts: 1, keys: ['vrai'],
-        model: 'a) Vrai : ils sont reçus chez Lalla Aïcha, où Salama arrive. b) Vrai : elles sont allées ensemble chez Si El Arafi (chapitre 10).' },
+      { q: 'Pour situer le passage, vrai ou faux ? a) L’action se déroule au printemps. b) Le narrateur et sa mère ont été invités chez Lalla Aïcha. c) Poussées par leur malheur, Lalla Aïcha et Lalla Zoubida ont consulté le voyant Si El Arafi. d) Moulay Larbi est un tisserand. (0,25 × 4)', pts: 1, keys: ['vrai', 'faux'],
+        model: 'a) Faux. b) Vrai : ils sont reçus chez Lalla Aïcha, où Salama arrive. c) Vrai : elles sont allées ensemble chez Si El Arafi (chapitre 10). d) Faux.' },
       { q: 'Que comptait faire Salama avant de rencontrer Moulay Larbi ?', pts: 1, keys: ['henné', 'Kebira|souk|épices|acheter'],
         model: 'Elle allait au souk des épices acheter du henné pour Kebira, la fille de son maître Moulay Abdeslem.' },
       { q: 'Moulay Larbi demande un « remède » à Salama. a) Lequel ? b) Quelle en est la raison principale ? (0,5 × 2)', pts: 1, keys: ['seconde épouse|deuxième femme', 'enfant|héritier'],
@@ -447,19 +450,19 @@ export const REAL_EXAMS_C = [
         model: 'a) Il lui demande de « tenir secrète » leur conversation, pour ne pas blesser l’amour-propre de Lalla Aïcha. b) Elle répond qu’elle ne peut pas faire cela, car elle aime trop Lalla Aïcha.' },
       { q: 'Pour persuader Salama, Moulay Larbi avance plusieurs arguments. Relevez-en deux. (0,5 × 2)', pts: 1, keys: ['enfant|héritier|père', 'prospère|ménages|argent|chagrin|souhaite'],
         model: 'Il gagne assez pour faire vivre plusieurs ménages ; il ne peut pas envisager l’avenir sans héritier ; Lalla Aïcha elle-même souhaiterait le voir père d’un enfant. (Il lui glisse aussi une pièce d’argent.)' },
-      { q: 'Relevez quatre mots du champ lexical des sentiments.', pts: 1, keys: ['tourment|douleur|chagrin|estime|aime|sérénité|intrigu|affable|respecte'],
-        model: 'Par exemple : « tourmenté », « douleur », « chagrin », « estime », « aime », « sérénité ».' },
+      { q: 'Relevez quatre mots du champ lexical des sentiments.', pts: 1, keys: ['tourment|douleur|chagrin|souriant|estime|aime|sérénité|intrigu|affable|respecte'],
+        model: '« chagrin », « douleur », « tourmenté », « souriant » (on accepte aussi « estime », « aime », « sérénité »).' },
       { q: 'Mettez au discours indirect : Moulay Larbi poursuit : « Le remède consiste à me trouver une seconde épouse. »', pts: 1, keys: ['poursuit que', 'lui trouver|consistait|consiste'],
         model: 'Moulay Larbi poursuit que le remède consiste à lui trouver une seconde épouse.' },
-      { q: 'Moulay Larbi trouve normal de ne rien dire à sa femme de son projet. Lui donneriez-vous raison ? Justifiez par un argument.', pts: 1, keys: AVIS,
+      { q: 'Moulay Larbi trouve normal de ne rien dire à sa femme de son projet. Lui donneriez-vous raison ? Justifiez par un argument.', pts: 1, keys: AVIS, libre: true,
         model: 'Non : dans un couple, une décision aussi grave doit être discutée. Cacher ce projet, c’est trahir la confiance de sa femme, qui sera encore plus blessée en l’apprenant par d’autres.' },
-      { q: 'Vu la raison principale de Moulay Larbi, pensez-vous que Lalla Aïcha puisse approuver sa décision ? Justifiez par un argument.', pts: 1, keys: AVIS,
+      { q: 'Vu la raison principale de Moulay Larbi, pensez-vous que Lalla Aïcha puisse approuver sa décision ? Justifiez par un argument.', pts: 1, keys: AVIS, libre: true,
         model: 'Non : même si elle comprend son désir d’enfant, elle ne peut pas accepter de partager son mari. Dans le roman, ce mariage la rend malheureuse et humiliée.' }
     ],
     writing: {
       sujet: 'Dans La Boîte à merveilles, les parents de Zineb lui ont adopté un chat, et Sidi Mohammed rêve d’attraper un moineau pour en faire son compagnon. De nos jours, certaines familles permettent à l’un de leurs membres d’avoir un animal de compagnie. Approuvez-vous ce choix ? Développez votre réflexion en l’appuyant sur des arguments pertinents et des exemples précis.',
       ar: 'في رواية «العلبة العجيبة»، تبنى والدا زينب قطا لها، ويحلم سيدي محمد باصطياد عصفور ليكون رفيقه. واليوم، تسمح بعض الأسر لأحد أفرادها باقتناء حيوان أليف. هل توافق على هذا الاختيار؟ طور تفكيرك معتمدا على حجج وجيهة وأمثلة دقيقة.',
-      grille: GRILLE,
+      grille: 'Respect de la consigne 1 pt · Cohérence de l’argumentation 2 pts · Structure argumentative du texte 2 pts · Langue 5 pts (vocabulaire, syntaxe, orthographe, conjugaison, ponctuation)',
       plan: ['Introduction : le chat de Zineb, le moineau rêvé par l’enfant ; faut-il un animal de compagnie à la maison ?',
         'Avantages : compagnie contre la solitude, sens des responsabilités, joie et calme.',
         'Limites : coût, soins, hygiène, temps, appartement petit ; l’animal n’est pas un jouet.',
@@ -471,7 +474,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, avoir un animal de compagnie est une belle expérience, à condition que toute la famille soit prête à s’en occuper : un animal n’est pas un jouet.'
       ]
     },
-    source: src('rabat-sale-kenitra-2024')
+    source: src('rabat-sale-kenitra-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D8%B7-%D8%B3%D9%84%D8%A7-%D8%A7%D9%84%D9%82%D9%86%D9%8A%D8%B7%D8%B1%D8%A9.pdf' }
   },
 
 // ------------------------------------------------------------ Fès-Meknès 2024 · La Boîte à merveilles
@@ -489,16 +493,16 @@ export const REAL_EXAMS_C = [
       { q: 'Reliez les deux propositions avec « bien que » : Le petit enfant est épuisé ; il est très content de sa journée.', pts: 1, keys: ['bien qu', 'soit'],
         model: 'Bien que le petit enfant soit épuisé, il est très content de sa journée.' },
       { q: 'Complétez : sentiment / raison / geste. a) Fierté : quelle raison ? (geste : « hurle des ordres » ou « distribue des injures »). b) Quel sentiment, quand on lui annonce l’achat de nouveaux vêtements ? Quel geste l’exprime ? (0,5 × 3)', pts: 1, keys: ['exploit|nettoyage|msid|journée|homme', 'joie|enthousiasme|bonheur', 'applaudi|bombai|danse|torse'],
-        model: 'a) Fierté : il est fier de ses exploits au msid (son père dit qu’il devient un homme). b) Joie, enthousiasme : « J’applaudis avec enthousiasme » (ou il bombe le torse, esquisse une danse).' },
+        model: 'a) Fierté : il a participé au nettoyage du msid comme chef des frotteurs. b) Joie, enthousiasme : « J’applaudis avec enthousiasme » (ou il bombe le torse, esquisse une danse).' },
       { q: 'Mettez au discours indirect : L’enfant demanda à sa mère : « Est-ce que je porterai un gilet avec des soutaches ? »', pts: 1, keys: ['demanda à sa mère s', 'porterait'],
         model: 'L’enfant demanda à sa mère s’il porterait un gilet avec des soutaches.' },
       { q: 'a) Relevez l’équivalent en français du mot marocain « kissaria ». b) À quel lecteur le narrateur s’adresse-t-il en donnant cet équivalent ? (0,5 × 2)', pts: 1, keys: ['marché des tissus', 'étranger|français|occidental|non marocain'],
         model: 'a) « le marché des tissus ». b) À un lecteur étranger (français, occidental) qui ne connaît pas Fès.' },
-      { q: 'Quelle est la tonalité (le registre) qui domine dans ce texte ?', pts: 1, keys: ['comique|humoristique|humour'],
-        model: 'La tonalité comique (humoristique) : l’enfant se vante, crie des ordres en dormant, danse « une danse barbare » et fait rire Fatma Bziouya.' },
-      { q: 'L’enfant se livre à des comportements que sa mère juge indignes. A-t-elle raison de le rappeler à l’ordre ? Justifiez par un argument. (0,5 + 0,5)', pts: 1, keys: AVIS,
+      { q: 'Quelle est la tonalité (le registre) qui domine dans ce texte ?', pts: 1, keys: ['lyrique'],
+        model: 'La tonalité lyrique : le narrateur exprime ses sentiments personnels, sa fierté, sa joie et son enthousiasme. (Les scènes où l’enfant se vante font aussi sourire, mais le corrigé officiel attend « lyrique ».)' },
+      { q: 'L’enfant se livre à des comportements que sa mère juge indignes. A-t-elle raison de le rappeler à l’ordre ? Justifiez par un argument. (0,5 + 0,5)', pts: 1, keys: AVIS, libre: true,
         model: 'Oui, mais avec mesure : une mère doit apprendre à son fils à se tenir devant les autres. Cependant, sa joie est naturelle à son âge et ne fait de mal à personne.' },
-      { q: 'Comme le père du narrateur, aimez-vous être félicité(e) et valorisé(e) par vos parents ? Justifiez par un argument personnel. (0,5 + 0,5)', pts: 1, keys: AVIS,
+      { q: 'Comme le père du narrateur, aimez-vous être félicité(e) et valorisé(e) par vos parents ? Justifiez par un argument personnel. (0,5 + 0,5)', pts: 1, keys: AVIS, libre: true,
         model: 'Oui : les félicitations de mes parents me donnent confiance en moi et me poussent à faire encore plus d’efforts.' }
     ],
     writing: {
@@ -516,7 +520,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, je partage en partie l’avis de ces élèves : il faut une école plus vivante, avec plus d’activités, mais aussi des élèves plus engagés.'
       ]
     },
-    source: src('fes-meknes-2024')
+    source: src('fes-meknes-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D9%81%D8%A7%D8%B3-%D9%85%D9%83%D9%86%D8%A7%D8%B3.pdf' }
   },
 
 // ------------------------------------------------------------ Tanger-Tétouan-Al Hoceïma 2024 · La Boîte à merveilles
@@ -525,10 +530,10 @@ export const REAL_EXAMS_C = [
     region: 'Tanger-Tétouan-Al Hoceïma', city: 'Tétouan', year: 2024, session: 'Session normale (juin)', filiere: 'Toutes les filières scientifiques, techniques et littéraires',
     extrait: { chapter: 6, desc: 'Le grand nettoyage du msid avant l’Achoura : des élèves arrachent sa balayette à l’enfant, qui tombe dans une flaque, se relève sans pleurer et se jette dans la mêlée, jusqu’à ce que le fqih impose le silence. Seuls les grands blanchissent les murs ; les petits attendent en vain. Le lendemain, l’enfant est nommé chef des frotteurs : il lave le sol avec énergie, malgré ses reins et ses bras douloureux, heureux d’échapper aux leçons. Le soir, épuisé mais fier, il se vante devant ses parents, et son père dit qu’il devient un homme.' },
     questions: [
-      { q: 'Complétez le tableau : auteur, titre, genre littéraire, date d’écriture. (0,25 × 4)', pts: 1, keys: BAM.concat(['1954']),
-        model: 'Auteur : Ahmed Sefrioui ; titre : La Boîte à merveilles ; genre : roman autobiographique ; date : 1954 (publication).' },
-      { q: 'Pour situer le passage : quel événement les élèves du msid se préparaient-ils à célébrer ? (Le sujet officiel demande aussi qui avait offert au msid une charge d’âne de chaux.)', pts: 1, keys: ['Achoura'],
-        model: 'La fête de l’Achoura : le msid est nettoyé et blanchi pour l’occasion.' },
+      { q: 'Complétez le tableau : auteur, titre, genre littéraire, date d’écriture. (0,25 × 4)', pts: 1, keys: BAM.concat(['1952|1954']),
+        model: 'Auteur : Ahmed Sefrioui ; titre : La Boîte à merveilles ; genre : roman autobiographique ; date d’écriture : 1952 d’après le corrigé officiel (le roman est publié en 1954).' },
+      { q: 'Pour situer le passage : a) Quel événement les élèves du msid se préparaient-ils à célébrer ? b) Qui avait offert au msid une charge d’âne de chaux ? (0,5 × 2)', pts: 1, keys: ['Achoura', 'père'],
+        model: 'a) La fête de l’Achoura : le msid est nettoyé et blanchi pour l’occasion. b) Le père d’un élève.' },
       { q: 'Comment Sidi Mohammed a-t-il réagi quand on lui a pris sa balayette ?', pts: 1, keys: ['résist|relev|mêlée|reprendre', 'pleurer|courage|forces'],
         model: 'Il a résisté de toutes ses forces ; tombé dans une flaque d’eau, il n’a pas pleuré : il s’est relevé, décidé à reprendre son bien, et s’est jeté dans la mêlée.' },
       { q: 'a) Qui a mis fin à la dispute des enfants ? b) De quoi a-t-il chargé les grands, et que devaient faire les petits ? (0,5 + 0,25 × 2)', pts: 1, keys: ['maître|fqih', 'mur|chaux|blanchi', 'attendre'],
@@ -541,9 +546,9 @@ export const REAL_EXAMS_C = [
         model: 'Par exemple : « balayette », « équipes », « frotteurs », « lavage du sol », « corvée d’eau », « mon travail ».' },
       { q: '« Le soir, je revins à la maison mort de fatigue. » Quelle figure de style reconnaissez-vous ?', pts: 1, keys: ['hyperbole'],
         model: 'Une hyperbole : « mort de fatigue » exagère pour dire qu’il est épuisé.' },
-      { q: 'Maâlem Abdeslem félicite et encourage son fils. Comment trouvez-vous son comportement ? Justifiez.', pts: 1, keys: AVIS,
+      { q: 'Maâlem Abdeslem félicite et encourage son fils. Comment trouvez-vous son comportement ? Justifiez.', pts: 1, keys: AVIS, libre: true,
         model: 'Je le trouve juste et éducatif : les encouragements d’un père donnent confiance à l’enfant et lui donnent envie de continuer ses efforts.' },
-      { q: 'Sidi Mohammed accomplit des tâches dures et pourtant il est heureux. À sa place, auriez-vous eu la même attitude ? Justifiez.', pts: 1, keys: AVIS,
+      { q: 'Sidi Mohammed accomplit des tâches dures et pourtant il est heureux. À sa place, auriez-vous eu la même attitude ? Justifiez.', pts: 1, keys: AVIS, libre: true,
         model: 'Oui : un travail utile et partagé avec les autres, qui change de la routine des leçons, rend fier. On est heureux quand on se sent utile et responsable.' }
     ],
     writing: {
@@ -561,7 +566,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, les deux méthodes se complètent : le groupe pour les projets et les exposés, le travail seul pour les révisions.'
       ]
     },
-    source: src('tanger-tetouan-al-hoceima-2024')
+    source: src('tanger-tetouan-al-hoceima-2024'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2017/11/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2024-%D8%AC%D9%87%D8%A9-%D8%B7%D9%86%D8%AC%D8%A9-%D8%AA%D8%B7%D9%88%D8%A7%D9%86-%D8%A7%D9%84%D8%AD%D8%B3%D9%8A%D9%85%D8%A9-1.pdf' }
   },
 
 // ------------------------------------------------------------ Guelmim-Oued Noun 2024 · La Boîte à merveilles
@@ -1289,9 +1295,9 @@ export const REAL_EXAMS_C = [
         model: 'Par exemple : panique, attente intolérable, s’énerva, se lamenta, malheur, triste sort, pleurs.' },
       { q: '« Mes membres tremblaient, mes dents claquaient dans ma bouche, le froid s’insinuait dans ma poitrine, s’y établissait pour jamais. » La figure de style est-elle une antithèse, une anaphore ou une gradation ?', pts: 1, keys: ['gradation'],
         model: 'Une gradation : la peur grandit d’une image à l’autre, des membres jusqu’au froid qui s’installe « pour jamais ».' },
-      { q: 'Sidi Mohammed refuse de répondre à l’appel de sa mère. Approuvez-vous son comportement ? Justifiez.', pts: 1, keys: AVIS,
+      { q: 'Sidi Mohammed refuse de répondre à l’appel de sa mère. Approuvez-vous son comportement ? Justifiez.', pts: 1, keys: AVIS, libre: true,
         model: 'Non : il a peur de retourner au Msid, mais en se taisant il inquiète et met en colère sa mère, déjà seule et malheureuse ; il aurait dû lui parler.' },
-      { q: 'Le fqih envoie un messager prendre des nouvelles de Sidi Mohammed. Comment trouvez-vous cette attitude ? Justifiez.', pts: 1, keys: AVIS,
+      { q: 'Le fqih envoie un messager prendre des nouvelles de Sidi Mohammed. Comment trouvez-vous cette attitude ? Justifiez.', pts: 1, keys: AVIS, libre: true,
         model: 'Je la trouve bienveillante, car elle montre que le maître s’intéresse à son élève et à sa santé, malgré sa sévérité au Msid.' }
     ],
     writing: {
@@ -1310,7 +1316,8 @@ export const REAL_EXAMS_C = [
         'En conclusion, l’autorité véritable repose sur l’affection et la fermeté. L’enfant respecte les parents qui le respectent.'
       ]
     },
-    source: src('tanger-tetouan-al-hoceima-2022')
+    source: src('tanger-tetouan-al-hoceima-2022'),
+    corrige: { url: 'https://moutamadris.ma/wp-content/uploads/2023/06/%D8%A7%D9%84%D8%A5%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AC%D9%87%D9%88%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D9%81%D8%B1%D9%86%D8%B3%D9%8A%D8%A9-2022-%D8%AC%D9%87%D8%A9-%D8%B7%D9%86%D8%AC%D8%A9-%D8%AA%D8%B7%D9%88%D8%A7%D9%86-%D8%A7%D9%84%D8%AD%D8%B3%D9%8A%D9%85%D8%A9-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D8%A9-%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D9%8A%D8%A9.pdf' }
   },
 
 // ------------------------------------------------------------ Béni Mellal-Khénifra 2021 · La Boîte à merveilles

@@ -120,7 +120,7 @@ function openMenu(btn) {
       '<small>' + esc(acc.email || '') + '</small><em class="ac-role r-' + esc(acc.role) + '">' + (ROLE_FR[acc.role] || 'Élève') + '</em></span></div>' +
     '<div class="am-links">' + link('#/profil', 'user', 'Mon profil') + link('#/compte', 'cloud', 'Mon compte et mes classes') +
       (isProf ? link('#/prof', 'board', 'Espace professeur') : '') + (acc.role === 'admin' ? link('#/admin', 'shield', 'Administration') : '') +
-      link('#/direct', 'video', 'Cours en direct') + link('#/reglages', 'gear', 'Réglages') + '</div>' +
+      link('#/reglages', 'gear', 'Réglages') + '<a role="menuitem" href="#" data-fb>' + icon('megaphone') + '<span>Signaler · Suggérer</span></a></div>' +
     '<button type="button" role="menuitem" class="am-out" data-am="out">' + icon('logout') + '<span>Se déconnecter</span></button>' +
     '<p class="am-idle">' + icon('clock') + ' Déconnexion automatique après ' + IDLE_MIN + ' min sans activité</p>';
   document.body.appendChild(menuEl);

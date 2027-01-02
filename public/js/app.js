@@ -18,7 +18,7 @@ import { prouveView } from './prouve.js';
 import { devoirView, devoirBanner } from './devoir.js';
 import { gamesView, gameCard } from './games.js';
 import { addLessonView, myLessonView, sharedLessonView, coursBlock, coursBlockAfter } from './mylessons.js';
-import { isCtrl, scope, inScope, examShown, scopeLabel, studyCard, refreshPill, setRerender, openStudySheet, nextChapter, ctrlDays, regionOn, myRegion } from './study.js';
+import { isCtrl, scope, inScope, examShown, scopeLabel, studyCard, refreshPill, setRerender, openStudySheet, nextChapter, ctrlDays, regionOn, focusRegion } from './study.js';
 import { noteView, noteCard } from './estimate.js';
 import { supported as ttsSupported, hasVoice, createReader, splitParagraph, voicesFor, pickVoice, isNatural, preview as voicePreview, onVoices, loadRecordings } from './reader.js';
 import { EXAMS, REELS, BLANCS, getExam, examLabel } from './data/exams.js';
@@ -33,13 +33,15 @@ import { correct, askAI, reasonText, fetchQuota, quotaInfo } from './ai.js';
 import { LEVELS, mastery, pips, QTYPES, getQType, qtype, bankQuestions, bankCounts, badges, newBadges } from './progress.js';
 import { checkAnswer, checkEssay, gradeEssay } from './feedback.js';
 import { writingHubView, writingView, handleWritingAction, getTopic, topics as writingTopics, selfAssessHtml } from './writing.js';
-import { liveView, liveBanner, isLiveNow } from './live.js';
+import { learnHubView, learnView } from './writeguide.js';
+import { liveView, liveBanner, isLiveNow, liveOpen } from './live.js';
+import './report.js';
 import { accountView, resetView, homeExtras, protectStorage } from './account.js';
 import { teachView, classView } from './teach.js';
 import { adminView, adminUserView, adminLessonView } from './admin.js';
 import { initSync, sessionEnded, refreshUser } from './sync.js';
 import { serverConfig } from './api.js';
-import { authView, forgotView, verifyView, rememberNext } from './auth.js';
+import { authView, forgotView, verifyView, rememberNext, profJoinView } from './auth.js';
 import { initAccountMenu, initIdle } from './session.js';
 import { liveRoomView } from './liveroom.js';
 import { bookChips, soonCard } from './booknav.js';
@@ -165,6 +167,8 @@ const routes = [
   [/^\/ecrit$/, writingHubView, 'ecrit'],
   [/^\/atelier$/, atelierView, 'ecrit'],
   [/^\/atelier\/([\w-]+)$/, themeView, 'ecrit'],
+  [/^\/ecrit\/apprendre$/, learnHubView, 'ecrit'],
+  [/^\/ecrit\/apprendre\/([\w-]+)$/, learnView, 'ecrit'],
   [/^\/ecrit\/([\w-]+)$/, writingView, 'ecrit'],
   [/^\/direct$/, liveView, 'direct'],
   [/^\/direct\/seance\/(\d+)$/, liveRoomView, 'direct'],
@@ -174,9 +178,10 @@ const routes = [
   [/^\/connexion$/, function () { return authView('login'); }, 'compte'],
   [/^\/compte\/creer$/, function () { return authView('signup'); }, 'compte'],
   [/^\/mot-de-passe-oublie$/, forgotView, 'compte'],
+  [/^\/espace-prof$/, profJoinView, 'compte'],
   [/^\/verifier$/, verifyView, 'compte'],
   [/^\/reinitialiser\/([\w-]+)$/, resetView, 'compte'],
-  [/^\/admin$/, adminView, 'admin'],
+  [/^\/admin(?:\/(comptes|profs|cours|avis|annonces|journal))?$/, adminView, 'admin'],
   [/^\/admin\/utilisateur\/(\d+)$/, adminUserView, 'admin'],
   [/^\/admin\/cours\/(\d+)$/, adminLessonView, 'admin'],
   [/^\/examen\/banque(?:\/([\w-]+))?$/, bankView, 'exam'],
@@ -208,8 +213,8 @@ let quizState = {};
 // Each work's content is loaded when it is first needed (data/load.js). Pages that list every work load them all.
 const ALL_WORKS = /^\/(atelier(\/[\w-]+)?|prouve|devoir(\/.*)?|jeux(\/.*)?|note|carte|defis|examen|examen\/banque(\/[\w-]+)?|mots(\/.*)?|ecrit(\/.*)?|notes|fautes|prof(\/.*)?)$/;
 // without an account: the public home page, the sign-in pages and the legal pages
-const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|reinitialiser\/[\w-]+|a-propos|confidentialite|design)$/;
-const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
+const OPEN = /^\/(|connexion|compte\/creer|mot-de-passe-oublie|espace-prof|reinitialiser\/[\w-]+|a-propos|confidentialite|design)$/;
+const PROFILE_FREE = /^\/(inscription|profil\/modifier|compte|espace-prof|verifier|reglages|a-propos|confidentialite|reinitialiser\/[\w-]+)$/;
 function gate(path) {
   const acc = store.account();
   if (acc) {
@@ -338,13 +343,14 @@ function sideTree() {
     sideLink('#/fautes', 'fautes', 'type', 'Mes fautes', mistakeCount() ? '<b class="nav-badge">' + mistakeCount() + '</b>' : '') +
     (showAr() ? sideLink('#/darija', 'darija', 'chat', 'Du darija au français') : '') +
     '<span class="side-label">En classe</span>' +
-    sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : '') +
+    sideLink('#/direct', 'direct', 'video', 'Cours en direct', isLiveNow() ? '<b class="nav-live">Live</b>' : liveOpen() ? '' : '<b class="nav-soon">Bientôt</b>') +
     (acc && (acc.role === 'prof' || acc.role === 'admin') ? sideLink('#/prof', 'prof', 'board', 'Espace professeur') : '') +
     (acc && acc.role === 'admin' ? sideLink('#/admin', 'admin', 'shield', 'Administration') : '') +
     '<span class="side-label">Mon espace</span>' +
     sideLink('#/profil', 'profil', 'user', 'Mon profil') +
     sideLink('#/compte', 'compte', 'cloud', 'Mon compte') +
     sideLink('#/notes', 'notes', 'note', 'Notes') +
+    '<button type="button" class="side-fb" data-fb><span class="ni">' + icon('megaphone') + '</span><span class="nl">Signaler · Suggérer</span></button>' +
     (acc ? '<a href="#/connexion" class="side-out" data-action="sign-out"><span class="ni">' + icon('logout') + '</span><span class="nl">Se déconnecter</span></a>' : '');
 }
 
@@ -741,7 +747,7 @@ function worksGrid() {
 function quickAccess() {
   return '<div class="tools hq-tools">' + [
     ['cap', 'Tous les cours', '#/cours'], ['timer', 'Examens', '#/examen'], ['pen', 'Production écrite', '#/ecrit'],
-    ['layers', 'Banque de questions', '#/examen/banque'], ['target', 'Réponds, prouve', '#/prouve'], ['timer', 'Devoir surveillé', '#/devoir'], ['camera', 'Ajouter un cours', '#/cours/ajouter'], ['game', 'Pause jeu', '#/jeux'], ['type', 'Mes mots', '#/mots'], ['video', 'Cours en direct', '#/direct'],
+    ['layers', 'Banque de questions', '#/examen/banque'], ['target', 'Réponds, prouve', '#/prouve'], ['timer', 'Devoir surveillé', '#/devoir'], ['camera', 'Ajouter un cours', '#/cours/ajouter'], ['game', 'Pause jeu', '#/jeux'], ['type', 'Mes mots', '#/mots'], ['video', 'Direct (bientôt)', '#/direct'],
     ['duel', 'Défis entre élèves', '#/defis'], ['calendar', 'Révision 7 jours', '#/revision'], ['medal', 'Progrès et badges', '#/progres'], ['map', 'Carte du programme', '#/carte'], ['refresh', 'Mes fautes', '#/fautes']].concat(showAr() ? [['chat', 'Darija → français', '#/darija']] : []).concat([['note', 'Mes notes', '#/notes']
   ]).map(function (t) { return '<a class="tool" href="' + t[2] + '"><span class="tool-ico">' + icon(t[0]) + '</span><span>' + t[1] + '</span></a>'; }).join('') + '</div>';
 }
@@ -1003,7 +1009,7 @@ function landingView() {
     ['exam', 'Examens réels et blancs', 'Les sujets des examens régionaux, en temps réel (2 h), corrigés question par question avec une note sur 20.', '#/examen'],
     ['pen', 'Production écrite', 'Le plan guidé, puis une note sur 10 avec la grille officielle. Tu peux même prendre ta copie en photo.', '#/ecrit'],
     ['message', 'Un prof IA', 'Pose tes questions sur un chapitre à toute heure, et retrouve tes fautes avec des exercices pour les corriger.', '#/fautes'],
-    ['video', 'Cours en direct', 'Ton professeur fait sa séance en vidéo ; tu écris tes questions pendant la séance et il y répond.', '#/direct']
+    ['video', 'Cours en direct · bientôt', 'Pas encore disponible : bientôt, un professeur fera des séances en vidéo et répondra à tes questions.', '#/direct']
   ].map(function (f, i) {
     return '<a class="lp-feat" style="--k:' + i + ';--t:' + TINTS[i][0] + ';--td:' + TINTS[i][1] + '" href="' + f[3] + '"><span class="lp-fico">' + icon(f[0]) + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p>' + lock + '</a>';
   }).join('');
@@ -1550,7 +1556,7 @@ function chapterView(id, nStr) {
           '<textarea id="' + tid + '" data-bank="' + k + '" aria-label="Ta réponse" placeholder="Ta réponse…">' + esc(savedBank[k] || '') + '</textarea>' +
           '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
           '<button type="button" class="btn btn-ghost" data-action="model">Voir le corrigé</button></div>' +
-          '<div class="model" hidden><strong>Corrigé :</strong> ' + q.model + '</div><div class="fb-slot"></div></div>';
+          '<div class="model" hidden>' + modelHtml(e, q) + '</div><div class="fb-slot"></div></div>';
       }).join('');
       return '<details class="card ex-group"' + (ei === 0 ? ' open' : '') + '><summary><span class="exg-tag ' + (e.type === 'reel' ? 'reel' : '') + '">' + (e.type === 'reel' ? 'Examen réel' : 'Examen blanc') + '</span>' +
         '<strong>' + esc(examLabel(e)) + '</strong><span class="small muted">' + e.questions.length + ' questions</span></summary>' +
@@ -1959,12 +1965,18 @@ function examItem(e) {
     : examLabel(e) + ' · ' + b.unitLabel + ' ' + e.extrait.chapter;
   const sub = e.type === 'reel' ? (e.city ? e.city + ' · ' : '') + (e.alsoBook ? 'Deux œuvres · ' : '') + b.unitLabel + ' ' + e.extrait.chapter : esc(b.title);
   const here = e.type === 'reel' && inMyRegion(e.region) ? '<span class="ex-here">' + icon('pin') + 'Ta région</span>' : '';
-  const badge = here + (st === 'done' ? '<span class="ex-badge done">' + icon('check') + 'Terminé<b>' + fmtNote(best) + '/20</b></span>'
+  const badge = here + (e.corrige ? '<span class="ex-off">' + icon('check') + 'Corrigé officiel</span>' : '') + (st === 'done' ? '<span class="ex-badge done">' + icon('check') + 'Terminé<b>' + fmtNote(best) + '/20</b></span>'
     : st === 'started' ? '<span class="ex-badge started">En cours</span>' : '');
   return '<a class="chapter-item exam-item" href="#/examen/' + e.id + '" data-kind="' + e.type + '" data-status="' + st + '" data-region="' + esc(e.region || '') + '">' +
     '<span class="ch-thumb">' + vignette(e.extrait.chapter, '', e.book) + (st === 'done' ? '<span class="ch-check">' + icon('check') + '</span>' : '') + '</span>' +
     '<span class="ch-text"><span class="ch-meta">' + meta + '</span><strong>' + e.title + '</strong><span class="small muted">' + sub + '</span>' + badge + '</span>' +
     '<span class="ch-go" aria-hidden="true">›</span></a>';
+}
+
+// the answer key of an exam question; says when it follows the official answer key (e.corrige, exams-reels-c.js)
+function modelHtml(e, q) {
+  return '<strong>Corrigé' + (e.corrige ? ' <span class="off-tag">' + icon('check') + 'officiel</span>' : '') + ' :</strong> ' + q.model +
+    (e.corrige && q.libre ? '<span class="off-free">Le corrigé officiel accepte toute réponse bien justifiée : ceci est un exemple.</span>' : '');
 }
 
 function fmtNote(n) { return String(Math.round(n * 2) / 2).replace('.', ','); }
@@ -1975,7 +1987,7 @@ function filterBar(book) {
   if (!filterOn()) return '';
   const parts = [];
   if (isCtrl()) BOOKS.forEach(function (b) { const l = scope(b.id); if (l && (!book || book.id === b.id)) parts.push('<b>' + esc(b.title) + '</b> : ' + esc(scopeLabel(b, l).toLowerCase())); });
-  if (regionOn()) parts.push('examens réels de <b>' + esc(myRegion().fr) + '</b>');
+  if (regionOn()) parts.push('examens réels de <b>' + esc(focusRegion().fr) + '</b>');
   return '<div class="card st-filter"><span class="st-f-ico">' + icon(isCtrl() ? 'timer' : 'pin') + '</span><span class="st-f-x"><small>' + (isCtrl() ? 'Seulement ton contrôle' : 'Seulement ta région') + '</small><span>' + (parts.join(' · ') || 'Toute l’œuvre') + '</span></span>' +
     '<button type="button" class="btn btn-ghost btn-sm" data-st="open"' + (book ? ' data-b="' + book.id + '"' : '') + '>' + icon('gear') + 'Changer</button></div>';
 }
@@ -2033,9 +2045,9 @@ function examHubView(bookId) {
       '</div>',
       exams.length ? '<div class="card ex-filters"><div class="chip-row" role="group" aria-label="Filtrer les examens">' + chips + '</div>' + regionSelect + '</div>' : '',
       reels.length ? '<div class="ex-group" data-group="reel">' +
-        section('reels', 'calendar', regionOn() ? 'Examens réels de ta région' : 'Examens régionaux réels', reels.length + ' sujet' + (reels.length > 1 ? 's' : '') + ' officiel' + (reels.length > 1 ? 's' : '') + (regionOn() ? ' de ' + esc(myRegion().fr) : ' des années passées') + ', avec le barème officiel et un corrigé.') +
+        section('reels', 'calendar', regionOn() ? 'Examens réels · ' + esc(focusRegion().fr) : 'Examens régionaux réels', reels.length + ' sujet' + (reels.length > 1 ? 's' : '') + ' officiel' + (reels.length > 1 ? 's' : '') + (regionOn() ? ' de ' + esc(focusRegion().fr) : ' des années passées') + ', avec le barème officiel et un corrigé.') +
         '<div>' + reels.slice().sort(function (a, b) { return (inMyRegion(b.region) ? 1 : 0) - (inMyRegion(a.region) ? 1 : 0); }).map(examItem).join('') + '</div></div>' : '',
-      regionOn() && !reels.length && exams.length ? '<p class="card small muted">' + icon('pin') + ' Pas encore d’examen réel de ' + esc(myRegion().fr) + (isCtrl() ? ' sur les chapitres de ton contrôle' : '') + '. Les examens blancs ci-dessous ont le même format. <button type="button" class="link-btn" data-st="open">Voir toutes les régions ›</button></p>' : '',
+      regionOn() && !reels.length && exams.length ? '<p class="card small muted">' + icon('pin') + ' Pas encore d’examen réel de ' + esc(focusRegion().fr) + (isCtrl() ? ' sur les chapitres de ton contrôle' : '') + '. Les examens blancs ci-dessous ont le même format. <button type="button" class="link-btn" data-st="open">Voir toutes les régions ›</button></p>' : '',
       blancs.length ? '<div class="ex-group" data-group="blanc">' +
         section('blancs', 'note', 'Examens blancs', (book && book.unitLabel === 'Partie' ? 'Un sujet par partie' : 'Un sujet par chapitre') + ', au format de l’examen, avec corrigés.') +
         '<div>' + blancs.map(examItem).join('') + '</div></div>' : '',
@@ -2225,7 +2237,7 @@ function bankView(type) {
           '<button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + it.qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
           '<button type="button" class="btn btn-ghost" data-action="model">Voir le corrigé</button>' +
         '</div>' +
-        '<div class="model" hidden><strong>Corrigé :</strong> ' + it.q.model + '</div>' +
+        '<div class="model" hidden>' + modelHtml(e, it.q) + '</div>' +
         '<div class="fb-slot"></div></div>';
     }).join('');
     body = '<div class="card bank-tip"><strong>' + icon(t.ico) + ' Méthode</strong><p style="margin:6px 0 10px">' + t.tip + '</p>' +
@@ -2546,7 +2558,7 @@ function examView(id) {
         '<button type="button" class="btn" data-action="correct-exam" data-exam="' + e.id + '" data-qi="' + qi + '" data-target="' + tid + '">' + icon('sparkles') + ' Corriger</button>' +
         '<button type="button" class="btn btn-ghost" data-action="model">' + (done ? 'Masquer le corrigé' : 'Corrigé') + '</button>' +
       '</div>' +
-      '<div class="model"' + (done ? '' : ' hidden') + '><strong>Corrigé :</strong> ' + q.model + '</div>' +
+      '<div class="model"' + (done ? '' : ' hidden') + '>' + modelHtml(e, q) + '</div>' +
       '<div class="fb-slot"></div></div>';
   }).join('');
 
@@ -2560,7 +2572,8 @@ function examView(id) {
         (e.filiere ? '<tr><th scope="row">Filières</th><td>' + esc(e.filiere) + '</td></tr>' : '') +
         '<tr><th scope="row">Durée</th><td>2 heures · /20</td></tr>' +
       '</tbody></table>' +
-      '<p class="small muted" style="margin:10px 0 0">Questions, barème et sujet d’écriture : sujet officiel. Corrigé rédigé par Miftah d’après les éléments de réponse officiels. ' +
+      (e.corrige ? '<p class="off-card">' + icon('check') + '<span><b>Corrigé officiel intégré.</b> Les réponses suivent les éléments de réponse officiels de l’AREF ' + esc(e.region) + ' (' + e.year + '), reformulés par Miftah. <a href="' + e.corrige.url + '" target="_blank" rel="noopener">Voir le document officiel</a>' + (showAr() ? '<span class="off-ar" lang="ar" dir="rtl">التصحيح هنا مطابق لعناصر الإجابة الرسمية للأكاديمية.</span>' : '') + '</span></p>' : '') +
+      '<p class="small muted" style="margin:10px 0 0">Questions, barème et sujet d’écriture : sujet officiel. ' + (e.corrige ? 'Corrigé : éléments de réponse officiels. ' : 'Corrigé rédigé par Miftah (pas de corrigé officiel trouvé pour ce sujet). ') +
         'Source : <a href="' + e.source.url + '" target="_blank" rel="noopener">' + esc(e.source.label) + '</a></p></div>'
     : '';
 

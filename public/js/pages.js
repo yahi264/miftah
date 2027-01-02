@@ -18,7 +18,7 @@ export function reportUrl(path, title) {
 // the small line at the bottom of every page
 export function pageFoot(path, title) {
   return '<footer class="page-foot">' +
-    '<a href="' + reportUrl(path, title) + '" target="_blank" rel="noopener">' + icon('alert') + ' Signaler une erreur</a>' +
+    '<button type="button" class="pf-report" data-fb>' + icon('megaphone') + ' Signaler un problème · Proposer une idée</button>' +
     '<a href="#/a-propos">À propos</a><a href="#/confidentialite">Confidentialité</a></footer>';
 }
 
@@ -42,8 +42,8 @@ export function aboutView() {
         '<h2>Les examens réels</h2>' +
         para('Les questions, le barème et les sujets d’écriture des examens régionaux viennent des sujets officiels (la source est indiquée sur chaque examen). Les corrigés sont rédigés par Miftah à partir des éléments de réponse officiels.') +
         '<h2>Une erreur ?</h2>' +
-        para('Chaque page a un lien <strong>« Signaler une erreur »</strong> en bas. Tu peux aussi écrire sur <a href="' + REPO + '/issues" target="_blank" rel="noopener">la page du projet</a>. Ce message est public : n’y mets ni ton nom complet, ni ton numéro, ni ton adresse.',
-          'في أسفل كل صفحة رابط «الإبلاغ عن خطأ». هذه الرسالة علنية: لا تكتب فيها اسمك الكامل أو رقمك أو عنوانك.') +
+        para('Chaque page a un bouton <strong>« Signaler un problème · Proposer une idée »</strong> en bas (il est aussi dans le menu de ton image). Ton message arrive directement à l’équipe de Miftah, avec l’adresse de la page ; la réponse s’affiche dans « Mon compte ». N’y mets ni ton numéro, ni ton adresse. <button type="button" class="link-btn" data-fb>Écrire à l’équipe ›</button>',
+          'في أسفل كل صفحة زر «الإبلاغ عن مشكل · اقتراح فكرة». تصل رسالتك مباشرة إلى فريق مفتاح، ويظهر الجواب في «حسابي». لا تكتب فيها رقمك أو عنوانك.') +
       '</div>',
       '<p class="center"><a class="btn btn-ghost" href="#/confidentialite">' + icon('shield') + ' Confidentialité</a></p>'
     ])
@@ -67,6 +67,9 @@ export function privacyView() {
         '<h2>Ce qui reste sur ton téléphone</h2>' +
         para('Ta photo de profil reste <strong>seulement sur ton téléphone</strong> : elle n’est jamais envoyée au serveur. Tes notes et ta progression sont d’abord enregistrées dans ce navigateur, puis copiées dans ton compte.',
           'صورة ملفك تبقى فقط على هاتفك ولا تُرسل أبدا إلى الخادم.') +
+        '<h2>Tes messages à l’équipe</h2>' +
+        para('Quand tu utilises « Signaler un problème · Proposer une idée », le serveur garde ton message, l’adresse de la page, le type d’appareil et la largeur de l’écran (pas d’adresse IP), et ton compte pour pouvoir te répondre. Une copie peut être envoyée par e-mail à l’équipe de Miftah.',
+          'عندما تستعمل زر «الإبلاغ عن مشكل»، يحفظ الخادم رسالتك وعنوان الصفحة ونوع الجهاز، وحسابك لكي نجيبك.') +
         '<h2>Déconnexion</h2>' +
         para('Tu peux te déconnecter à tout moment (menu de ton image en haut, ou « Se déconnecter »). Pour te protéger sur un téléphone partagé, Miftah te déconnecte aussi tout seul après <strong>40 minutes sans action</strong>.',
           'يمكنك تسجيل الخروج في أي وقت، ومفتاح يسجل خروجك تلقائيا بعد 40 دقيقة دون نشاط.') +
@@ -84,7 +87,7 @@ export function privacyView() {
         para('Demande l’accord de tes parents avant de créer ton compte. N’écris jamais ton téléphone, ton adresse ou d’autres informations personnelles dans un commentaire ou une réponse.',
           'اطلب موافقة والديك قبل إنشاء حسابك. لا تكتب أبدا رقم هاتفك أو عنوانك أو معلومات شخصية في تعليق أو جواب.') +
         '<h2>Contact</h2>' +
-        para('Une question sur tes données ? Écris sur <a href="' + REPO + '/issues" target="_blank" rel="noopener">la page du projet</a>, sans y mettre d’informations personnelles.') +
+        para('Une question sur tes données ? <button type="button" class="link-btn" data-fb="autre">Écris à l’équipe de Miftah</button>, sans y mettre d’informations personnelles.') +
       '</div>'
     ])
   };

@@ -12,10 +12,12 @@ import { photoBanner, photoMoreButton, quotaHtml, shareButton } from './coach.js
 import { gradeEssay } from './feedback.js';
 import { getBook } from './data/books.js';
 import { bookChips, soonCard } from './booknav.js';
+import { WRITE_TYPES } from './data/write-types.js';
+import { tutorialFirst, typeOfTopic, markSeen, typeSeen } from './writeguide.js';
 
 const TARGET = [130, 220];       // words: about fifteen lines
 const CHIPS = ['D’abord', 'Ensuite', 'De plus', 'En effet', 'Par exemple', 'Cependant', 'Donc', 'En conclusion'];
-const SRC = { reel: ['Examen réel', 'wr-t-reel'], blanc: ['Examen blanc', 'wr-t-blanc'], train: ['Entraînement', 'wr-t-train'] };
+const SRC = { reel: ['Examen réel', 'wr-t-reel'], blanc: ['Examen blanc', 'wr-t-blanc'], train: ['Entraînement', 'wr-t-train'], type: ['Type de texte', 'wr-t-type'] };
 
 // ---------------------------------------------------------------- topics
 // built again when a work's exams arrive (data/load.js adds them work by work)
@@ -28,6 +30,12 @@ export function topics() {
   BLANCS.forEach(function (e) { if (e.writing) TOPICS.push(fromExam(e, 'blanc')); });
   ESSAY_TOPICS.forEach(function (t, i) {
     TOPICS.push({ id: 'e' + i, book: t.book || 'boite', src: 'train', label: 'Sujet d’entraînement ' + (i + 1), sujet: t.sujet, ar: t.ar, plan: t.plan, model: t.model, lien: t.lien, noteKey: 'essay:' + i });
+  });
+  // practice topics of every kind of writing (#/ecrit/apprendre): not tied to one work
+  WRITE_TYPES.forEach(function (ty) {
+    ty.topics.forEach(function (tp, i) {
+      TOPICS.push({ id: 'ty-' + ty.id + '-' + i, book: null, src: 'type', type: ty.id, label: ty.fr + ' · sujet ' + (i + 1), sujet: tp.sujet, ar: tp.ar, noteKey: 'essay:ty-' + ty.id + '-' + i });
+    });
   });
   return TOPICS;
 }
@@ -82,7 +90,7 @@ export function writingHubView(bookId) {
   const nt = nextTopic();
   const book = bookId ? getBook(bookId) : null;
   const all = topics().filter(function (t) { return !book || t.book === book.id; });
-  const counts = { reel: 0, blanc: 0, train: 0 };
+  const counts = { reel: 0, blanc: 0, train: 0, type: 0 };
   all.forEach(function (t) { counts[t.src]++; });
 
   const list = all.map(function (t) {
@@ -128,6 +136,7 @@ export function writingHubView(bookId) {
             '<span><b>' + (st.avg === null ? '–' : fmt(st.avg)) + '</b>moyenne /10</span></div>' +
           '<a class="btn btn-gold btn-lg" href="#/ecrit/' + nt.id + '">' + icon('play') + ' ' + (st.attempts ? 'Continuer à écrire' : 'Écrire mon premier texte') + '</a>' +
         '</div>' + PAPER + '</section>',
+      learnBand(),
       '<a class="card wr-atelier" href="#/atelier">' + icon('layers') + '<span><b>L’atelier d’argumentation</b><small>Tous les sujets sont argumentatifs : 12 thèmes, des arguments pour et contre, des exemples des trois œuvres.</small></span>' + icon('arrow') + '</a>',
       section('grille', 'scale', 'Comment ta copie est notée', 'La grille de l’examen régional : Discours sur 5, Langue sur 5.'),
       '<div class="card">' + grid + '</div>',
@@ -141,7 +150,8 @@ export function writingHubView(bookId) {
         '<button type="button" class="wr-f on" data-action="wr-filter" data-f="all">Tous <b>' + all.length + '</b></button>' +
         '<button type="button" class="wr-f" data-action="wr-filter" data-f="reel">Examens réels <b>' + counts.reel + '</b></button>' +
         '<button type="button" class="wr-f" data-action="wr-filter" data-f="blanc">Examens blancs <b>' + counts.blanc + '</b></button>' +
-        '<button type="button" class="wr-f" data-action="wr-filter" data-f="train">Entraînement <b>' + counts.train + '</b></button></div>' : '',
+        '<button type="button" class="wr-f" data-action="wr-filter" data-f="train">Entraînement <b>' + counts.train + '</b></button>' +
+        (counts.type ? '<button type="button" class="wr-f" data-action="wr-filter" data-f="type">Autres types de texte <b>' + counts.type + '</b></button>' : '') + '</div>' : '',
       '<div class="wr-list" id="wr-list">' + list + '</div>'
     ])
   };
@@ -153,15 +163,15 @@ export function writingView(id) {
   if (!t) return { title: 'Introuvable', html: view(['<div class="card center"><h1>Sujet introuvable</h1><p><a class="btn" href="#/ecrit">Tous les sujets</a></p></div>']) };
   const text = store.note(t.noteKey);
   const hist = store.writings(t.id);
+  const ty = typeOfTopic(t), argu = ty.id === 'argumentatif';
 
-  const planFields = [['these', 'Ma thèse : ma réponse à la question', 'Je pense que… parce que…'], ['intro', 'Introduction', 'Présente le thème et pose la question…'], ['a1', 'Argument 1 + exemple', 'D’abord…'],
-    ['a2', 'Argument 2 + exemple', 'Ensuite / Cependant…'], ['concl', 'Conclusion', 'Pour conclure, je pense que…']].map(function (f) {
+  const planFields = ty.plan.map(function (f) {
     const k = 'plan:' + t.id + ':' + f[0];
     return '<label class="wr-pf' + (f[0] === 'these' ? ' wr-pf-these' : '') + '"><span>' + f[1] + '</span><textarea rows="2" data-note="' + k + '" placeholder="' + f[2] + '">' + esc(store.note(k)) + '</textarea></label>' +
       (f[0] === 'these' ? '<div class="wr-these-act"><button type="button" class="btn btn-ghost btn-sm" data-action="wr-these" data-id="' + t.id + '">' + icon('target') + ' Suis-je dans le sujet ?</button>' +
         '<div class="wr-ai-res" id="wr-these-res" aria-live="polite"></div></div>' : '');
   }).join('');
-  const th = themeOf(t.sujet);
+  const th = argu ? themeOf(t.sujet) : null;
   const bank = th ? '<details class="wr-bank"><summary>' + icon('layers') + ' Banque d’arguments · ' + esc(th.t) + '</summary>' +
     '<p class="small muted">Ajoute un argument à ton plan, puis trouve ton propre exemple. <a href="#/atelier/' + th.id + '">Tout le thème et les exemples des œuvres</a></p>' +
     [th.a, th.b].map(function (sd) {
@@ -181,19 +191,20 @@ export function writingView(id) {
     note: { key: 'ecrit', label: 'Production écrite' },
     html: view([
       '<div class="wr-subject"><div class="wr-subject-top"><span class="wr-tag ' + SRC[t.src][1] + '">' + esc(t.label) + '</span>' +
-          '<span class="wr-meta">' + icon('pen') + 'Texte argumentatif · ≈ 15 lignes · /10</span></div>' +
+          '<span class="wr-meta">' + icon(ty.ico) + esc(ty.fr) + ' · ≈ 15 lignes · /10</span></div>' +
         '<span class="wr-lab">Sujet</span><p class="wr-sujet">' + esc(t.sujet) + '</p>' +
         (showAr() && t.ar ? '<p class="ar" dir="rtl" lang="ar">' + esc(t.ar) + '</p>' : '') +
         (t.lien ? '<p class="wr-lien">' + icon('link') + ' Lien avec l’œuvre : ' + esc(t.lien) + '</p>' : '') +
         '<nav class="wr-stepper" aria-label="Étapes">' +
           '<a href="#wr-plan" data-action="jump"><b>1</b>Planifier</a><a href="#wr-write" data-action="jump"><b>2</b>Rédiger</a>' +
           '<a href="#wr-result" data-action="jump"><b>3</b>Ma note</a></nav></div>',
+      tutorialFirst(t),
 
       '<div class="card wr-plan" id="wr-plan"><div class="wr-h"><h2>' + icon('list') + ' 1. Mon plan</h2><span class="saved">' + icon('check') + ' Enregistré</span></div>' +
         '<p class="small muted">Quelques mots par case suffisent. Ton plan reste sur ton téléphone.</p>' +
         '<div class="wr-pfs">' + planFields + '</div>' + bank +
         '<div class="wr-plan-act"><button type="button" class="wr-timer" data-action="wr-plan-timer">' + icon('timer') + '<span>Plan en 10 min</span></button>' +
-          '<button type="button" class="btn btn-sm" data-action="wr-plan-check" data-id="' + t.id + '">' + icon('sparkles') + ' Faire juger mon plan</button></div>' +
+          (argu ? '<button type="button" class="btn btn-sm" data-action="wr-plan-check" data-id="' + t.id + '">' + icon('sparkles') + ' Faire juger mon plan</button>' : '') + '</div>' +
         '<div class="wr-ai-res" id="wr-plan-res" aria-live="polite"></div>' +
         (t.plan ? '<button type="button" class="btn btn-ghost btn-sm" data-action="wr-toggle" data-t="wr-adv">' + icon('bulb') + ' Voir le plan conseillé</button>' +
           '<ol class="wr-adv" id="wr-adv" hidden>' + t.plan.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' : '') +
@@ -408,7 +419,10 @@ async function runCorrection(btn) {
   const prevRec = last(t.id);
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Correction en cours…';
-  const r = await correct({ task: 'essay', sujet: t.sujet, answer: text, arabic: showAr() }, function () { return gradeEssay(text, t.sujet); });
+  const ty = typeOfTopic(t);
+  const payload = { task: 'essay', sujet: t.sujet, answer: text, arabic: showAr() };
+  if (ty.id !== 'argumentatif') { payload.genre = ty.fr.replace(/^(Le |La |L’)/, '').toLowerCase(); payload.criteria = ty.criteria; }
+  const r = await correct(payload, function () { return gradeEssay(text, t.sujet); });
   btn.disabled = false;
   btn.innerHTML = icon('sparkles') + ' Corriger à nouveau';
   if (r.source !== 'ai') {
@@ -571,7 +585,27 @@ function applyRewrite(el) {
 }
 
 // ---------------------------------------------------------------- actions (called from app.js)
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+// « Apprendre à écrire » on the hub: one chip per kind of writing
+function learnBand() {
+  const n = WRITE_TYPES.filter(function (ty) { return typeSeen(ty.id); }).length;
+  return '<section class="card wl-band"><div class="wl-band-h"><span class="wl-band-ico">' + icon('feather') + '</span><div><h2>Apprendre à écrire</h2>' +
+      '<p class="small muted">Un tutoriel pour chaque type de texte, à voir avant d’écrire · ' + n + ' / ' + WRITE_TYPES.length + ' vus</p></div>' +
+      '<a class="btn btn-accent btn-sm" href="#/ecrit/apprendre">Commencer ›</a></div>' +
+    '<div class="wl-band-l">' + WRITE_TYPES.map(function (ty, i) {
+      return '<a class="wl-pill' + (typeSeen(ty.id) ? ' seen' : '') + '" href="#/ecrit/apprendre/' + ty.id + '" style="--wc:' + ty.color + ';--i:' + i + '">' + icon(ty.ico) + '<span>' + cap(ty.fr.replace(/^(Le |La |L’)/, '')) + '</span>' +
+        (typeSeen(ty.id) ? icon('check') : '') + '</a>';
+    }).join('') + '</div></section>';
+}
+
 export function handleWritingAction(action, el) {
+  if (action === 'wl-skip') {
+    markSeen(el.getAttribute('data-v'));
+    const box = document.getElementById('wl-first');
+    if (box) box.classList.add('wl-gone');
+    setTimeout(function () { if (box && box.parentNode) box.parentNode.removeChild(box); }, 260);
+    return true;
+  }
   if (action === 'wr-filter') {
     const f = el.getAttribute('data-f');
     const btns = document.querySelectorAll('.wr-f');

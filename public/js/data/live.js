@@ -2,6 +2,7 @@
 // The video room itself will come with the back end; this file only knows the timetable.
 
 export const LIVE = {
+  open: false,                // the live lessons do not exist yet: the pages say « bientôt » until this is true
   days: [1, 3, 5],            // 0 = Sunday … 6 = Saturday
   start: 22 * 60,             // minutes after midnight
   length: 90

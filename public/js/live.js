@@ -23,6 +23,7 @@ function heroInner(st) {
 
 // small banner for the home page
 export function liveBanner() {
+  if (!LIVE.open) return '';
   const st = liveStatus();
   const soon = !st.live && st.until <= 6 * 60;
   return '<a class="lv-banner' + (st.live ? ' on' : soon ? ' soon' : '') + '" href="#/direct">' +
@@ -32,10 +33,44 @@ export function liveBanner() {
       '<span>' + DAYS_TXT.charAt(0).toUpperCase() + DAYS_TXT.slice(1) + ' · ' + SLOT + '</span></span>' + icon('arrow', 'lv-b-go') + '</a>';
 }
 
-export function isLiveNow() { return liveStatus().live; }
+export function isLiveNow() { return LIVE.open && liveStatus().live; }
+export function liveOpen() { return !!LIVE.open; }
+
+// until the live lessons start: say so plainly, and what to use meanwhile
+function soonView() {
+  const next = [
+    ['sparkles', 'Le Prof IA', 'Pose ta question sur un chapitre à toute heure : le bouton « Prof IA » en bas de chaque page.', '#/livre/boite'],
+    ['exam', 'Les examens corrigés', 'Les vrais sujets des régions, en 2 h, avec une note sur 20.', '#/examen'],
+    ['timer', 'Le devoir surveillé', 'Le contrôle de ta classe, sur les chapitres que tu as vus.', '#/devoir'],
+    ['pen', 'La production écrite', 'Un tutoriel pour chaque type de texte, puis ta copie notée.', '#/ecrit']
+  ].map(function (n, i) {
+    return '<a class="lv-soon-n" href="' + n[3] + '" style="--i:' + i + '"><span class="lv-how-ico">' + icon(n[0]) + '</span><b>' + n[1] + '</b><span>' + n[2] + '</span></a>';
+  }).join('');
+  return {
+    title: 'Cours en direct',
+    html: view([
+      '<section class="lv-hero lv-soon"><span class="lv-orb o1"></span><span class="lv-orb o2"></span>' +
+        '<div class="lv-hero-text"><span class="kicker">' + icon('video') + ' Cours en direct</span>' +
+          '<span class="lv-pill"><i></i>Pas encore disponible</span>' +
+          '<h1>Les cours en direct arrivent bientôt</h1>' +
+          '<p class="lv-when">Pour le moment, il n’y a pas de cours en direct sur Miftah. Dès qu’un professeur ouvrira les séances, tu les verras ici et sur la page d’accueil.</p>' +
+          (showAr() ? '<p class="ar" dir="rtl" lang="ar">الحصص المباشرة غير متوفرة حاليا على مفتاح. ستظهر هنا عندما يفتحها أستاذ.</p>' : '') +
+        '</div>' +
+        '<svg class="lv-art" viewBox="0 0 160 130" aria-hidden="true"><rect x="10" y="12" width="140" height="88" rx="12" fill="#ffffff" opacity=".12"/>' +
+          '<rect x="18" y="20" width="124" height="72" rx="8" fill="#0f2a4d"/><circle class="lv-play" cx="80" cy="56" r="16" fill="none" stroke="#ffd47a" stroke-width="3"/>' +
+          '<path d="M80 47v10l6 4" stroke="#ffd47a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+          '<path d="M60 100l-8 18h56l-8-18" fill="#ffffff" opacity=".12"/></svg>' +
+      '</section>',
+      section('enattendant', 'compass', 'En attendant, pour travailler avec un « prof »'),
+      '<div class="lv-soon-grid">' + next + '</div>',
+      '<p class="center"><button type="button" class="btn btn-ghost" data-fb="idee">' + icon('megaphone') + ' Dis-nous ce que tu attends des cours en direct</button></p>'
+    ])
+  };
+}
 
 // ---------------------------------------------------------------- student page
 export function liveView() {
+  if (!LIVE.open) return soonView();
   const st = liveStatus();
   const week = [1, 2, 3, 4, 5, 6, 0].map(function (d) {
     const on = LIVE.days.indexOf(d) !== -1;
